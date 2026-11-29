@@ -2,6 +2,17 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.2.0 — 2026-11-29
+
+134 skills in 10 plugins (was 133 in 9).
+
+### New: bvt-link-lens 1.0.0
+
+- Paste a link to one social media post, image or video and get a full study of it as a PDF. Works with Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X, Threads, LinkedIn, Reddit, Pinterest, Snapchat, Telegram and more.
+- One engine, `scripts/lens.py`: identifies the link, fetches public details and media (yt-dlp, gallery-dl, page tags), picks key frames and builds labelled contact sheets, reads platform captions or runs speech-to-text, and builds an A4 PDF that prints Hindi, Arabic, Chinese and emoji correctly.
+- Fallback routes when a site limits cloud servers: the user's own browser (frame-by-frame capture), web tools, or an attached file.
+- Rules built in: public posts only, look but never act, no face recognition, pictures of real people stay out of the PDF unless the post is the user's own, and the download is deleted afterwards.
+
 ## 1.1.0 — 2026-11-28
 
 133 skills in 9 plugins (was 54 in 6).

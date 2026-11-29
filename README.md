@@ -4,7 +4,7 @@
 
 # BVT Skills
 
-**133 free Claude skills in 9 plugins: make any app multilingual with one prompt, make your Claude usage last longer, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
+**134 free Claude skills in 10 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2b705?style=flat-square&labelColor=0b0b0e)](LICENSE)
 [![Claude Code plugins](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-f2b705?style=flat-square&labelColor=0b0b0e)](#install)
@@ -40,6 +40,7 @@ Claude sets up the translation files, the switcher, right-to-left layout for Ara
 | <img src="plugins/bvt-smart-contracts/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-smart-contracts](plugins/bvt-smart-contracts)** | 7 playbooks: ethers v6, safe contract upgrades, EVM storage slots, a pre-audit checklist (Slither, Echidna, Foundry), wallet to dapp connectivity (EIP-6963, WalletConnect), MetaMask fixes and Manifest V3 wallet extensions. | "Check this upgrade keeps the storage layout safe." |
 | <img src="plugins/bvt-apple-builder/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-apple-builder](plugins/bvt-apple-builder)** | Build, sign and ship iPhone, iPad and Mac apps from Windows with no Mac: cloud Mac builds for Expo, Tauri, Flutter, React Native and SwiftUI, build-log fixes, signing, TestFlight and App Review checks. 6 skills. | "Set up an iPhone and iPad version of my Expo app." |
 | <img src="plugins/bvt-skill-loaders/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-skill-loaders](plugins/bvt-skill-loaders)** | 43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, ECC, Three.js, Blender, GSAP, HyperFrames, Expo, Firebase, OpenZeppelin, Trail of Bits, Strix and more), each pinned to a reviewed commit, plus Openverse sound search. | "Use Firecrawl to audit the SEO of my site." |
+| <img src="plugins/bvt-link-lens/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-link-lens](plugins/bvt-link-lens)** | Paste a link to any social media post, image or video (Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X and more). Claude opens it, looks at every key frame, reads the caption and the spoken words, and writes a full study as a PDF. | "Study this post and make the PDF: (paste the link)" |
 
 ## Install
 
@@ -58,6 +59,7 @@ Inside Claude Code:
 /plugin install bvt-smart-contracts@bvt-skills
 /plugin install bvt-apple-builder@bvt-skills
 /plugin install bvt-skill-loaders@bvt-skills
+/plugin install bvt-link-lens@bvt-skills
 ```
 
 Or from your terminal, one plugin per line:
@@ -72,6 +74,7 @@ claude plugin install bvt-chain-ops --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-smart-contracts --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-apple-builder --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-skill-loaders --marketplace bitvault-developers/bvt-skills
+claude plugin install bvt-link-lens --marketplace bitvault-developers/bvt-skills
 ```
 
 Install only the ones you need. Update later with `/plugin marketplace update bvt-skills`.
@@ -97,6 +100,7 @@ or copy a folder from `plugins/<plugin>/skills/` into your agent's skills folder
 - **Made for everyone.** Every skill is free and public under the MIT license. The playbooks started as the BitVault team's own rules and were rewritten to be generic: swap the example tokens, chains and app names for your own.
 - **Nothing runs by itself.** The scripts in bvt-multi-language run only when you or Claude run them, and every paid translation run prints a cost estimate and waits for a yes.
 - **Your keys stay yours.** Translation API keys are read from environment variables, never written into code or files.
+- **Link Lens only looks.** bvt-link-lens studies public posts, or posts you can open with your own sign-in. It never likes, follows or comments, never works out who someone is from a face, and deletes the downloaded file when the PDF is done. Follow each platform's terms when you use it.
 - **Loaders, not copies.** bvt-skill-loaders fetches each upstream project at a pinned, reviewed commit and follows that project's own instructions. The upstream projects keep their own licences and are not affiliated with BitVault.
 - **Guidance, not a guarantee.** The architecture, app and chain playbooks are engineering guidance. They are not a security audit and not legal advice: have a real exchange or wallet audited, and check the law in every country you serve.
 

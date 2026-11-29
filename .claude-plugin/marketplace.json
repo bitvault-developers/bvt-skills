@@ -1,6 +1,6 @@
 {
   "name": "bvt-skills",
-  "description": "Free Claude skills and plugins from the BitVault team: 133 skills in 9 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, and loaders for 40+ popular open-source skill packs.",
+  "description": "Free Claude skills and plugins from the BitVault team: 134 skills in 10 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, and Link Lens, which studies any social media post into a PDF.",
   "owner": {
     "name": "BitVault Founding Team",
     "url": "https://bitvault.club"
@@ -58,6 +58,12 @@
       "name": "bvt-skill-loaders",
       "source": "./plugins/bvt-skill-loaders",
       "description": "43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, Three.js, Blender, GSAP, Expo, Firebase, OpenZeppelin, Trail of Bits and more), each pinned to a reviewed commit, plus Openverse sound search.",
+      "category": "productivity"
+    },
+    {
+      "name": "bvt-link-lens",
+      "source": "./plugins/bvt-link-lens",
+      "description": "Paste a link to any social media post, image or video (Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X and more) and get a full study of it as a PDF: what you see, what is said, scene-by-scene timeline, style, message and reach.",
       "category": "productivity"
     }
   ]

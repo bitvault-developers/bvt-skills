@@ -1,7 +1,7 @@
 {
   "name": "bvt-link-lens",
-  "version": "1.1.0",
-  "description": "BVT Link Lens: paste a link to any social media post, image or video and get a full study of it as a PDF report.",
+  "version": "1.2.0",
+  "description": "BVT Link Lens: paste a link to any social post, video, image or web page, or attach any file (PDF, Word, Excel, slides, zip, audio and more), and get a full study of it as a PDF report.",
   "keywords": [
     "social media",
     "instagram",
@@ -9,7 +9,10 @@
     "reels",
     "pdf report",
     "tiktok",
-    "youtube"
+    "youtube",
+    "file reader",
+    "document analysis",
+    "spreadsheet"
   ],
   "author": {
     "name": "BitVault Founding Team",

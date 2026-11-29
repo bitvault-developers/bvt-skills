@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.1.0: study one social media post, image or video and build a PDF report.
+"""BVT Link Lens engine 1.2.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
-  lens.py fetch <url> <dir>              get the post's public details and media into <dir>
-  lens.py add <dir> <file> [...]         use local files instead (attachments, screenshots, a screen recording)
+  lens.py fetch <url> <dir>              get a post's public details and media, a file behind a link, or a web page
+  lens.py add <dir> <file> [...]         use local files of any type (documents, sheets, slides, archives, media ...)
   lens.py study <dir> [--detail quick|standard|deep] [--frames N] [--stt small|turbo|base|off]
-                      [--lang hi] [--stt-minutes 30]
-                                          key frames, hook frames, contact sheets, audio facts, transcript
+                      [--lang hi] [--stt-minutes 30] [--password X] [--ocr-lang eng]
+                                          videos: key frames, sound facts, transcript. Files: text, page pictures, facts
   lens.py pdf <dir> [--out report.pdf]   build the PDF from <dir>/report.json
   lens.py export <dir> --format md|csv   report as Markdown, or the timeline as CSV
 
 Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper and segno are used when present.
+Files are read by lens_files.py (same folder): pypdfium2, openpyxl, LibreOffice and tesseract are used when present.
 """
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.1)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.2)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac"}
@@ -140,6 +141,117 @@ def enrich(m):
         m["image_search"] = {"Google Lens": "https://lens.google.com/uploadbyurl?url=" + q, "TinEye": "https://tineye.com/search?url=" + q,
                              "Yandex": "https://yandex.com/images/search?rpt=imageview&url=" + q}
     return m
+
+
+def files_mod():
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import lens_files
+    return lens_files
+
+
+def media_entry(path, added=False):
+    """Type one local file: video, audio, image, or document (anything else)."""
+    path = Path(path)
+    try:
+        kind, label = files_mod().kind_of(path)
+    except Exception:
+        ext = path.suffix.lower()
+        kind = "video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else "image" if ext in IMAGE_EXT else "binary"
+        label = kind
+    e = {"path": str(path), "type": kind} if kind in ("video", "audio", "image") else {"path": str(path), "type": "document", "doc_kind": kind, "label": label}
+    if added:
+        e["added"] = True
+    return e
+
+
+def file_link(url):
+    """Share links with a public download route -> (download address, file name, service). None for anything else."""
+    u = urllib.parse.urlsplit(url)
+    host, path = (u.hostname or "").lower(), u.path
+    m = re.match(r"/(document|spreadsheets|presentation)/d/([\w-]{20,})", path)
+    if host == "docs.google.com" and m and not m.group(2).startswith("e/"):
+        tail, name, svc = {"document": ("export?format=docx", "google-doc.docx", "Google Docs"), "spreadsheets": ("export?format=xlsx", "google-sheet.xlsx", "Google Sheets"),
+                           "presentation": ("export/pptx", "google-slides.pptx", "Google Slides")}[m.group(1)]
+        return f"https://docs.google.com/{m.group(1)}/d/{m.group(2)}/{tail}", name, svc
+    m = re.match(r"/file/d/([\w-]{20,})", path)
+    if host == "drive.google.com" and m:
+        return f"https://drive.google.com/uc?export=download&id={m.group(1)}", "drive-file", "Google Drive"
+    if host in ("dropbox.com", "www.dropbox.com") and re.match(r"/(s|scl)/", path):
+        q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query) if k != "dl"] + [("dl", "1")]
+        return urllib.parse.urlunsplit((u.scheme, u.netloc, path, urllib.parse.urlencode(q), "")), Path(path).name or "dropbox-file", "Dropbox"
+    m = re.match(r"/([^/]+)/([^/]+)/blob/(.+)", path)
+    if host == "github.com" and m:
+        return f"https://raw.githubusercontent.com/{m.group(1)}/{m.group(2)}/{m.group(3)}", Path(path).name, "GitHub"
+    return None
+
+
+TYPE_EXT = {"application/pdf": ".pdf", "application/zip": ".zip", "text/csv": ".csv", "application/json": ".json", "text/plain": ".txt", "application/epub+zip": ".epub",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx", "application/msword": ".doc", "application/vnd.ms-excel": ".xls",
+            "application/vnd.ms-powerpoint": ".ppt", "application/rtf": ".rtf", "application/xml": ".xml", "text/xml": ".xml", "text/markdown": ".md",
+            "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "image/svg+xml": ".svg", "video/mp4": ".mp4", "audio/mpeg": ".mp3"}
+
+
+def head_type(url):
+    """Content type of a link, lower case, or '' when the site does not say."""
+    for method in ("HEAD", "GET"):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA}, method=method)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        except Exception:
+            continue
+    return ""
+
+
+def fetch_file(d, res, page_url, dl_url, hint, service):
+    """Download one file behind a link into <dir>/media. Never follows a sign-in page."""
+    req = urllib.request.Request(dl_url, headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            ctype = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if service and ctype == "text/html":
+                res["errors"].append(f"{service}: this link is not public (or the file is too large for a direct download). "
+                                     "Ask the owner to share it as 'anyone with the link', or attach the file here.")
+                res["next"] = "Ask the user to attach the file, or to open sharing to anyone with the link."
+                return save(d, "fetch.json", res)
+            name = ""
+            cd = r.headers.get("Content-Disposition") or ""
+            m = re.search(r"filename\*=(?:UTF-8|utf-8)''([^;]+)", cd) or re.search(r'filename="?([^";]+)', cd)
+            if m:
+                name = urllib.parse.unquote(m.group(1)).strip()
+            name = name or urllib.parse.unquote(Path(urllib.parse.urlsplit(r.geturl()).path).name) or hint or "file"
+            if not Path(name).suffix:
+                name += Path(hint or "").suffix or TYPE_EXT.get(ctype, "")
+            name = re.sub(r"[^A-Za-z0-9._-]", "_", name)[-80:] or "file"
+            dst = d / "media" / name
+            n = 0
+            with open(dst, "wb") as f:
+                while True:
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    n += len(b)
+                    if n > 400_000_000:
+                        raise ValueError("file larger than 400 MB")
+                    f.write(b)
+    except Exception as e:
+        code = getattr(e, "code", None)
+        if service and code in (401, 403, 404):
+            res["errors"].append(f"{service}: this link is not public, or the file is gone (the site answered {code}). "
+                                 "Ask the owner to share it as 'anyone with the link', or attach the file here.")
+        else:
+            res["errors"].append("file link: " + clean(getattr(e, "reason", e), 200))
+        res["platform"] = service or res["platform"]
+        res["next"] = "The file could not be downloaded here. Ask the user to attach it."
+        return save(d, "fetch.json", res)
+    ent = media_entry(dst)
+    res["media"].append(ent)
+    res.update({"ok": True, "route": "file link", "platform": service or "File link", "kind": ent.get("label") or ent["type"],
+                "meta": {"title": name, "webpage_url": page_url, "file_size_kb": round(n / 1024, 1), "content_type": ctype}, "next": ""})
+    return save(d, "fetch.json", res)
 
 
 def http_get(url, limit=3_000_000, timeout=25):
@@ -325,6 +437,18 @@ def fetch(url, d):
     if idn["kind"] in ("chat", "profile"):
         res["errors"].append(idn["note"])
         return save(d, "fetch.json", res)
+    fl = file_link(idn["url"])
+    if fl:
+        return fetch_file(d, res, idn["url"], *fl)
+    if idn["platform"] == "Other":
+        ext = Path(urllib.parse.urlsplit(idn["url"]).path).suffix.lower()
+        try:
+            known = ext in set().union(*files_mod().EXT.values()) | IMAGE_EXT | VIDEO_EXT | AUDIO_EXT and ext not in (".html", ".htm", ".xhtml")
+        except Exception:
+            known = False
+        ctype = "" if known else head_type(idn["url"])
+        if known or (ctype and not ctype.startswith(("text/html", "application/xhtml"))):
+            return fetch_file(d, res, idn["url"], idn["url"], "", "")
     off = None
     try:
         off = official(idn, d)
@@ -398,6 +522,14 @@ def fetch(url, d):
                 res["route"], res["meta"] = "page", enrich(og["meta"])
             else:
                 res["errors"].append(e)
+    if idn["platform"] == "Other":
+        try:
+            raw = http_get(idn["url"], 5_000_000)
+            if b"<" in raw[:4000]:
+                (d / "media" / "page.html").write_bytes(raw)
+                res["platform"], res["kind"] = "Web page", "article or page"
+        except Exception as e:
+            res["errors"].append("page text: " + clean(getattr(e, "reason", e), 120))
     return finish(d, res, idn)
 
 
@@ -414,6 +546,8 @@ def finish(d, res, idn):
             res["media"].append({"path": str(p), "type": "thumbnail" if thumb else "image"})
         elif ext == ".vtt":
             res["subs"] = str(p)
+        elif p.name == "page.html":
+            res["media"].append({"path": str(p), "type": "document", "doc_kind": "html", "label": "Web page"})
     for j in (d / "media").glob("*.json"):
         j.unlink()
     res["ok"] = bool(res["meta"]) or bool(res["media"])
@@ -421,7 +555,8 @@ def finish(d, res, idn):
     if res.get("expects_video") and not has_av:
         for m in res["media"]:
             m["type"] = "thumbnail" if m["type"] == "image" else m["type"]
-    real = has_av or (not res.get("expects_video") and any(m["type"] == "image" and "og-image" not in m["path"] for m in res["media"]))
+    real = has_av or (not res.get("expects_video") and any(m["type"] == "image" and "og-image" not in m["path"] for m in res["media"])) or \
+           any(m["type"] == "document" for m in res["media"])
     text_only = res["route"] == "official" and not res.get("expects_video") and not res["media"]
     res["next"] = "" if text_only else blocked_advice(res["platform"], res["errors"] + ([idn["note"]] if idn["note"] else []), bool(real))
     if text_only:
@@ -443,11 +578,15 @@ def add(d, files):
         n += 1
         dst = d / "media" / f"add{n:02d}-{re.sub(r'[^A-Za-z0-9._-]', '_', src.name)[-60:]}"
         shutil.copy2(src, dst)
-        ext = dst.suffix.lower()
-        res["media"].append({"path": str(dst), "type": "video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else "image", "added": True})
+        ent = media_entry(dst, True)
+        ent["name"] = src.name
+        res["media"].append(ent)
     res["ok"] = True
     if res["route"] == "none":
         res["route"] = "attached"
+    if res["platform"] == "Local file" and res["kind"] == "unknown" and res["media"]:
+        kinds = {m.get("label") or m["type"].capitalize() for m in res["media"]}
+        res["kind"] = kinds.pop() if len(kinds) == 1 else "files"
     return save(d, "fetch.json", res)
 
 
@@ -622,11 +761,21 @@ def loudness(video):
     return {"mean_db": float(m.group(1)), "max_db": float(x.group(1)), "silent": float(x.group(1)) < -50} if m and x else {}
 
 
-def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30):
+def sound_picture(path, fdir, name):
+    """One picture of a sound file: loudness wave on top, pitch map below. Lets Claude see where speech, music and silence sit."""
+    out = fdir / name
+    code, _, _ = run(["ffmpeg", "-v", "error", "-y", "-t", "1800", "-i", str(path), "-filter_complex",
+                      "[0:a]aformat=channel_layouts=mono,asplit[a][b];[a]showwavespic=s=1200x220:colors=#f5c15c[w];"
+                      "[b]showspectrumpic=s=1200x380:legend=0:scale=log[s];[w][s]vstack", "-frames:v", "1", "-q:v", "4", str(out)], 240)
+    return name if code == 0 and out.exists() else None
+
+
+def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, opts=None):
     from PIL import Image
     d = Path(d)
     fx = json.loads((d / "fetch.json").read_text())
     fdir = d / "frames"; fdir.mkdir(exist_ok=True)
+    dcap = {"quick": 0, "standard": 12, "deep": 40}.get(detail, 12) if cap is None else cap
     cap = {"quick": 0, "standard": 24, "deep": 60}.get(detail, 24) if cap is None else cap
     st = {"detail": detail, "videos": [], "images": [], "notes": []}
     chapters = (fx.get("meta") or {}).get("chapters") or []
@@ -678,24 +827,44 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30):
         w, h = im.size
         im.thumbnail((1600, 1600))
         im.save(fdir / name, quality=88)
-        st["images"].append({"file": name, "kind": m["type"], "width": w, "height": h, "from": Path(m["path"]).name})
+        row = {"file": name, "kind": m["type"], "width": w, "height": h, "from": Path(m["path"]).name}
+        try:
+            row["details"] = files_mod().image_facts(m["path"])
+        except Exception:
+            pass
+        st["images"].append(row)
     for m in fx["media"]:
         if m["type"] == "audio":
             pr = probe(m["path"])
             a = {"file": m["path"], **pr}
+            an = len(st.get("audios", [])) + 1
+            a["audio"] = loudness(m["path"])
+            a["picture"] = sound_picture(m["path"], fdir, f"a{an:02d}_sound.jpg") if dcap > 0 else None
             if stt != "off":
                 tr, note = transcribe(Path(m["path"]), d, pr, stt, lang, minutes)
                 st["notes"].append(f"audio: {note}")
                 if tr:
                     a["transcript"] = tr
             st.setdefault("audios", []).append(a)
+    docs = [m for m in fx["media"] if m["type"] == "document"]
+    if docs:
+        lf = files_mod()
+        st["documents"] = []
+        for n, m in enumerate(docs, 1):
+            info = lf.study_file(m["path"], d, n, dcap, opts or {})
+            info["name"] = m.get("name") or re.sub(r"^add\d+-", "", Path(m["path"]).name)
+            info["sheets"] = sheets(info["pictures"], fdir, f"d{n:02d}_") if info.get("pictures") else []
+            for sub in info.get("inside") or []:
+                sub["sheets"] = sheets(sub["pictures"], fdir, sub["pictures"][0]["file"].split("_")[0] + "_") if sub.get("pictures") else []
+            st["documents"].append(info)
     if not vids and fx.get("subs") and Path(fx["subs"]).exists():
         st["captions_only"] = {"lines": vtt_lines(fx["subs"]), "source": "platform captions"}
         st["notes"].append(f"no video file, but platform captions were read: {len(st['captions_only']['lines'])} lines")
     pics = [{"file": i["file"], "time": ""} for i in st["images"] if i["kind"] == "image"]
     st["image_sheets"] = sheets(pics, fdir, "img") if len(pics) > 1 else []
     save(d, "study.json", st)
-    print(f"platform: {fx['platform']} · route: {fx['route']} · detail: {detail} · media: {len(vids)} video, {len(st['images'])} image")
+    print(f"platform: {fx['platform']} · route: {fx['route']} · detail: {detail} · media: {len(vids)} video, {len(st['images'])} image, "
+          f"{len(st.get('audios', []))} audio, {len(st.get('documents', []))} file")
     for v in st["videos"]:
         tr = v.get("transcript")
         print(f"video {v.get('duration')}s {v.get('width')}x{v.get('height')} · {len(v['frames'])} key frames · "
@@ -707,11 +876,31 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30):
         print("  look at:", ", ".join(str(fdir / s) for s in st["image_sheets"]))
     if st["images"]:
         print("  images:", ", ".join(str(fdir / i["file"]) for i in st["images"]))
+    for a in st.get("audios", []):
+        tr = a.get("transcript")
+        print(f"audio {a.get('duration')}s · words: {len(tr['lines']) if tr else 0} lines" + (f" · look at: {fdir / a['picture']}" if a.get("picture") else ""))
+    def show(x, pad="  "):
+        f = x.get("facts") or {}
+        size = " · ".join(f"{k}: {f[k] if not isinstance(f[k], list) else len(f[k])}" for k in ("pages", "slides", "sheets", "rows", "columns", "files", "messages", "tables", "cells", "sections") if f.get(k) not in (None, ""))
+        dg = x.get("digest") or {}
+        print(f"{pad}file: {x.get('path_in_archive') or x.get('name') or x['file']} · {x['label']} · {x['size_kb']} KB" + (f" · {size}" if size else "") + (f" · {dg['words']} words" if dg else ""))
+        if x.get("text_file"):
+            print(f"{pad}  read: {x['text_file']}")
+        if x.get("sheets"):
+            print(f"{pad}  look at: " + ", ".join(str(fdir / s) for s in x["sheets"]) + f"  (single pictures: {fdir}/{x['pictures'][0]['file'].split('_')[0]}_*.jpg)")
+        if x.get("sensitive"):
+            print(f"{pad}  private data found (never copy the values): " + ", ".join(f"{s['count']} × {s['what']}" for s in x["sensitive"]))
+        for w in x.get("warnings") or []:
+            print(f"{pad}  warning: {w}")
+        for sub in x.get("inside") or []:
+            show(sub, pad + "    ")
+    for x in st.get("documents", []):
+        show(x)
     if fx.get("next"):
         print("  next:", fx["next"])
     for x in st["notes"] + fx.get("errors", []):
         print("  note:", x)
-    print("details: fetch.json (caption, counts, comments) and study.json (frame times, transcript)")
+    print("details: fetch.json (caption, counts, comments) and study.json (frame times, transcript, file facts)")
     return st
 
 
@@ -747,6 +936,8 @@ table, .sum { break-inside: avoid; }
 .glance { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .glance div { flex: 1 1 22%; border: 1px solid #e3e1da; padding: 6px 8px; break-inside: avoid; }
 .glance b { display: block; font-size: 8pt; color: #6b6a65; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; } .glance span { font-size: 10.5pt; }
 .links a { color: #1a56a6; word-break: break-all; } .row .t a { color: #8a6410; }
+pre { background: #f7f5ee; border: 1px solid #e3e1da; padding: 7px 9px; margin: 0 0 7px; font-family: 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace;
+  font-size: 8pt; line-height: 1.4; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
 .foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e3e1da; color: #6b6a65; font-size: 8pt; }
 """
 
@@ -775,6 +966,8 @@ def build_html(d):
     e = lambda x: html.escape(str(x if x is not None else ""))
     src = r.get("source") or {}
     allow = set(r.get("show_frames") or [])
+    is_file = r.get("report_type") == "file"
+    thing = "file" if is_file else "post"
     def img(name, w):
         if not name or name not in allow:
             return ""
@@ -787,14 +980,14 @@ def build_html(d):
         except Exception:
             return ""
     H = [f"<!doctype html><html lang='{e(r.get('language') or 'en')}'><head><meta charset='utf-8'><title>{e(r.get('title'))}</title><style>{CSS}</style></head><body>"]
-    H.append(f"<div class='cover'><div class='tx'><div class='k'>{e(src.get('platform') or 'Post')} · {e(src.get('kind') or 'study')} · Link Lens report</div><h1 dir='auto'>{e(r.get('title'))}</h1>")
+    H.append(f"<div class='cover'><div class='tx'><div class='k'>{e(src.get('platform') or ('File' if is_file else 'Post'))} · {e(src.get('kind') or 'study')} · Link Lens report</div><h1 dir='auto'>{e(r.get('title'))}</h1>")
     if src.get("url"):
         H.append(f"<a href='{e(src['url'])}'>{e(src['url'])}</a>")
     H.append("</div>")
     if src.get("url"):
         try:
             import segno
-            H.append(f"<div class='qr'><img alt='QR code that opens the post' src='{segno.make(src['url'], error='m').svg_data_uri(scale=4, border=1, dark='#ffffff', light=None)}'></div>")
+            H.append(f"<div class='qr'><img alt='QR code that opens the link' src='{segno.make(src['url'], error='m').svg_data_uri(scale=4, border=1, dark='#ffffff', light=None)}'></div>")
         except Exception:
             pass
     H.append("</div>")
@@ -807,7 +1000,7 @@ def build_html(d):
         return t
     facts = "".join(f"<tr><td>{e(k)}</td><td dir='auto'>{e(v)}</td></tr>" for k, v in (r.get("facts") or {}).items() if v not in (None, ""))
     cov = img(r.get("cover_frame"), 520)
-    alt = e(r.get("alt_text") or "Picture from the post")
+    alt = e(r.get("alt_text") or f"Picture from the {thing}")
     if facts or cov:
         H.append("<div class='top'>" + (f"<div class='pic{tall(r.get('cover_frame'))}'><img alt='{alt}' src='{cov}'></div>" if cov else "") + f"<div class='facts'><table class='facts'>{facts}</table></div></div>")
     if r.get("summary"):
@@ -820,6 +1013,8 @@ def build_html(d):
             out += [f"<p dir='auto'>{e(p)}</p>" for p in str(s["text"]).split("\n\n")]
         if s.get("bullets"):
             out.append("<ul>" + "".join(f"<li dir='auto'>{e(b)}</li>" for b in s["bullets"]) + "</ul>")
+        if s.get("code"):
+            out.append(f"<pre dir='ltr'>{e(str(s['code'])[:6000])}</pre>")
         if s.get("links"):
             out.append("<ul class='links'>" + "".join(f"<li><a href='{e(l.get('url'))}'>{e(l.get('label') or 'Link')}</a></li>" for l in s["links"] if str(l.get("url", "")).startswith("http")) + "</ul>")
         if s.get("tags"):
@@ -835,27 +1030,28 @@ def build_html(d):
     for k, s in enumerate(secs[:after]):
         H.append(section(s))
     if tl:
-        H.append(f"<h2>{e(r.get('timeline_heading') or 'Scene by scene')}</h2>")
+        H.append(f"<h2>{e(r.get('timeline_heading') or ('Part by part' if is_file else 'Scene by scene'))}</h2>")
         for row in tl:
             u = img(row.get("frame"), 360)
-            left = f"<div class='l{tall(row.get('frame'))}'><img alt='{e(clean(row.get('seen') or 'Frame from the video', 140))}' src='{u}'></div>" if u else "<div class='l np'></div>"
+            left = f"<div class='l{tall(row.get('frame'))}'><img alt='{e(clean(row.get('seen') or ('Picture of this part of the file' if is_file else 'Frame from the video'), 140))}' src='{u}'></div>" if u else "<div class='l np'></div>"
             labs = r.get("timeline_labels") or {}
             body = "".join(f"<div dir='auto'><span class='lab'>{e(labs.get(key) or lab)}:</span> {e(row[key])}</div>" for key, lab in
-                           (("seen", "You see"), ("heard", "You hear"), ("text", "Text on screen"), ("note", "Note")) if row.get(key))
+                           ((("seen", "Shows"), ("heard", "Says"), ("text", "Key details"), ("note", "Note")) if is_file else
+                            (("seen", "You see"), ("heard", "You hear"), ("text", "Text on screen"), ("note", "Note"))) if row.get(key))
             H.append(f"<div class='row'>{left}<div class='r'><div class='t'>{tlink(row)}</div>{body}</div></div>")
     for s in secs[after:]:
         H.append(section(s))
     gal = [g for g in (r.get("gallery") or []) if img(g.get("frame") if isinstance(g, dict) else g, 10)]
     if gal:
-        H.append(f"<h2>{e(r.get('gallery_heading') or 'Pictures from the post')}</h2><div class='grid'>")
+        H.append(f"<h2>{e(r.get('gallery_heading') or f'Pictures from the {thing}')}</h2><div class='grid'>")
         per = 4 if len(gal) > 3 else max(len(gal), 2)
         for g in gal:
             g = g if isinstance(g, dict) else {"frame": g}
-            H.append(f"<figure style='width:calc({100 / per:.2f}% - 6px)'><img alt='{e(clean(g.get('alt') or g.get('caption') or 'Picture from the post', 140))}' src='{img(g['frame'], 420)}'><figcaption dir='auto'>{e(g.get('caption') or '')}</figcaption></figure>")
+            H.append(f"<figure style='width:calc({100 / per:.2f}% - 6px)'><img alt='{e(clean(g.get('alt') or g.get('caption') or f'Picture from the {thing}', 140))}' src='{img(g['frame'], 420)}'><figcaption dir='auto'>{e(g.get('caption') or '')}</figcaption></figure>")
         H.append("</div>")
     if r.get("limits"):
         H.append(f"<h2 dir='auto'>{e(r.get('limits_heading') or 'How this was read, and its limits')}</h2><ul>" + "".join(f"<li dir='auto'>{e(x)}</li>" for x in r["limits"]) + "</ul>")
-    H.append(f"<div class='foot' dir='auto'>{e(r.get('footer') or 'Study report made with BVT Link Lens. It describes the post; it is not a copy of it, and what the post claims is not checked fact. Pictures are small reference thumbnails. Counts are as shown on the day of the study.')}"
+    H.append(f"<div class='foot' dir='auto'>{e(r.get('footer') or ('Study report made with BVT Link Lens. It describes the file; it is not a copy of it, and what the file says is not checked fact. Pictures are small reference thumbnails. Private values found in the file are left out on purpose.' if is_file else 'Study report made with BVT Link Lens. It describes the post; it is not a copy of it, and what the post claims is not checked fact. Pictures are small reference thumbnails. Counts are as shown on the day of the study.'))}"
              f"{' · ' + e(r['date']) if r.get('date') else ''}</div></body></html>")
     return "".join(H)
 
@@ -930,6 +1126,8 @@ def export(d, fmt):
         if s.get("text"):
             o += [s["text"], ""]
         o += [f"- {b}" for b in s.get("bullets") or []]
+        if s.get("code"):
+            o += ["", "```", str(s["code"]), "```"]
         if s.get("tags"):
             o.append(" ".join(s["tags"]))
         o += [f"- {l.get('label')}: {l.get('url')}" for l in s.get("links") or []]
@@ -980,6 +1178,15 @@ def doctor():
             add("ok", mod, note)
         except Exception:
             add("warn" if mod in ("segno", "gallery_dl", "playwright") else "miss", mod, f"not installed: {why}")
+    for mod, why in (("pypdfium2", "PDF files and page pictures"), ("openpyxl", "Excel files")):
+        try:
+            importlib.import_module(mod)
+            add("ok", mod)
+        except Exception:
+            add("warn", mod, f"not installed: {why}")
+    lo = shutil.which("soffice") or shutil.which("libreoffice")
+    add("ok" if lo else "warn", "libreoffice", "" if lo else "not installed: old Office files (.doc .xls .ppt .odt) cannot be read, and Word and PowerPoint files get no page pictures")
+    add("ok" if shutil.which("tesseract") else "warn", "tesseract", "" if shutil.which("tesseract") else "not installed: scanned pages are read from their pictures only")
     js = "deno" if shutil.which("deno") else "node" if shutil.which("node") else ""
     add("ok" if js else "warn", "javascript runtime", js or "none: YouTube needs Deno or Node 22+")
     import glob
@@ -1025,10 +1232,12 @@ def main(a):
                           "disclosure_labels": m.get("disclosure_labels"), "errors": r["errors"], "note": r.get("note"), "next": r.get("next")}, ensure_ascii=False, indent=1))
     elif a[1] == "add":
         r = add(a[2], a[3:])
-        print(f"added: {len([m for m in r['media'] if m.get('added')])} file(s); errors: {r['errors']}")
+        print(f"added: {len([m for m in r['media'] if m.get('added')])} file(s): " +
+              ", ".join(f"{m.get('name') or Path(m['path']).name} ({m.get('label') or m['type']})" for m in r["media"] if m.get("added")) + f"; errors: {r['errors']}")
     elif a[1] == "study":
         fr = opt("--frames", None)
-        study(a[2], int(fr) if fr else None, opt("--stt", "small"), opt("--lang", None), opt("--detail", "standard"), float(opt("--stt-minutes", 30)))
+        study(a[2], int(fr) if fr else None, opt("--stt", "small"), opt("--lang", None), opt("--detail", "standard"), float(opt("--stt-minutes", 30)),
+              {"password": opt("--password", None), "ocr_lang": opt("--ocr-lang", None)})
     elif a[1] == "pdf":
         d = Path(a[2])
         out = Path(opt("--out", d / "report.pdf"))

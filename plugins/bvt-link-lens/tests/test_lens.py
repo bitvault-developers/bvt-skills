@@ -123,5 +123,132 @@ class Report(unittest.TestCase):
         self.assertEqual(len(st["images"]), 1)
 
 
+class Files(unittest.TestCase):
+    """Reading files of other kinds. Only the standard library and Pillow are needed here."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.lf = lens.files_mod()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def put(self, name, data):
+        p = self.d / name
+        p.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
+        return p
+
+    def test_kinds(self):
+        for name, data, kind in (("a.pdf", b"%PDF-1.4", "pdf"), ("a.docx", b"PK", "doc"), ("a.xlsx", b"PK", "sheet"), ("a.pptx", b"PK", "slides"),
+                                 ("a.csv", "a,b", "table"), ("a.json", "{}", "data"), ("a.py", "x=1", "code"), ("a.eml", "From: a", "email"),
+                                 ("a.zip", b"PK\x03\x04", "archive"), ("a.mp4", b"", "video"), ("a.mp3", b"", "audio"), ("a.png", b"", "image"),
+                                 ("notes", "plain words here", "text"), ("tool", b"\x7fELF\x02\x01\x01\x00" + bytes(40), "binary"),
+                                 ("noext", b"%PDF-1.7 x", "pdf"), ("Dockerfile", "FROM x", "code")):
+            self.assertEqual(self.lf.kind_of(self.put(name, data))[0], kind, name)
+
+    def test_private_values_are_counted_not_copied(self):
+        secret = "hunter2-very-secret"
+        text = f"password: {secret}\ncard 4111 1111 1111 1111\nmail me at a@example.org\ncall +91 98765 43210\ndate 2026-11-21 01:11:01\n"
+        found = {x["what"]: x["count"] for x in self.lf.sensitive_scan(text)}
+        self.assertEqual(found.get("payment card number"), 1)
+        self.assertEqual(found.get("phone number"), 1)
+        self.assertEqual(found.get("email address"), 1)
+        self.assertEqual(found.get("password or secret written in the file"), 1)
+        self.assertNotIn("12-digit ID number (such as Aadhaar)", found)
+        self.assertNotIn(secret, json.dumps(self.lf.sensitive_scan(text)))
+
+    def test_dates_are_not_phone_numbers(self):
+        text = "\n".join(f"2026-11-{d:02d} 08:{d:02d}:00 INFO ok 12/11/26" for d in range(1, 20))
+        self.assertEqual(self.lf.sensitive_scan(text), [])
+
+    def test_csv_columns_and_dates(self):
+        rows = "id,city,joined,fee\n" + "\n".join(f"{i},{'Pune' if i % 2 else 'Nashik'},2026-01-{i:02d},{100 * i}" for i in range(1, 11))
+        out = self.lf.study_file(self.put("m.csv", rows), self.d / "w", 1, 0)
+        f = out["facts"]
+        self.assertEqual((f["rows"], f["columns"]), (11, 4))
+        cols = {c["name"]: c for c in f["column_details"]}
+        self.assertEqual(cols["fee"]["sum"], 5500.0)
+        self.assertEqual(cols["joined"]["type"], "date")
+        self.assertEqual(cols["city"]["different_values"], 2)
+        self.assertTrue(Path(out["text_file"]).is_file())
+
+    def test_zip_is_unpacked_safely(self):
+        import zipfile
+        z = self.d / "a.zip"
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("../../escape.txt", "must not be written outside")
+            f.writestr("ok/notes.txt", "hello from inside")
+            f.writestr("ok/run.exe", b"MZ" + bytes(50))
+        out = self.lf.study_file(z, self.d / "w", 1, 0)
+        self.assertEqual(out["facts"]["files"], 3)
+        self.assertEqual([x["path_in_archive"] for x in out["inside"]], ["ok/notes.txt"])
+        self.assertTrue(any("unsafe path" in w for w in out["warnings"]))
+        self.assertFalse((self.d.parent / "escape.txt").exists())
+        self.assertFalse((self.d / "escape.txt").exists())
+
+    def test_chat_export(self):
+        chat = "\n".join(f"1{i % 3}/11/26, 9:{10 + i} am - {('Asha', 'Imran')[i % 2]}: message {i}" for i in range(12))
+        out = self.lf.study_file(self.put("WhatsApp Chat.txt", chat), self.d / "w", 1, 0)
+        self.assertEqual(out["kind"], "chat")
+        self.assertEqual(out["facts"]["messages"], 12)
+        self.assertEqual(out["facts"]["people"], 2)
+
+    def test_email_and_html(self):
+        from email.message import EmailMessage
+        m = EmailMessage(); m["From"] = "a@example.org"; m["To"] = "b@example.org"; m["Subject"] = "Hello there"
+        m.set_content("The meeting moves to Sunday."); m.add_attachment(b"abc", maintype="application", subtype="pdf", filename="plan.pdf")
+        out = self.lf.study_file(self.put("m.eml", bytes(m)), self.d / "w", 1, 0)
+        self.assertEqual(out["facts"]["subject"], "Hello there")
+        self.assertEqual(out["facts"]["attachments"][0]["name"], "plan.pdf")
+        page = "<html><head><title>T &amp; Co</title><script>steal()</script></head><body><nav>menu menu</nav><article>" + "<p>Real words of the article.</p>" * 80 + "</article></body></html>"
+        out = self.lf.study_file(self.put("p.html", page), self.d / "w", 2, 0)
+        self.assertEqual(out["facts"]["title"], "T & Co")
+        text = Path(out["text_file"]).read_text()
+        self.assertIn("Real words", text)
+        self.assertNotIn("steal", text)
+        self.assertNotIn("menu", text)
+
+    def test_database_and_unknown_binary(self):
+        import sqlite3
+        db = self.d / "x.sqlite"
+        con = sqlite3.connect(db); con.execute("create table t(a, b)"); con.executemany("insert into t values(?, ?)", [(1, "x"), (2, "y")]); con.commit(); con.close()
+        out = self.lf.study_file(db, self.d / "w", 1, 0)
+        self.assertEqual(out["facts"]["tables"][0]["rows"], 2)
+        out = self.lf.study_file(self.put("tool.bin", b"MZ" + bytes(range(256)) * 4), self.d / "w", 2, 0)
+        self.assertEqual(out["kind"], "binary")
+        self.assertEqual(len(out["sha256"]), 64)
+        self.assertTrue(any("not opened or run" in w for w in out["warnings"]))
+
+    def test_share_links(self):
+        self.assertEqual(lens.file_link("https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit#gid=0")[0],
+                         "https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/export?format=xlsx")
+        self.assertEqual(lens.file_link("https://github.com/o/r/blob/main/docs/a.md")[0], "https://raw.githubusercontent.com/o/r/main/docs/a.md")
+        self.assertIn("dl=1", lens.file_link("https://www.dropbox.com/s/abc/file.pdf?dl=0")[0])
+        self.assertIsNone(lens.file_link("https://www.instagram.com/p/abc/"))
+        self.assertIsNone(lens.file_link("https://example.org/report.pdf"))
+
+    def test_add_and_study_mixed_files(self):
+        a = self.put("notes.txt", "wifi password: abcdef123456\nBuy paint on Monday.")
+        b = self.put("data.json", json.dumps({"items": [{"id": 1}, {"id": 2}]}))
+        r = lens.add(self.d / "w", [str(a), str(b)])
+        self.assertEqual([m["type"] for m in r["media"]], ["document", "document"])
+        self.assertEqual(r["kind"], "files")
+        st = lens.study(self.d / "w", stt="off", detail="quick")
+        self.assertEqual(len(st["documents"]), 2)
+        self.assertEqual(st["documents"][0]["sensitive"][0]["count"], 1)
+        self.assertEqual(st["documents"][1]["facts"]["structure"]["fields"]["items"]["items"], 2)
+
+    def test_file_report_wording(self):
+        w = self.d / "w"; (w / "frames").mkdir(parents=True)
+        (w / "report.json").write_text(json.dumps({"report_type": "file", "title": "A file", "source": {"platform": "Attached file", "kind": "PDF"},
+                                                   "sections": [{"heading": "Shape", "code": "<a> & b"}], "timeline": [{"time": "Page 1", "seen": "x", "heard": "y"}]}))
+        h = lens.build_html(w)
+        self.assertIn("Part by part", h)
+        self.assertIn("Shows:", h)
+        self.assertIn("<pre dir='ltr'>&lt;a&gt; &amp; b</pre>", h)
+        self.assertIn("describes the file", h)
+
+
 if __name__ == "__main__":
     unittest.main()

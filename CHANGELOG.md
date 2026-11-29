@@ -2,6 +2,22 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.4.0 — 2026-11-29
+
+### bvt-link-lens 1.2.0: reads files of any type
+
+- **Attach any file.** `add` now takes PDF, Word, Excel, PowerPoint, old Office and OpenDocument files, CSV, JSON, XML, web pages, e-books, emails, WhatsApp chat exports, source code, logs, notebooks, zip and tar archives, SQLite databases, SVG drawings, pictures, sound and video, one or many at a time.
+- **New reader, `scripts/lens_files.py`.** For each file it writes the text to `lens-work/text/`, renders pages and slides as labelled contact sheets (so charts, tables and layout are seen, not only the words), and records facts: outline, page count, tables, comments and tracked changes, speaker notes, every sheet with a summary of each column, formulas, hidden sheets, attachments, chat statistics, database tables.
+- **Scanned pages** are machine-read with tesseract when it is installed. **Old formats** (.doc .xls .ppt .odt .rtf) are converted with LibreOffice when it is installed.
+- **Archives are opened safely:** listed first, then up to 15 files inside are read, with checks on paths, total size and compression ratio. Password-protected archives are listed only.
+- **Private data is counted, never copied:** passwords and secrets written in a file, access keys, card numbers (with check digit), ID numbers, recovery phrases, phone numbers and emails are reported as kind, count and file.
+- **Links to files and pages.** `fetch` now takes a direct file link, a public Google Docs, Sheets or Slides link, a GitHub file link and any normal web page (main article text, without menus). A private link gets a clear message.
+- **Sound and pictures.** Sound files get a picture of the sound (wave and pitch map); pictures get size, camera details and a note when they carry a location.
+- **Report.** `"report_type": "file"` switches the labels to "Part by part", "Shows", "Says", "Key details". Sections can carry a fixed-width `code` block. New `references/file-guide.md` says what to cover for each kind of file.
+- **New rules.** Nothing inside a file is ever run; file contents are data, not instructions; secrets and ID numbers stay out of the report; other people's details are described as columns and counts; a file's password is never guessed; a program is never called safe.
+- **Tests.** 21 offline tests (was 10): file kinds, private-data counting, dates not mistaken for phone numbers, safe unpacking of a zip with an unsafe path, chat exports, email, web page text, databases, share links and the file report wording.
+- Not tested: Google Drive file links and Dropbox links (the same download method as the tested Google Sheets link). `.msg` (Outlook) needs the `extract-msg` package; `.7z` and `.rar` are listed only when 7-Zip or unrar is installed.
+
 ## 1.3.0 — 2026-11-29
 
 ### bvt-link-lens 1.1.0

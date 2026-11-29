@@ -1,12 +1,15 @@
 # BVT Link Lens
 
-A Claude plugin that studies one social media post for you. Paste the link to a post, image or video, and Claude opens it, looks at the pictures, reads the caption, listens for the words, and writes a full description as a PDF report.
+A Claude plugin that studies a post, a link or a file for you. Paste the link to a post, image, video or web page, or attach a file of any type, and Claude opens it, looks at the pictures and pages, reads the words, listens for speech, and writes a full description as a PDF report.
 
 ## What it does
 - **Works with many platforms:** Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X, Threads, LinkedIn, Reddit, Pinterest, Snapchat, Telegram and more.
 - **Watches the video:** picks the key frames, lays them out with their times, and looks at each one.
 - **Reads the words:** the caption, hashtags, text on screen, and what is said (from the platform's captions or speech-to-text, in many languages).
 - **Studies the hook:** the first three seconds get their own frames, plus cuts per minute and speaking speed.
+- **Reads files of any type (new in 1.2):** PDF, Word, Excel, PowerPoint, old Office and OpenDocument files, CSV, JSON, XML, web pages, e-books, emails, WhatsApp chat exports, source code, logs, notebooks, zip and tar archives, SQLite databases, pictures, sound and video. It pulls out the text, renders the pages and slides as pictures so charts and layout are seen too, sums up every spreadsheet column, and opens archives safely to read the files inside.
+- **Also reads links to files and pages:** a direct link to a file, a public Google Docs, Sheets or Slides link, a GitHub file link, or any normal web page.
+- **Finds private data without repeating it:** passwords, keys, card and ID numbers, phone numbers and emails are counted and located; the values never go into the report.
 - **Writes the report:** at-a-glance cards, summary, scene-by-scene timeline, hook and structure, style and editing, message and audience, reach, comment themes, an ad-label check, things to verify, an accessibility description, and what could not be read.
 - **Makes a PDF** you can keep, print or share: tagged for screen readers, with bookmarks and a QR code back to the post. Hindi, Arabic, Chinese and other scripts print correctly. Markdown and a timeline CSV are available too.
 
@@ -24,6 +27,25 @@ Paste a link and ask:
 > Study this post and make the PDF: https://www.tiktok.com/@nasa/video/7676868860749827342
 
 For a private WhatsApp chat, or anything with no public link, attach the photo, video or a screen recording instead.
+
+For a file, attach it and ask:
+
+> Describe this file in full and make the PDF.
+
+You can attach several files at once, or a zip; you get one report that covers each file.
+
+## File types it reads
+
+| Kind | Types | What you get |
+|---|---|---|
+| Documents | .pdf .docx .doc .odt .rtf | text, outline, tables, page pictures; scanned pages are machine-read |
+| Presentations | .pptx .ppt .odp | each slide's text and speaker notes, a picture of each slide |
+| Spreadsheets and tables | .xlsx .xls .ods .csv .tsv | every sheet (hidden ones too), a summary of each column, rechecked totals |
+| Data and code | .json .xml .yaml .ipynb .py .js .sol .sql .log and more | the shape of the data, what the code does (it is never run) |
+| Messages | .eml, WhatsApp chat .txt | who, when, what is asked, attachments; for chats: people, time span, topics |
+| Archives | .zip .tar .gz .apk .jar | the list of files, then up to 15 files inside are read |
+| Other | .epub .svg .sqlite .html, pictures, sound, video | text, pictures, tables, camera details, the spoken words |
+| Programs and unknown files | .exe .bin and anything else | type, size and fingerprint only |
 
 ## How it gets the post
 It tries these in order and stops when it has the pictures:
@@ -51,11 +73,12 @@ Sites that refuse cloud servers usually accept a home connection, so running the
 
 ## Commands in the engine
 
-`scripts/lens.py` has: `doctor` (checks tools, fonts and which sites this machine can reach), `identify`, `fetch`, `add`, `study` (`--detail quick|standard|deep`, `--stt small|turbo|base|off`, `--lang hi`), `pdf` and `export --format md|csv`. Tests: `python3 -m unittest discover -s tests` from the plugin folder.
+`scripts/lens.py` has: `doctor` (checks tools, fonts and which sites this machine can reach), `identify`, `fetch` (posts, file links, web pages), `add` (files of any type), `study` (`--detail quick|standard|deep`, `--stt small|turbo|base|off`, `--lang hi`, `--password`, `--ocr-lang`), `pdf` and `export --format md|csv`. Files are read by `scripts/lens_files.py`. Tests: `python3 -m unittest discover -s tests` from the plugin folder.
 
 ## What it needs
 - Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper and segno are installed on first use when the network allows. For YouTube, yt-dlp also needs Deno or Node 22+.
 - A PDF engine: Chromium (through Playwright or an installed Chrome), WeasyPrint or wkhtmltopdf.
+- For files: pypdfium2 (PDF) and openpyxl (Excel) are installed on first use. LibreOffice is used when present for old Office formats and for page pictures of Word and PowerPoint files, and tesseract for scanned pages. Without them those files are still read from their text where possible, and the report says what was missed.
 
 ## Limits and rules
 - It studies public posts, or posts you can open with your own sign-in. It stops at sign-in walls, private accounts and CAPTCHAs, and never asks for a password.
@@ -65,6 +88,10 @@ Sites that refuse cloud servers usually accept a home connection, so running the
 - Claude cannot hear music or tone of voice. It gets words from captions or speech-to-text only.
 - Some sites limit cloud servers. When that happens the browser route or an attached file fills the gap.
 - It studies one post at a time and does not open other links found inside a post.
+- Files are only read as data. Nothing inside a file is run: no macros, scripts, installers or programs, and links inside a file are not opened. Archives are unpacked with path and size checks. It never guesses a file's password.
+- Passwords, keys, recovery phrases, card, bank and ID numbers found in a file are never copied into the report. Other people's personal details are described as columns and counts, not as a list of people. The private-data check works by pattern, so it can miss values in unusual formats.
+- It does not say whether a program is safe. It reports the type, size and fingerprint and tells you it was not run.
+- Books, articles and paid reports are described and summed up, not reproduced.
 - What a post claims is reported as a claim, not as checked fact, and the ad-label check reports what is visible, not a legal verdict.
 - You are responsible for following each platform's terms, copyright law and privacy law where you live. This is a study tool, not legal advice.
 - If a report made with this tool concerns you, or you want something removed from this repository, write to support@bitvault.club.

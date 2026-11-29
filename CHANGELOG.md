@@ -2,6 +2,21 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.3.0 — 2026-11-29
+
+### bvt-link-lens 1.1.0
+
+- **Works more often.** Official no-login routes come first: Bluesky public API, Mastodon status API and Telegram's public post page. One retry when Instagram answers "too many requests". When a site refuses, `fetch` prints the reason and the next route in plain words.
+- **`doctor` command** checks tools, fonts, the PDF engine, yt-dlp's age and JavaScript runtime, and which sites the machine can reach.
+- **Sees more.** Detail levels `quick`, `standard` and `deep` (up to 60 frames), three hook frames from the first three seconds, chapter frames for YouTube, a contact sheet for image posts, cuts per minute and words per minute.
+- **Hears better.** `--stt turbo` (large-v3-turbo), `--lang` and `--stt-minutes`.
+- **Richer report.** At-a-glance cards, hook and structure, ad-label check (the engine scans the caption for disclosure labels), things to verify with reverse-image-search links, comment themes and an accessibility description.
+- **Better PDF.** Tagged for screen readers with bookmarks, QR code to the post, alt text on pictures, right-to-left text handled per paragraph, clickable times on YouTube. New `export` to Markdown and timeline CSV.
+- **Leaner skill.** SKILL.md is 82 lines; browser recipes, the report guide and the platform table moved to `references/`.
+- **Tests.** 10 offline tests, including one that checks hostile text in a caption is printed as text and never run.
+- New rules: one link at a time, no age or gender guessing, extra care with children, never export cookies even when an error message suggests it.
+- Findings from testing: Meta's tokenless oEmbed answers but returns no caption or author, so it is not used; Reddit's `.json` route is closed; WhatsApp Channel pages show only the channel's name and description.
+
 ## 1.2.0 — 2026-11-29
 
 134 skills in 10 plugins (was 133 in 9).

@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.0.0: study one social media post, image or video and build a PDF report.
+"""BVT Link Lens engine 1.1.0: study one social media post, image or video and build a PDF report.
 
+  lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
   lens.py fetch <url> <dir>              get the post's public details and media into <dir>
   lens.py add <dir> <file> [...]         use local files instead (attachments, screenshots, a screen recording)
-  lens.py study <dir> [--frames N] [--stt small|base|off]
-                                          key frames, contact sheets, audio facts, transcript
+  lens.py study <dir> [--detail quick|standard|deep] [--frames N] [--stt small|turbo|base|off]
+                      [--lang hi] [--stt-minutes 30]
+                                          key frames, hook frames, contact sheets, audio facts, transcript
   lens.py pdf <dir> [--out report.pdf]   build the PDF from <dir>/report.json
+  lens.py export <dir> --format md|csv   report as Markdown, or the timeline as CSV
 
-Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl and faster-whisper are used when present.
+Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper and segno are used when present.
 """
-import base64, html, io, json, math, os, re, shutil, subprocess, sys, urllib.parse, urllib.request
+import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.0)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.1)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac"}
@@ -43,10 +46,13 @@ PLATFORMS = [
     ("Twitch", r"(^|\.)twitch\.tv$", [(r"/clip/|^/videos/|^clips\.", "video")]),
     ("ShareChat", r"(^|\.)sharechat\.com$", [(r".", "post")]),
     ("Moj", r"(^|\.)mojapp\.in$", [(r".", "video")]),
+    ("Josh", r"(^|\.)myjosh\.in$", [(r".", "video")]),
 ]
 NOTES = {
     ("WhatsApp", "chat"): "This is a chat or group-invite link, not a post. Private WhatsApp chats, groups and Status have no public link: ask the user to attach the photo, video or exported chat.",
     ("WhatsApp", "profile"): "This is a whole WhatsApp Channel. Ask which update to study (open the update, tap Share, Copy link).",
+    ("WhatsApp", "post"): "A WhatsApp Channel update is public but has no download route: read it with the browser route, or ask the user to forward or attach the media.",
+    ("Reddit", "post"): "Reddit closed its free .json route in May 2026, so direct fetch usually fails: use the browser route.",
     "profile": "This is a profile or channel page, not one post. Ask which post, or study its newest post if the user says so.",
     "story": "Stories vanish after 24 hours and usually need the user's sign-in: use the browser, or ask for a screen recording.",
 }
@@ -84,6 +90,8 @@ def identify(url):
                         out["kind"] = kind
                         break
             break
+    if out["platform"] == "Other" and re.search(r"^/@[\w.@-]+/\d{6,}/?$", u.path):
+        out["platform"], out["kind"] = "Mastodon", "post"
     out["note"] = NOTES.get((out["platform"], out["kind"]), NOTES.get(out["kind"], ""))
     return out
 
@@ -96,16 +104,173 @@ def clean(s, n=None):
 def meta_from_info(i):
     keys = ["id", "title", "description", "uploader", "uploader_id", "channel", "channel_follower_count", "upload_date",
             "timestamp", "duration", "view_count", "like_count", "comment_count", "repost_count", "tags", "categories",
-            "track", "artist", "album", "language", "webpage_url", "width", "height", "location", "live_status", "age_limit"]
+            "track", "artist", "album", "language", "webpage_url", "width", "height", "location", "live_status", "age_limit",
+            "thumbnail", "channel_is_verified"]
     m = {k: i.get(k) for k in keys if i.get(k) not in (None, "", [])}
-    if m.get("description"):
-        m["hashtags"] = sorted(set(re.findall(r"#[\w\u0900-\u097F]+", m["description"])))
-        m["mentions"] = sorted(set(re.findall(r"(?<!\w)@[\w.]+", m["description"])))
+    if i.get("chapters"):
+        m["chapters"] = [{"start": int(c.get("start_time") or 0), "time": ts(c.get("start_time") or 0), "title": clean(c.get("title"), 120)} for c in i["chapters"][:40]]
+    if i.get("heatmap"):
+        peaks = sorted(i["heatmap"], key=lambda h: -(h.get("value") or 0))[:3]
+        m["most_replayed"] = [ts(h.get("start_time") or 0) for h in sorted(peaks, key=lambda h: h.get("start_time") or 0)]
+    enrich(m)
     com = i.get("comments") or []
     if com:
         com = sorted(com, key=lambda c: -(c.get("like_count") or 0))[:20]
         m["top_comments"] = [{"text": clean(c.get("text"), 400), "likes": c.get("like_count")} for c in com]
     return m
+
+
+DISCLOSURE = [("#ad", r"(?<!\w)#ad(?!\w)|^\s*ad\s*[:|\-]"), ("advertisement", r"\badvertisement\b|#advert\w*"), ("sponsored", r"#?\bsponsored\b|#sponsor\w*|#spon\b|#sp\b"),
+              ("collaboration", r"#?\bcollab(oration)?\b"), ("partnership", r"\bpaid partnership\b|#?\bpartnership\b|#partner\b"), ("employee", r"#employee\b|\bemployee of\b"),
+              ("free gift", r"#?\bfree ?gift\b|#gifted\b|\bgifted by\b|#prgift\b|#pr\b"), ("affiliate", r"#?\baffiliate\b|#aff\b|\bcommission(s)? (link|earned)\b"),
+              ("promotion", r"#promo\b|#promotion\b|\bpromo code\b|\buse (my )?code\b")]
+
+
+def enrich(m):
+    """Add hashtags, mentions, links, disclosure labels and reverse-image-search links to a details dict."""
+    d = m.get("description") or ""
+    if d:
+        m["hashtags"] = sorted(set(re.findall(r"#[\w\u0900-\u097F]+", d)))
+        m["mentions"] = sorted(set(re.findall(r"(?<!\w)@[\w.]+", d)))
+        m["links_in_caption"] = sorted(set(re.findall(r"https?://[^\s)>\]]+", d)))[:10]
+        m["disclosure_labels"] = [name for name, pat in DISCLOSURE if re.search(pat, d, re.I | re.M)]
+    t = m.get("thumbnail")
+    if isinstance(t, str) and t.startswith("http"):
+        q = urllib.parse.quote(t, safe="")
+        m["image_search"] = {"Google Lens": "https://lens.google.com/uploadbyurl?url=" + q, "TinEye": "https://tineye.com/search?url=" + q,
+                             "Yandex": "https://yandex.com/images/search?rpt=imageview&url=" + q}
+    return m
+
+
+def http_get(url, limit=3_000_000, timeout=25):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en"})
+    return urllib.request.urlopen(req, timeout=timeout).read(limit)
+
+
+def dl(url, path, limit=400_000_000):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60) as r, open(path, "wb") as f:
+        n = 0
+        while True:
+            b = r.read(1 << 20)
+            if not b:
+                break
+            n += len(b)
+            if n > limit:
+                raise ValueError("file too large")
+            f.write(b)
+    return str(path)
+
+
+def strip_tags(h):
+    h = re.sub(r"<br\s*/?>|</p>", "\n", h or "")
+    return clean(html.unescape(re.sub(r"<[^>]+>", "", h)))
+
+
+def official(idn, d):
+    """No-login official routes: Bluesky public API, Mastodon status API, Telegram public embed page."""
+    url, plat, u = idn["url"], idn["platform"], urllib.parse.urlsplit(idn["url"])
+    meta, media, want_video, n = {}, [], False, 0
+    def grab(src, ext):
+        nonlocal n
+        n += 1
+        try:
+            media.append(dl(src, d / "media" / f"api{n:02d}{ext}", 30_000_000 if ext == ".jpg" else 400_000_000))
+        except Exception:
+            pass
+    if plat == "Bluesky":
+        m = re.search(r"/profile/([^/]+)/post/([\w]+)", u.path)
+        if not m:
+            return None
+        at = urllib.parse.quote(f"at://{m.group(1)}/app.bsky.feed.post/{m.group(2)}", safe="")
+        j = json.loads(http_get("https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?depth=1&parentHeight=0&uri=" + at))
+        th = j.get("thread") or {}
+        p = th.get("post") or {}
+        rec, au = p.get("record") or {}, p.get("author") or {}
+        meta = {"title": clean(rec.get("text"), 120), "description": rec.get("text"), "uploader": au.get("displayName") or au.get("handle"),
+                "uploader_id": au.get("handle"), "upload_date": rec.get("createdAt"), "like_count": p.get("likeCount"), "repost_count": p.get("repostCount"),
+                "comment_count": p.get("replyCount"), "quote_count": p.get("quoteCount"), "language": (rec.get("langs") or [None])[0], "webpage_url": url}
+        em = p.get("embed") or {}
+        q = em.get("record") or {}
+        q = q.get("record") or q
+        if (q.get("value") or {}).get("text"):
+            meta["quoted_post"] = {"by": (q.get("author") or {}).get("handle"), "text": clean(q["value"]["text"], 1000)}
+        em = em.get("media") or em
+        alts = []
+        for im in (em.get("images") or [])[:10]:
+            grab(im.get("fullsize") or im.get("thumb"), ".jpg")
+            if im.get("alt"):
+                alts.append(clean(im["alt"], 500))
+        if em.get("playlist"):
+            want_video = True
+            meta["thumbnail"] = em.get("thumbnail")
+        if em.get("external"):
+            meta["link_card"] = {k: clean(em["external"].get(k), 300) for k in ("uri", "title", "description") if em["external"].get(k)}
+        if alts:
+            meta["alt_text_by_author"] = alts
+        reps = [r.get("post") or {} for r in th.get("replies") or []]
+        reps = sorted(reps, key=lambda r: -(r.get("likeCount") or 0))[:20]
+        if reps:
+            meta["top_comments"] = [{"text": clean((r.get("record") or {}).get("text"), 400), "likes": r.get("likeCount")} for r in reps]
+    elif plat == "Mastodon":
+        m = re.search(r"/(\d{6,})/?$", u.path)
+        j = json.loads(http_get(f"https://{u.netloc}/api/v1/statuses/{m.group(1)}"))
+        au = j.get("account") or {}
+        text = strip_tags(j.get("content"))
+        meta = {"title": clean(text, 120), "description": text, "uploader": au.get("display_name") or au.get("acct"), "uploader_id": au.get("acct"),
+                "upload_date": j.get("created_at"), "like_count": j.get("favourites_count"), "repost_count": j.get("reblogs_count"),
+                "comment_count": j.get("replies_count"), "language": j.get("language"), "webpage_url": j.get("url") or url}
+        alts = []
+        for a in (j.get("media_attachments") or [])[:10]:
+            if a.get("type") == "image":
+                grab(a.get("url"), ".jpg")
+            elif a.get("type") in ("video", "gifv") and a.get("url"):
+                grab(a["url"], ".mp4")
+            if a.get("description"):
+                alts.append(clean(a["description"], 500))
+        if alts:
+            meta["alt_text_by_author"] = alts
+    elif plat == "Telegram":
+        m = re.search(r"^/(?:s/)?([\w]+)/(\d+)", u.path)
+        if not m:
+            return None
+        raw = http_get(f"https://t.me/{m.group(1)}/{m.group(2)}?embed=1&mode=tme").decode("utf-8", "ignore")
+        tx = re.search(r'<div class="tgme_widget_message_text[^>]*>(.*?)</div>', raw, re.S)
+        if not tx and "tgme_widget_message_photo_wrap" not in raw and "<video" not in raw:
+            return None
+        text = strip_tags(tx.group(1)) if tx else ""
+        g = lambda pat: (re.search(pat, raw, re.S) or [None, None])[1]
+        meta = {"title": clean(text, 120) or f"Post {m.group(2)}", "description": text, "uploader": strip_tags(g(r'tgme_widget_message_owner_name[^>]*>(.*?)</a>')),
+                "uploader_id": m.group(1), "upload_date": g(r'<time[^>]*datetime="([^"]+)"'), "view_count_text": g(r'tgme_widget_message_views">([^<]+)<'),
+                "webpage_url": f"https://t.me/{m.group(1)}/{m.group(2)}"}
+        for ph in re.findall(r"tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)", raw)[:10]:
+            grab(ph, ".jpg")
+        vid = g(r'<video[^>]*src="([^"]+)"')
+        if vid:
+            grab(vid, ".mp4")
+        elif "tgme_widget_message_video" in raw:
+            want_video = True
+    else:
+        return None
+    meta = enrich({k: v for k, v in meta.items() if v not in (None, "", [])})
+    return {"meta": meta, "media": media, "want_video": want_video}
+
+
+def blocked_advice(platform, errors, have_media):
+    """Plain next step when the site did not give the media to this machine."""
+    e = " ".join(errors).lower()
+    if have_media:
+        return ""
+    why = "the site limited this server (too many requests)" if "429" in e or "rate" in e else \
+          "the site refused this server" if "403" in e or "forbidden" in e else \
+          "the site asked for a sign-in" if "login" in e or "sign in" in e or "log in" in e or "cookies" in e else \
+          "no public media was found at this link"
+    tip = {"YouTube": "YouTube blocks video downloads from cloud servers. Captions and details still work here.",
+           "Instagram": "Instagram often limits cloud servers. Trying once more in a minute can work.",
+           "Reddit": "Reddit closed its free .json route in May 2026.",
+           "WhatsApp": "WhatsApp Channel updates have no download route."}.get(platform, "")
+    return f"No media from the direct route: {why}. {tip} Next: use the browser route, or run this engine on the user's own computer, or ask the user to attach the file.".replace("  ", " ")
 
 
 def pick_sub_lang(i):
@@ -160,23 +325,38 @@ def fetch(url, d):
     if idn["kind"] in ("chat", "profile"):
         res["errors"].append(idn["note"])
         return save(d, "fetch.json", res)
+    off = None
+    try:
+        off = official(idn, d)
+    except Exception as e:
+        res["errors"].append("official route: " + clean(e, 200))
+    if off:
+        res["meta"], res["route"], res["expects_video"] = off["meta"], "official", off["want_video"]
+    if off and not off["want_video"]:
+        return finish(d, res, idn)
     yd = [sys.executable, "-m", "yt_dlp", "--no-playlist", "--playlist-end", "10", "--no-warnings", "--no-progress",
           "--socket-timeout", "30", "--retries", "2"]
-    if shutil.which("node") and "--js-runtimes" in run(yd[:3] + ["--help"], 60)[1]:
+    if not shutil.which("deno") and shutil.which("node") and "--js-runtimes" in run(yd[:3] + ["--help"], 60)[1]:
         yd += ["--js-runtimes", "node"]
     xa = ["--extractor-args", "youtube:max_comments=20,all,0,0;comment_sort=top"]
-    code, out, err = run(yd + xa + ["--write-comments", "-J", idn["url"]], 240)
     info = None
-    if code == 0 and out.strip():
-        try:
-            info = json.loads(out)
-        except Exception:
-            info = None
+    for attempt in (1, 2):
+        code, out, err = run(yd + xa + ["--write-comments", "-J", idn["url"]], 240)
+        if code == 0 and out.strip():
+            try:
+                info = json.loads(out)
+            except Exception:
+                info = None
+        if info or attempt == 2 or not re.search(r"429|too many requests|rate.?limit", err, re.I):
+            break
+        time.sleep(25)
     if info:
         entries = [e for e in (info.get("entries") or []) if e] or [info]
-        res["meta"] = meta_from_info(entries[0] if entries[0].get("title") else info)
+        got = meta_from_info(entries[0] if entries[0].get("title") else info)
+        res["meta"] = {**got, **res["meta"]} if off else got
         if len(entries) > 1:
             res["meta"]["items_in_post"] = len(entries)
+        res["expects_video"] = bool(entries[0].get("duration") or entries[0].get("formats"))
         long_video = (entries[0].get("duration") or 0) > 3 * 3600
         if long_video:
             res["errors"].append("video is longer than 3 hours: not downloaded, details only")
@@ -189,7 +369,9 @@ def fetch(url, d):
         if lang and not long_video:
             run(yd + ["--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", lang, "--sub-format", "vtt/best",
                       "-o", str(d / "media" / "subs.%(ext)s"), idn["url"]], 120)
-        res["route"] = "yt-dlp"
+        res["route"] = "official + yt-dlp" if off else "yt-dlp"
+    elif off:
+        res["errors"].append("yt-dlp: " + clean((err.strip().splitlines() or ["no result"])[-1], 300))
     else:
         res["errors"].append("yt-dlp: " + clean((err.strip().splitlines() or ["no result"])[-1], 300))
         code, out, err = run([sys.executable, "-m", "gallery_dl", "--range", "1-10", "-D", str(d / "media"), "--write-metadata", idn["url"]], 300)
@@ -213,9 +395,13 @@ def fetch(url, d):
             res["errors"].append("gallery-dl: " + clean((err.strip().splitlines() or ["no result"])[-1], 300))
             og, e = og_fetch(idn["url"], d)
             if og:
-                res["route"], res["meta"] = "page", og["meta"]
+                res["route"], res["meta"] = "page", enrich(og["meta"])
             else:
                 res["errors"].append(e)
+    return finish(d, res, idn)
+
+
+def finish(d, res, idn):
     for p in sorted((d / "media").iterdir()):
         ext = p.suffix.lower()
         if ext in VIDEO_EXT:
@@ -231,6 +417,15 @@ def fetch(url, d):
     for j in (d / "media").glob("*.json"):
         j.unlink()
     res["ok"] = bool(res["meta"]) or bool(res["media"])
+    has_av = any(m["type"] in ("video", "audio") for m in res["media"])
+    if res.get("expects_video") and not has_av:
+        for m in res["media"]:
+            m["type"] = "thumbnail" if m["type"] == "image" else m["type"]
+    real = has_av or (not res.get("expects_video") and any(m["type"] == "image" and "og-image" not in m["path"] for m in res["media"]))
+    text_only = res["route"] == "official" and not res.get("expects_video") and not res["media"]
+    res["next"] = "" if text_only else blocked_advice(res["platform"], res["errors"] + ([idn["note"]] if idn["note"] else []), bool(real))
+    if text_only:
+        res["note"] = "Text-only post: there is no picture or video to study."
     return save(d, "fetch.json", res)
 
 
@@ -287,9 +482,22 @@ def probe(path):
             "size_mb": round(int(j.get("format", {}).get("size") or 0) / 1e6, 1)}
 
 
+def extra_frames(video, outdir, times, prefix, labels=None):
+    """Frames at fixed times (hook frames, chapter starts)."""
+    out = []
+    for n, t in enumerate(times, 1):
+        f = outdir / f"{prefix}{n:02d}.jpg"
+        run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1", "-vf", "scale='min(960,iw)':-2", "-q:v", "3", str(f)], 60)
+        if f.exists():
+            out.append({"file": f.name, "t": round(t, 1), "time": ts(t) + (f" {labels[n - 1]}" if labels else "")})
+    return out
+
+
 def key_frames(video, outdir, pr, cap):
     from PIL import Image, ImageChops, ImageStat
     dur = pr.get("duration") or 0
+    if cap <= 0:
+        return []
     cand = outdir / "_cand"; cand.mkdir(parents=True, exist_ok=True)
     fps = 2.0 if dur <= 150 else max(300.0 / dur, 0.02)
     run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-vf", f"fps={fps:.5f},scale=160:-2", "-q:v", "6", str(cand / "c%05d.jpg")], 1200)
@@ -347,10 +555,11 @@ def sheets(frames, outdir, prefix):
         sheet = Image.new("RGB", (cols * tw, r * (th + 26)), (18, 18, 20))
         dr = ImageDraw.Draw(sheet)
         for k, f in enumerate(part):
-            im = Image.open(outdir / f["file"]).convert("RGB").resize((tw, th))
+            im = Image.open(outdir / f["file"]).convert("RGB")
+            im.thumbnail((tw, th))
             x, y = (k % cols) * tw, (k // cols) * (th + 26)
-            sheet.paste(im, (x, y + 26))
-            dr.text((x + 6, y + 7), f"{f['file']}  {f.get('time', '')}", fill=(245, 193, 92))
+            sheet.paste(im, (x + (tw - im.width) // 2, y + 26 + (th - im.height) // 2))
+            dr.text((x + 6, y + 7), f"{f['file']}  {f.get('time', '')}"[:int(tw / 6.2)], fill=(245, 193, 92))
         name = f"{prefix}sheet{len(out) + 1}.jpg"
         sheet.save(outdir / name, quality=82)
         out.append(name)
@@ -375,9 +584,9 @@ def vtt_lines(path):
     return lines
 
 
-def transcribe(video, work, pr, model):
+def transcribe(video, work, pr, model, lang=None, minutes=30):
     wav = work / "audio.wav"
-    limit = 1800
+    limit = int(minutes * 60)
     run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-t", str(limit), "-vn", "-ac", "1", "-ar", "16000", str(wav)], 600)
     if not wav.exists():
         return None, "no audio could be read"
@@ -388,16 +597,19 @@ def transcribe(video, work, pr, model):
     try:
         if model == "small" and (pr.get("duration") or 0) > 900:
             model = "base"
-        wm = WhisperModel(model, device="cpu", compute_type="int8")
+        wm = WhisperModel({"turbo": "large-v3-turbo"}.get(model, model), device="cpu", compute_type="int8")
         import wave, numpy as np
         with wave.open(str(wav)) as w:
             pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
-        segs, info = wm.transcribe(pcm, vad_filter=True, beam_size=5)
+        segs, info = wm.transcribe(pcm, vad_filter=True, beam_size=5, language=lang or None)
         lines = [{"t": int(s.start), "time": ts(s.start), "text": s.text.strip()} for s in segs if s.text.strip()]
         note = f"speech-to-text ({model}), language {info.language} ({info.language_probability:.0%})" if lines else "no speech found: music or sounds only"
         if (pr.get("duration") or 0) > limit:
             note += f", first {limit // 60} minutes only"
-        return {"language": info.language, "lines": lines, "source": "speech-to-text"}, note
+        words = sum(len(l["text"].split()) for l in lines)
+        spoken = min(pr.get("duration") or limit, limit)
+        return {"language": info.language, "lines": lines, "source": "speech-to-text", "words": words,
+                "words_per_minute": round(words / spoken * 60) if spoken else None}, note
     except Exception as e:
         return None, f"speech-to-text failed: {clean(e, 200)}"
     finally:
@@ -410,12 +622,14 @@ def loudness(video):
     return {"mean_db": float(m.group(1)), "max_db": float(x.group(1)), "silent": float(x.group(1)) < -50} if m and x else {}
 
 
-def study(d, cap=24, stt="small"):
+def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30):
     from PIL import Image
     d = Path(d)
     fx = json.loads((d / "fetch.json").read_text())
     fdir = d / "frames"; fdir.mkdir(exist_ok=True)
-    st = {"videos": [], "images": [], "notes": []}
+    cap = {"quick": 0, "standard": 24, "deep": 60}.get(detail, 24) if cap is None else cap
+    st = {"detail": detail, "videos": [], "images": [], "notes": []}
+    chapters = (fx.get("meta") or {}).get("chapters") or []
     vids = [m for m in fx["media"] if m["type"] == "video"]
     for n, m in enumerate(vids, 1):
         pr = probe(m["path"])
@@ -425,12 +639,23 @@ def study(d, cap=24, stt="small"):
         got = key_frames(Path(m["path"]), sub, pr, cap if (pr.get("duration") or 0) < 1200 else max(cap, 36))
         frames, pace = got if got else ([], {})
         v = {"file": m["path"], **pr, "frames_dir": str(sub), "frames": frames, "pace": pace, "sheets": sheets(frames, sub, pre)}
+        dur = pr.get("duration") or 0
+        if dur > 1:
+            v["hook_frames"] = extra_frames(Path(m["path"]), sub, [t for t in (0.2, 1.5, 3.0) if t < dur], "h")
+            v["sheets"] = sheets(v["hook_frames"], sub, pre + "hook") + v["sheets"]
+        if n == 1 and chapters and cap > 0:
+            pick = chapters[:20]
+            v["chapter_frames"] = extra_frames(Path(m["path"]), sub, [min(c["start"] + 1.5, max(dur - 0.5, 0)) for c in pick], "c", [c["title"][:28] for c in pick])
+            v["sheets"] += sheets(v["chapter_frames"], sub, pre + "chapter")
         if pr.get("has_audio"):
             v["audio"] = loudness(m["path"])
             if n == 1 and fx.get("subs") and Path(fx["subs"]).exists():
-                v["transcript"] = {"lines": vtt_lines(fx["subs"]), "source": "platform captions"}
+                lines = vtt_lines(fx["subs"])
+                words = sum(len(l["text"].split()) for l in lines)
+                v["transcript"] = {"lines": lines, "source": "platform captions", "words": words,
+                                   "words_per_minute": round(words / dur * 60) if dur else None}
             elif stt != "off" and not v["audio"].get("silent"):
-                tr, note = transcribe(Path(m["path"]), d, pr, stt)
+                tr, note = transcribe(Path(m["path"]), d, pr, stt, lang, minutes)
                 st["notes"].append(f"video {n}: {note}")
                 if tr:
                     v["transcript"] = tr
@@ -459,21 +684,31 @@ def study(d, cap=24, stt="small"):
             pr = probe(m["path"])
             a = {"file": m["path"], **pr}
             if stt != "off":
-                tr, note = transcribe(Path(m["path"]), d, pr, stt)
+                tr, note = transcribe(Path(m["path"]), d, pr, stt, lang, minutes)
                 st["notes"].append(f"audio: {note}")
                 if tr:
                     a["transcript"] = tr
             st.setdefault("audios", []).append(a)
+    if not vids and fx.get("subs") and Path(fx["subs"]).exists():
+        st["captions_only"] = {"lines": vtt_lines(fx["subs"]), "source": "platform captions"}
+        st["notes"].append(f"no video file, but platform captions were read: {len(st['captions_only']['lines'])} lines")
+    pics = [{"file": i["file"], "time": ""} for i in st["images"] if i["kind"] == "image"]
+    st["image_sheets"] = sheets(pics, fdir, "img") if len(pics) > 1 else []
     save(d, "study.json", st)
-    print(f"platform: {fx['platform']} · route: {fx['route']} · media: {len(vids)} video, {len(st['images'])} image")
+    print(f"platform: {fx['platform']} · route: {fx['route']} · detail: {detail} · media: {len(vids)} video, {len(st['images'])} image")
     for v in st["videos"]:
         tr = v.get("transcript")
         print(f"video {v.get('duration')}s {v.get('width')}x{v.get('height')} · {len(v['frames'])} key frames · "
               f"sound: {'none' if not v.get('has_audio') else 'silent' if v.get('audio', {}).get('silent') else 'yes'} · "
-              f"words: {('%d lines (%s)' % (len(tr['lines']), tr['source'])) if tr else 'none'}")
+              f"words: {('%d lines, %s words/min (%s)' % (len(tr['lines']), tr.get('words_per_minute'), tr['source'])) if tr else 'none'}"
+              f" · cuts/min: {v.get('pace', {}).get('cuts_per_min')}")
         print("  look at:", ", ".join(str(Path(v["frames_dir"]) / s) for s in v["sheets"]))
+    if st["image_sheets"]:
+        print("  look at:", ", ".join(str(fdir / s) for s in st["image_sheets"]))
     if st["images"]:
         print("  images:", ", ".join(str(fdir / i["file"]) for i in st["images"]))
+    if fx.get("next"):
+        print("  next:", fx["next"])
     for x in st["notes"] + fx.get("errors", []):
         print("  note:", x)
     print("details: fetch.json (caption, counts, comments) and study.json (frame times, transcript)")
@@ -508,6 +743,10 @@ table, .sum { break-inside: avoid; }
 .grid { display: flex; flex-wrap: wrap; gap: 6px; } .grid figure { margin: 0; break-inside: avoid; }
 .grid img { width: 100%; display: block; border: 1px solid #ddd; } .grid figcaption { font-size: 7.5pt; color: #6b6a65; }
 .tags span { display: inline-block; background: #f4f1e8; border: 1px solid #e3e1da; padding: 1px 7px; margin: 0 4px 4px 0; font-size: 9pt; }
+.cover { display: flex; gap: 14px; align-items: center; } .cover .tx { flex: 1; min-width: 0; } .cover .qr { flex: 0 0 74px; } .cover .qr img { width: 74px; display: block; }
+.glance { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .glance div { flex: 1 1 22%; border: 1px solid #e3e1da; padding: 6px 8px; break-inside: avoid; }
+.glance b { display: block; font-size: 8pt; color: #6b6a65; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; } .glance span { font-size: 10.5pt; }
+.links a { color: #1a56a6; word-break: break-all; } .row .t a { color: #8a6410; }
 .foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e3e1da; color: #6b6a65; font-size: 8pt; }
 """
 
@@ -548,28 +787,47 @@ def build_html(d):
         except Exception:
             return ""
     H = [f"<!doctype html><html lang='{e(r.get('language') or 'en')}'><head><meta charset='utf-8'><title>{e(r.get('title'))}</title><style>{CSS}</style></head><body>"]
-    H.append(f"<div class='cover'><div class='k'>{e(src.get('platform') or 'Post')} · {e(src.get('kind') or 'study')} · Link Lens report</div><h1>{e(r.get('title'))}</h1>")
+    H.append(f"<div class='cover'><div class='tx'><div class='k'>{e(src.get('platform') or 'Post')} · {e(src.get('kind') or 'study')} · Link Lens report</div><h1 dir='auto'>{e(r.get('title'))}</h1>")
     if src.get("url"):
         H.append(f"<a href='{e(src['url'])}'>{e(src['url'])}</a>")
     H.append("</div>")
-    facts = "".join(f"<tr><td>{e(k)}</td><td>{e(v)}</td></tr>" for k, v in (r.get("facts") or {}).items() if v not in (None, ""))
+    if src.get("url"):
+        try:
+            import segno
+            H.append(f"<div class='qr'><img alt='QR code that opens the post' src='{segno.make(src['url'], error='m').svg_data_uri(scale=4, border=1, dark='#ffffff', light=None)}'></div>")
+        except Exception:
+            pass
+    H.append("</div>")
+    def tlink(row):
+        t, u = e(row.get("time")), src.get("url") or ""
+        m = re.match(r"\s*(?:(\d+):)?(\d+):(\d\d)", str(row.get("time") or ""))
+        if m and re.search(r"youtube\.com|youtu\.be", u):
+            sec = int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+            return f"<a href='{e(u + ('&' if '?' in u else '?') + f't={sec}s')}'>{t}</a>"
+        return t
+    facts = "".join(f"<tr><td>{e(k)}</td><td dir='auto'>{e(v)}</td></tr>" for k, v in (r.get("facts") or {}).items() if v not in (None, ""))
     cov = img(r.get("cover_frame"), 520)
+    alt = e(r.get("alt_text") or "Picture from the post")
     if facts or cov:
-        H.append("<div class='top'>" + (f"<div class='pic{tall(r.get('cover_frame'))}'><img src='{cov}'></div>" if cov else "") + f"<div class='facts'><table class='facts'>{facts}</table></div></div>")
+        H.append("<div class='top'>" + (f"<div class='pic{tall(r.get('cover_frame'))}'><img alt='{alt}' src='{cov}'></div>" if cov else "") + f"<div class='facts'><table class='facts'>{facts}</table></div></div>")
     if r.get("summary"):
-        H.append(f"<div class='sum'><b>In short.</b> {e(r['summary'])}</div>")
+        H.append(f"<div class='sum' dir='auto'><b>{e(r.get('summary_label') or 'In short.')}</b> {e(r['summary'])}</div>")
+    if r.get("glance"):
+        H.append("<div class='glance'>" + "".join(f"<div><b>{e(g.get('label'))}</b><span dir='auto'>{e(g.get('value'))}</span></div>" for g in r["glance"]) + "</div>")
     def section(s):
-        out = [f"<h2>{e(s.get('heading'))}</h2>"]
+        out = [f"<h2 dir='auto'>{e(s.get('heading'))}</h2>"]
         if s.get("text"):
-            out += [f"<p>{e(p)}</p>" for p in str(s["text"]).split("\n\n")]
+            out += [f"<p dir='auto'>{e(p)}</p>" for p in str(s["text"]).split("\n\n")]
         if s.get("bullets"):
-            out.append("<ul>" + "".join(f"<li>{e(b)}</li>" for b in s["bullets"]) + "</ul>")
+            out.append("<ul>" + "".join(f"<li dir='auto'>{e(b)}</li>" for b in s["bullets"]) + "</ul>")
+        if s.get("links"):
+            out.append("<ul class='links'>" + "".join(f"<li><a href='{e(l.get('url'))}'>{e(l.get('label') or 'Link')}</a></li>" for l in s["links"] if str(l.get("url", "")).startswith("http")) + "</ul>")
         if s.get("tags"):
             out.append("<div class='tags'>" + "".join(f"<span>{e(t)}</span>" for t in s["tags"]) + "</div>")
         t = s.get("table")
         if t:
             out.append("<table class='tbl'><tr>" + "".join(f"<th>{e(c)}</th>" for c in t.get("cols", [])) + "</tr>" +
-                       "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in row) + "</tr>" for row in t.get("rows", [])) + "</table>")
+                       "".join("<tr>" + "".join(f"<td dir='auto'>{e(c)}</td>" for c in row) + "</tr>" for row in t.get("rows", [])) + "</table>")
         return "".join(out)
     secs = r.get("sections") or []
     tl = r.get("timeline") or []
@@ -580,10 +838,11 @@ def build_html(d):
         H.append(f"<h2>{e(r.get('timeline_heading') or 'Scene by scene')}</h2>")
         for row in tl:
             u = img(row.get("frame"), 360)
-            left = f"<div class='l{tall(row.get('frame'))}'><img src='{u}'></div>" if u else "<div class='l np'></div>"
-            body = "".join(f"<div><span class='lab'>{e(lab)}:</span> {e(row[key])}</div>" for key, lab in
+            left = f"<div class='l{tall(row.get('frame'))}'><img alt='{e(clean(row.get('seen') or 'Frame from the video', 140))}' src='{u}'></div>" if u else "<div class='l np'></div>"
+            labs = r.get("timeline_labels") or {}
+            body = "".join(f"<div dir='auto'><span class='lab'>{e(labs.get(key) or lab)}:</span> {e(row[key])}</div>" for key, lab in
                            (("seen", "You see"), ("heard", "You hear"), ("text", "Text on screen"), ("note", "Note")) if row.get(key))
-            H.append(f"<div class='row'>{left}<div class='r'><div class='t'>{e(row.get('time'))}</div>{body}</div></div>")
+            H.append(f"<div class='row'>{left}<div class='r'><div class='t'>{tlink(row)}</div>{body}</div></div>")
     for s in secs[after:]:
         H.append(section(s))
     gal = [g for g in (r.get("gallery") or []) if img(g.get("frame") if isinstance(g, dict) else g, 10)]
@@ -592,11 +851,11 @@ def build_html(d):
         per = 4 if len(gal) > 3 else max(len(gal), 2)
         for g in gal:
             g = g if isinstance(g, dict) else {"frame": g}
-            H.append(f"<figure style='width:calc({100 / per:.2f}% - 6px)'><img src='{img(g['frame'], 420)}'><figcaption>{e(g.get('caption') or '')}</figcaption></figure>")
+            H.append(f"<figure style='width:calc({100 / per:.2f}% - 6px)'><img alt='{e(clean(g.get('alt') or g.get('caption') or 'Picture from the post', 140))}' src='{img(g['frame'], 420)}'><figcaption dir='auto'>{e(g.get('caption') or '')}</figcaption></figure>")
         H.append("</div>")
     if r.get("limits"):
-        H.append("<h2>How this was read, and its limits</h2><ul>" + "".join(f"<li>{e(x)}</li>" for x in r["limits"]) + "</ul>")
-    H.append(f"<div class='foot'>{e(r.get('footer') or 'Study report made with BVT Link Lens. It describes the post; it is not a copy of it. Pictures are small reference thumbnails. Counts are as shown on the day of the study.')}"
+        H.append(f"<h2 dir='auto'>{e(r.get('limits_heading') or 'How this was read, and its limits')}</h2><ul>" + "".join(f"<li dir='auto'>{e(x)}</li>" for x in r["limits"]) + "</ul>")
+    H.append(f"<div class='foot' dir='auto'>{e(r.get('footer') or 'Study report made with BVT Link Lens. It describes the post; it is not a copy of it, and what the post claims is not checked fact. Pictures are small reference thumbnails. Counts are as shown on the day of the study.')}"
              f"{' · ' + e(r['date']) if r.get('date') else ''}</div></body></html>")
     return "".join(H)
 
@@ -611,9 +870,16 @@ def to_pdf(html_path, pdf_path):
             for exe in exes:
                 try:
                     b = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
-                    pg = b.new_page(); pg.goto(Path(html_path).resolve().as_uri()); pg.pdf(path=str(pdf_path), format="A4", print_background=True, prefer_css_page_size=True)
+                    pg = b.new_page(); pg.goto(Path(html_path).resolve().as_uri())
+                    kw = dict(path=str(pdf_path), format="A4", print_background=True, prefer_css_page_size=True)
+                    try:
+                        pg.pdf(tagged=True, outline=True, **kw)
+                        eng = "chromium, tagged"
+                    except TypeError:
+                        pg.pdf(**kw)
+                        eng = "chromium"
                     b.close()
-                    return "chromium"
+                    return eng
                 except Exception as e:
                     tried.append(f"playwright: {clean(e, 80)}")
     except Exception as e:
@@ -639,11 +905,115 @@ def to_pdf(html_path, pdf_path):
     return None
 
 
+def export(d, fmt):
+    d = Path(d)
+    r = json.loads((d / "report.json").read_text(encoding="utf-8"))
+    tl = r.get("timeline") or []
+    if fmt == "csv":
+        out = d / "timeline.csv"
+        with open(out, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f)
+            w.writerow(["time", "you_see", "you_hear", "text_on_screen", "note"])
+            for row in tl:
+                w.writerow([row.get(k, "") for k in ("time", "seen", "heard", "text", "note")])
+        return out
+    src = r.get("source") or {}
+    L = [f"# {r.get('title', '')}", "", f"{src.get('platform', '')} · {src.get('kind', '')} · {src.get('url', '')}", ""]
+    if r.get("facts"):
+        L += ["| | |", "|---|---|"] + [f"| {k} | {str(v).replace('|', '/')} |" for k, v in r["facts"].items()] + [""]
+    if r.get("summary"):
+        L += [f"**In short.** {r['summary']}", ""]
+    for g in r.get("glance") or []:
+        L.append(f"- **{g.get('label')}:** {g.get('value')}")
+    def sec(s):
+        o = ["", f"## {s.get('heading', '')}", ""]
+        if s.get("text"):
+            o += [s["text"], ""]
+        o += [f"- {b}" for b in s.get("bullets") or []]
+        if s.get("tags"):
+            o.append(" ".join(s["tags"]))
+        o += [f"- {l.get('label')}: {l.get('url')}" for l in s.get("links") or []]
+        t = s.get("table")
+        if t:
+            o += ["| " + " | ".join(map(str, t.get("cols", []))) + " |", "|" + "---|" * len(t.get("cols", []))]
+            o += ["| " + " | ".join(str(c).replace("|", "/") for c in row) + " |" for row in t.get("rows", [])]
+        return o
+    secs, after = r.get("sections") or [], r.get("timeline_after", 1)
+    for s in secs[:after]:
+        L += sec(s)
+    if tl:
+        L += ["", f"## {r.get('timeline_heading') or 'Scene by scene'}", ""]
+        for row in tl:
+            L.append(f"- **{row.get('time', '')}** " + " ".join(f"*{lab}:* {row[k]}" for k, lab in (("seen", "See"), ("heard", "Hear"), ("text", "Text"), ("note", "Note")) if row.get(k)))
+    for s in secs[after:]:
+        L += sec(s)
+    if r.get("limits"):
+        L += ["", "## How this was read, and its limits", ""] + [f"- {x}" for x in r["limits"]]
+    out = d / "report.md"
+    out.write_text("\n".join(L) + "\n", encoding="utf-8")
+    return out
+
+
+def doctor():
+    import importlib, datetime
+    rows = []
+    def add(state, name, note=""):
+        rows.append((state, name, note))
+    add("ok" if sys.version_info >= (3, 9) else "miss", "python", sys.version.split()[0])
+    for exe in ("ffmpeg", "ffprobe"):
+        add("ok" if shutil.which(exe) else "miss", exe, "" if shutil.which(exe) else "videos cannot be studied without it")
+    for mod, why in (("PIL", "needed for frames and the PDF"), ("yt_dlp", "direct fetch of posts"), ("gallery_dl", "image posts"),
+                     ("faster_whisper", "speech-to-text"), ("segno", "QR code in the PDF"), ("playwright", "best PDF engine")):
+        try:
+            m = importlib.import_module(mod)
+            note = ""
+            if mod == "yt_dlp":
+                v = m.version.__version__
+                try:
+                    y, mo, da = (int(x) for x in v.split(".")[:3])
+                    age = (datetime.date.today() - datetime.date(y, mo, da)).days
+                    note = f"{v}, {age} days old" + (": update it (pip install -U yt-dlp)" if age > 45 else "")
+                    add("warn" if age > 45 else "ok", mod, note)
+                    continue
+                except Exception:
+                    note = v
+            add("ok", mod, note)
+        except Exception:
+            add("warn" if mod in ("segno", "gallery_dl", "playwright") else "miss", mod, f"not installed: {why}")
+    js = "deno" if shutil.which("deno") else "node" if shutil.which("node") else ""
+    add("ok" if js else "warn", "javascript runtime", js or "none: YouTube needs Deno or Node 22+")
+    import glob
+    pdf = "chromium (playwright)" if glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome") or glob.glob(str(Path.home() / ".cache/ms-playwright/chromium-*")) else \
+          next((x for x in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome", "msedge", "wkhtmltopdf") if shutil.which(x)), "")
+    add("ok" if pdf else "warn", "pdf engine", pdf or "none found: install Playwright Chromium, Chrome, WeasyPrint or wkhtmltopdf")
+    if shutil.which("fc-list"):
+        fl = run(["fc-list", ":", "family"], 30)[1].lower()
+        miss = [n for n, k in (("Devanagari", "devanagari"), ("Arabic", "arabic"), ("CJK", "cjk"), ("emoji", "emoji")) if k not in fl]
+        add("warn" if miss else "ok", "fonts", ("missing: " + ", ".join(miss) + " (those scripts may print as boxes)") if miss else "Indic, Arabic, CJK and emoji fonts found")
+    reach = {}
+    for name, u in (("YouTube", "https://www.youtube.com/"), ("Instagram", "https://www.instagram.com/"), ("TikTok", "https://www.tiktok.com/"),
+                    ("Bluesky API", "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=bsky.app"), ("speech models", "https://huggingface.co/")):
+        try:
+            http_get(u, 2000, 8)
+            reach[name] = "yes"
+        except Exception as e:
+            reach[name] = "no (" + clean(getattr(e, "reason", e), 40) + ")"
+    add("ok" if all(v == "yes" for v in reach.values()) else "warn", "network", ", ".join(f"{k}: {v}" for k, v in reach.items()))
+    for state, name, note in rows:
+        print(f"{state:5} {name}{': ' + note if note else ''}")
+    print("Note: a cloud server can reach a site and still be refused the video (YouTube, sometimes Instagram). Then use the browser route or the user's own computer.")
+    return rows
+
+
 def main(a):
     if len(a) < 2 or a[1] in ("-h", "--help"):
         sys.exit(__doc__)
     opt = lambda name, default: a[a.index(name) + 1] if name in a and a.index(name) + 1 < len(a) else default
-    if a[1] == "identify":
+    if a[1] == "doctor":
+        doctor()
+    elif a[1] == "export":
+        print("wrote:", export(a[2], opt("--format", "md")))
+    elif a[1] == "identify":
         print(json.dumps(identify(a[2]), ensure_ascii=False, indent=1))
     elif a[1] == "fetch":
         r = fetch(a[2], a[3])
@@ -651,12 +1021,14 @@ def main(a):
         print(json.dumps({"ok": r["ok"], "platform": r["platform"], "kind": r["kind"], "route": r["route"],
                           "media": [f"{x['type']}: {Path(x['path']).name}" for x in r["media"]],
                           "title": clean(m.get("title"), 120), "by": m.get("uploader") or m.get("channel"),
-                          "caption_chars": len(m.get("description") or ""), "errors": r["errors"], "note": r.get("note")}, ensure_ascii=False, indent=1))
+                          "caption_chars": len(m.get("description") or ""), "comments": len(m.get("top_comments") or []),
+                          "disclosure_labels": m.get("disclosure_labels"), "errors": r["errors"], "note": r.get("note"), "next": r.get("next")}, ensure_ascii=False, indent=1))
     elif a[1] == "add":
         r = add(a[2], a[3:])
         print(f"added: {len([m for m in r['media'] if m.get('added')])} file(s); errors: {r['errors']}")
     elif a[1] == "study":
-        study(a[2], int(opt("--frames", 24)), opt("--stt", "small"))
+        fr = opt("--frames", None)
+        study(a[2], int(fr) if fr else None, opt("--stt", "small"), opt("--lang", None), opt("--detail", "standard"), float(opt("--stt-minutes", 30)))
     elif a[1] == "pdf":
         d = Path(a[2])
         out = Path(opt("--out", d / "report.pdf"))

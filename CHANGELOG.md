@@ -2,6 +2,30 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.6.0 — 2026-11-30
+
+### bvt-link-lens 1.4.0: best engine for every language, subtitles read from the video
+
+- **Fixed: wrong language for some Indian languages.** In 1.3 the language check used Whisper large-v3-turbo for short clips and for Indian languages; turbo heard a Malayalam clip as Tamil and a Nepali clip as Gujarati, and wrote them in the wrong script. The check now always uses Whisper small, which got both right.
+- **Language router (new `scripts/lens_asr.py`).** Each language goes to the engine that hears it best:
+  - the 22 scheduled languages of India → IndicConformer 600M (AI4Bharat, MIT), 8-bit ONNX copy whose vocabulary files match the original byte for byte; runs on CPU about 30 times faster than real time, writes each language in its own script;
+  - Swahili, Yoruba, Hausa, Igbo, Zulu, Amharic and other African languages, and speech whose language is unclear → Omnilingual ASR CTC 300M v2 (Meta, Apache 2.0, 1,600+ languages);
+  - everything else → Whisper as before.
+  Models download once from pinned Hugging Face versions and are checked by SHA-256. Without them Whisper does everything. `--engine` forces one.
+- **Second opinion on Indian languages.** The Indian-language model's shared vocabulary votes on which Indian language is spoken; it decides between Indian languages when it is clear.
+- **Second listen with a different engine** for unclear parts; the alternative is kept as `alt_text` and every choice is logged in `escalations`.
+- **On-screen text (new `scripts/lens_ocr.py`).** Burned-in subtitles, titles and labels are read with RapidOCR (PP-OCRv5 mobile, Apache 2.0) in Latin, Devanagari, Tamil, Telugu, Arabic, Cyrillic, Korean, Thai, Greek and Chinese script, with start and end times; two-line subtitles are joined.
+- **One "what is said" list** (`said` in audio.json): speech, subtitle tracks, on-screen subtitles, on-screen text and platform captions in time order, each with its source. On-screen subtitles are checked against the speech: share of words heard, or "probably a translation".
+- **One language verdict** (`language_verdict`) weighing speech checks, the Indian-language model and the writing on screen ("Malayalam: very likely (…)").
+- **Name hints**: names and hashtags from the title and caption are passed to Whisper (`--hints off` to stop).
+- **Resume**: long recordings are saved part by part (`.listen-cache-N.json`); running `study` again continues where it stopped.
+- **Translated subtitles**: `export --format srt|vtt --translation translation-en.json [--only]`.
+- **New commands**: `bench` times every engine on the machine; `eval` gives character and word error rates for clip/text pairs.
+- **`doctor`** reports the specialist engines, RapidOCR and Deno (needed for YouTube downloads on the user's own computer).
+- **Measured** (2-core cloud machine): seven clips with known words in Hindi, Hinglish, Malayalam, Nepali, Swahili, Arabic and English (computer voices): average character error 2.6% (Whisper alone 23.1%), word error 7.8% (33.3%). 13-minute Hindi recording with speakers and sound labels: 3.2 min (1.3: 13 min). 14-second Malayalam reel with English subtitles, everything on: 12.5 s.
+- **Tests**: 46 offline tests (was 35).
+- Found while testing: YouTube still asks this cloud server to sign in even with Deno, so the browser route stays the YouTube answer in the cloud. Not built yet: optional Sarvam / Groq / Gemini keys, Arabic-dialect and Chinese-dialect engines (Cohere Transcribe, Qwen3-ASR), music separation, MCP server.
+
 ## 1.5.0 — 2026-11-30
 
 ### bvt-link-lens 1.3.0: listens and understands any language

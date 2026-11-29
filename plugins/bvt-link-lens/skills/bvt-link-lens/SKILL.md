@@ -28,11 +28,11 @@ The user pastes a link to one post, image, video or page, or attaches a file of 
 The engine is `scripts/lens.py` in this skill's folder. In every command below, `lens.py` means the full path to that file: write the full path each time, because shell variables do not carry between commands.
 
 ```bash
-python3 -m pip install -q --upgrade "yt-dlp[default]" gallery-dl faster-whisper sherpa-onnx pillow segno pypdfium2 openpyxl 2>/dev/null || python3 -m pip install -q --break-system-packages --upgrade "yt-dlp[default]" gallery-dl faster-whisper sherpa-onnx pillow segno pypdfium2 openpyxl
+python3 -m pip install -q --upgrade "yt-dlp[default]" yt-dlp-ejs gallery-dl faster-whisper sherpa-onnx onnxruntime rapidocr pillow segno pypdfium2 openpyxl 2>/dev/null || python3 -m pip install -q --break-system-packages --upgrade "yt-dlp[default]" yt-dlp-ejs gallery-dl faster-whisper sherpa-onnx onnxruntime rapidocr pillow segno pypdfium2 openpyxl
 python3 lens.py doctor
 ```
 
-`doctor` lists what works on this machine: tools, fonts, the PDF engine and which sites it can reach. `miss` on ffmpeg or PIL stops video work: say so. Other `miss` or `warn` lines only narrow the routes. Files are read by `scripts/lens_files.py` and sound is heard by `scripts/lens_audio.py`; both must stay beside `lens.py`. LibreOffice (old Office formats, page pictures of Word and PowerPoint files) and tesseract (scanned pages) are used when installed; never install them without asking.
+`doctor` lists what works on this machine: tools, fonts, the PDF engine and which sites it can reach. `miss` on ffmpeg or PIL stops video work: say so. Other `miss` or `warn` lines only narrow the routes. Files are read by `scripts/lens_files.py`, sound is heard by `scripts/lens_audio.py` with the engines in `scripts/lens_asr.py`, and on-screen text is read by `scripts/lens_ocr.py`; all must stay beside `lens.py`. On the user's own computer, YouTube downloads also need Deno (deno.com); never install it without asking. LibreOffice (old Office formats, page pictures of Word and PowerPoint files) and tesseract (scanned pages) are used when installed; never install them without asking.
 
 ## 2. Identify the link
 
@@ -70,11 +70,12 @@ For an attached file there is no link: go straight to 3D.
 | `standard` (default) | up to 24 | most posts and reels |
 | `deep` | up to 60 | fast-cut reels, tutorials, anything the user wants studied closely |
 
-Listening: `--stt auto` (default; picks the model for the language and length), `--stt turbo` (best words, slower), `--stt small` (faster), `--stt off`; `--lang hi` fixes the language when the check gets it wrong; `--stt-minutes 60` listens past the first 30 minutes; `--audio-track N` picks another sound track; `--speakers 3` gives the number of voices; `--speakers off`, `--sounds off` skip those steps.
+Listening: each language goes to the engine that hears it best (IndicConformer for the 22 Indian languages, Omnilingual for African and rare languages, Whisper for the rest); `--engine indic|omni|whisper` forces one. `--stt auto` (default), `--stt turbo` (best Whisper words, slower), `--stt small` (faster), `--stt off`; `--lang hi` fixes the language when the check gets it wrong; `--stt-minutes 60` listens past the first 30 minutes; `--audio-track N` picks another sound track; `--speakers 3` gives the number of voices; `--speakers off`, `--sounds off` skip those steps.
 
 - Look at every contact sheet it lists with your image reader: the hook sheet (first 3 seconds), the key-frame sheets, chapter and image sheets. Each tile shows its frame file and time. Open single frames when text on screen is small.
 - Read `lens-work/fetch.json` (caption, counts, hashtags, disclosure labels, track, chapters, top comments) and `lens-work/study.json` (`pace.cuts_per_min`).
-- Anything with a voice: read `lens-work/audio.json` in full (`audio-2.json` for a second file) and look at the sound picture it lists (`frames/aNN_listen.jpg`). It holds the words of every part with its time, speaker, language and confidence, the languages with honest confidence, speaker talk time, the sound timeline and delivery facts. Read `references/listening-guide.md` before writing about it.
+- Anything with a voice: read `lens-work/audio.json` in full (`audio-2.json` for a second file) and look at the sound picture it lists (`frames/aNN_listen.jpg`). It holds the words of every part with its time, speaker, language, engine and confidence, the `language_verdict`, speaker talk time, the sound timeline, delivery facts, and for videos the text read from the picture (`ocr_lines`) merged with the speech and captions into one time-ordered list (`said`). Read `references/listening-guide.md` before writing about it.
+- A long recording that stops part-way (time limit) is resumed by running the same `study` command again.
 - If words are in another language, give the meaning in the user's language and keep short originals.
 - Files: for each file `study` prints `read:` (its text in `lens-work/text/`: read it in full), `look at:` (contact sheets of pages, slides or pictures: look at every one, and open single page pictures for charts, tables and small print), `private data found:` and `warning:`. `--detail deep` renders up to 40 pages per file, `--password` opens a locked PDF with the password the user gave, `--ocr-lang hin` sets the language for scanned pages. `references/file-guide.md` lists what is read from each file type.
 

@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.3.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.4.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
   lens.py fetch <url> <dir>              get a post's public details and media, a file behind a link, or a web page
   lens.py add <dir> <file> [...]         use local files of any type (documents, sheets, slides, archives, media ...)
   lens.py study <dir> [--detail quick|standard|deep] [--frames N] [--stt auto|small|turbo|large|base|off]
-                      [--lang hi] [--stt-minutes 30] [--speakers auto|off|N] [--sounds on|off] [--audio-track N]
-                      [--password X] [--ocr-lang eng]
-                                          videos and sound: key frames, the words heard, the language of every part,
-                                          speaker turns, a sound timeline. Files: text, page pictures, facts
+                      [--engine auto|whisper|indic|omni] [--lang hi] [--stt-minutes 30] [--speakers auto|off|N]
+                      [--sounds on|off] [--ocr on|off] [--hints on|off] [--audio-track N] [--password X] [--ocr-lang eng]
+                                          videos and sound: key frames, the words heard (best engine for each language),
+                                          the language of every part, speaker turns, a sound timeline, on-screen text.
+                                          Files: text, page pictures, facts. Re-running resumes an unfinished long file.
   lens.py pdf <dir> [--out report.pdf]   build the PDF from <dir>/report.json
-  lens.py export <dir> --format md|csv|srt|vtt|txt
+  lens.py export <dir> --format md|csv|srt|vtt|txt [--translation translation-en.json [--only]]
                                           report as Markdown, timeline as CSV, or the words heard (own recordings only)
+  lens.py bench <file> [--lang hi] [--seconds 60]
+                                          time every speech engine on this machine
+  lens.py eval <folder> [--engine auto] [--lang hi]
+                                          error rate against reference texts (audio.ext + audio.txt pairs)
 
 Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper and segno are used when present.
 Files are read by lens_files.py (same folder): pypdfium2, openpyxl, LibreOffice and tesseract are used when present.
-Sound is heard by lens_audio.py (same folder): faster-whisper, plus sherpa-onnx for speaker turns and sound tags when present.
+Sound is heard by lens_audio.py and lens_asr.py (same folder): faster-whisper, IndicConformer and Omnilingual ASR through
+onnxruntime, sherpa-onnx for speaker turns and sound tags; on-screen text by lens_ocr.py (RapidOCR) when present.
 """
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.3)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.4)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
@@ -759,6 +765,39 @@ def transcribe(video, work, pr, model, lang=None, minutes=30):
         wav.unlink(missing_ok=True)
 
 
+def on_screen(v, path, d, fx, opts, notes, label):
+    """Read the text written on the video and merge it with what was heard and the platform's captions."""
+    try:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import lens_ocr, lens_audio
+    except Exception as e:
+        notes.append(f"{label}: on-screen text was not read ({clean(e, 80)}); Claude reads it from the frames")
+        return
+    L = v.get("listen") or {}
+    scripts = []
+    for l in L.get("languages") or []:
+        sc = lens_audio.EXPECT.get(l["code"])
+        if sc and sc not in scripts:
+            scripts.append(sc)
+    if not scripts:
+        sc = lens_audio._main_script(" ".join(str((fx.get("meta") or {}).get(k) or "") for k in ("title", "description")))
+        scripts = [sc] if sc else []
+    try:
+        ocr = lens_ocr.read_video(path, scripts, max_calls=int(opts.get("ocr_looks") or 240))
+    except Exception as e:
+        notes.append(f"{label}: on-screen text reading failed ({clean(e, 100)}); Claude reads it from the frames")
+        return
+    for x in ocr.get("notes") or []:
+        notes.append(f"{label}: {x}")
+    caps = (v.get("captions") or {}).get("lines") or ((v.get("transcript") or {}).get("lines") if (v.get("transcript") or {}).get("source") == "platform captions" else None)
+    if L.get("file"):
+        v["fused"] = lens_audio.fuse(L["file"], ocr, caps)
+    v["on_screen_text"] = {"lines": len(ocr.get("lines") or []), "readers": ocr.get("readers"), "seconds_taken": ocr.get("seconds_taken"),
+                           "items": (ocr.get("lines") or [])[:400] if not L.get("file") else "in audio.json (ocr_lines, said)"}
+
+
 def hear(path, d, k, pr, stt, lang, minutes, opts, notes, label):
     """Listen to one video or sound file. New listener first; the simple one is the fallback. Returns (listen summary, transcript)."""
     opts = opts or {}
@@ -773,7 +812,8 @@ def hear(path, d, k, pr, stt, lang, minutes, opts, notes, label):
     if lens_audio:
         try:
             L = lens_audio.listen(path, d, k, stt=stt, lang=lang, minutes=minutes, speakers=opts.get("speakers") or "auto",
-                                  sounds=(opts.get("sounds") or "on") != "off", track=opts.get("audio_track"), frames_dir=d / "frames")
+                                  sounds=(opts.get("sounds") or "on") != "off", track=opts.get("audio_track"), frames_dir=d / "frames",
+                                  engine_pref=opts.get("engine") or "auto", hints=opts.get("hint_words"))
         except Exception as e:
             L = None
             notes.append(f"{label}: listening failed ({clean(e, 160)}); simple speech-to-text used")
@@ -816,6 +856,16 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
     cap = {"quick": 0, "standard": 24, "deep": 60}.get(detail, 24) if cap is None else cap
     st = {"detail": detail, "videos": [], "images": [], "notes": []}
     heard = 0
+    opts = dict(opts or {})
+    if opts.get("hints", "on") != "off":
+        try:
+            here = str(Path(__file__).resolve().parent)
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import lens_audio
+            opts["hint_words"] = lens_audio.word_hints(fx.get("meta") or {})
+        except Exception:
+            pass
     chapters = (fx.get("meta") or {}).get("chapters") or []
     vids = [m for m in fx["media"] if m["type"] == "video"]
     for n, m in enumerate(vids, 1):
@@ -851,6 +901,8 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
                     v["transcript"] = caps
         else:
             st["notes"].append(f"video {n}: no sound track")
+        if (opts or {}).get("ocr", "on") != "off" and detail != "quick":
+            on_screen(v, m["path"], d, fx, opts, st["notes"], f"video {n}")
         st["videos"].append(v)
     k = 0
     for m in fx["media"]:
@@ -912,6 +964,8 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
         langs = ", ".join(f"{l['name']} {l['share']:.0%} ({l['confidence_word']})" for l in L.get("languages") or []) or "no words heard"
         print(f"{pad}heard: {ts(L['heard_s'])} of {ts(L['duration_s'])} · language: {langs} · two languages mixed: {'yes' if L.get('code_mix') else 'no'} · "
               f"speakers: {L.get('speakers') or 'not separated'} · {L.get('segments', 0)} parts, {L.get('low_confidence', 0)} unclear · {L.get('seconds_taken')} s")
+        if L.get("model"):
+            print(f"{pad}  engines: {L['model']}")
         print(f"{pad}  read: {L['file']}" + (f"   look at: {fdir / L['picture']}" if L.get("picture") else ""))
         tl = L.get("timeline") or []
         if tl:
@@ -932,6 +986,14 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
               f" · cuts/min: {v.get('pace', {}).get('cuts_per_min')}")
         print("  look at:", ", ".join(str(Path(v["frames_dir"]) / s) for s in v["sheets"]))
         heard_lines(v.get("listen"))
+        ost = v.get("on_screen_text")
+        if ost:
+            fz = v.get("fused") or {}
+            print(f"  on screen: {ost['lines']} text line(s) read in {ost.get('seconds_taken')} s" +
+                  (f" · {fz.get('translated_subtitles')} subtitle line(s) in another language than the speech" if fz.get("translated_subtitles") else "") +
+                  (f" · merged 'what is said': {fz.get('said')} lines (audio.json → said)" if fz else ""))
+        if (v.get("fused") or {}).get("verdict"):
+            print(f"  language verdict: {v['fused']['verdict']}")
         if v.get("captions"):
             print(f"  platform captions: {len(v['captions']['lines'])} lines, kept in study.json beside what was heard")
     if st["image_sheets"]:
@@ -1168,7 +1230,7 @@ def to_pdf(html_path, pdf_path):
     return None
 
 
-def export(d, fmt):
+def export(d, fmt, opts=None):
     d = Path(d)
     r = json.loads((d / "report.json").read_text(encoding="utf-8"))
     tl = r.get("timeline") or []
@@ -1180,8 +1242,9 @@ def export(d, fmt):
         src = d / "audio.json"
         if not src.exists():
             sys.exit("no audio.json in this folder: run study first")
-        out = d / f"heard.{fmt}"
-        out.write_text(lens_audio.to_subtitles(src, fmt), encoding="utf-8")
+        tr = opts.get("translation") if opts else None
+        out = d / (f"heard.{fmt}" if not tr else f"heard-{json.loads(Path(tr).read_text(encoding='utf-8')).get('lang', 'tr')}{'-only' if opts.get('only') else ''}.{fmt}")
+        out.write_text(lens_audio.to_subtitles(src, fmt, tr, bool(opts.get("only"))), encoding="utf-8")
         return out
     if fmt == "csv":
         out = d / "timeline.csv"
@@ -1230,6 +1293,110 @@ def export(d, fmt):
     return out
 
 
+def _audio_mods():
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import lens_audio
+    return lens_audio, lens_audio.asr_mod()
+
+
+def bench(path, lang=None, seconds=60.0):
+    """Time every speech engine on the first `seconds` of voice in a file. Prints how many times faster than real time each one is."""
+    A, asr = _audio_mods()
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix="lens-bench-"))
+    ok, err = A.prepare(path, tmp / "b.wav")
+    if not ok:
+        sys.exit(f"could not read the sound: {err}")
+    x = A.load(tmp / "b.wav")
+    spans = A.speech_spans(x)
+    keep, tot = [], 0.0
+    for a, b in spans:
+        if tot >= seconds:
+            break
+        b = min(b, a + seconds - tot)
+        keep.append((a, b)); tot += b - a
+    if not keep:
+        sys.exit("no voice found in this file")
+    print(f"voice used: {tot:.0f} s · CPU cores: {os.cpu_count()}")
+    t = time.time(); m = A.whisper("small")
+    l, p, _ = m.detect_language(A.clip(x, keep[0][0], min(keep[0][1], keep[0][0] + 30)))
+    lang = lang or l
+    print(f"language check (whisper small): {A.LANG.get(l, l)} {p:.0%} · {time.time() - t:.1f} s including loading")
+    rows = [("whisper small", lambda: A.transcribe_run(A.whisper("small"), x, lang, keep, 5)),
+            ("whisper large-v3-turbo", lambda: A.transcribe_run(A.whisper("turbo"), x, lang, keep, 2))]
+    if asr and lang in asr.INDIC:
+        rows.append(("IndicConformer 600M", lambda: asr.engine("indic").transcribe(x, keep, lang)))
+    if asr:
+        rows.append(("Omnilingual ASR 300M", lambda: asr.engine("omni").transcribe(x, keep, lang)))
+    for name, fn in rows:
+        try:
+            fn() if "whisper" not in name else None  # load once, outside the timing
+        except Exception:
+            pass
+        t = time.time()
+        try:
+            segs = fn()
+        except Exception as e:
+            print(f"  {name:24} failed: {clean(e, 80)}")
+            continue
+        dt = time.time() - t
+        text = " ".join(s["text"] for s in segs)
+        print(f"  {name:24} {dt:6.1f} s · {tot / max(dt, 0.01):5.1f}× real time · {clean(text, 90)}")
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def edit_distance(a, b):
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def error_rates(ref, hyp):
+    """Character and word error rate after removing punctuation and case."""
+    import unicodedata
+    n = lambda t: " ".join(re.sub(r"[^\w\s]|_", " ", unicodedata.normalize("NFC", t).lower()).split())
+    r, h = n(ref), n(hyp)
+    cer = edit_distance(r.replace(" ", ""), h.replace(" ", "")) / max(1, len(r.replace(" ", "")))
+    wer = edit_distance(r.split(), h.split()) / max(1, len(r.split()))
+    return round(cer, 3), round(wer, 3)
+
+
+def evaluate(folder, engine="auto", lang=None, stt="auto"):
+    """Error rate of the listener on pairs of files: clip.wav (or any sound) beside clip.txt with the true words."""
+    A, _ = _audio_mods()
+    import tempfile
+    rows = []
+    for ref in sorted(Path(folder).glob("*.txt")):
+        snd = next((p for p in ref.parent.glob(ref.stem + ".*") if p.suffix.lower() in A.AUDIO_EXT | VIDEO_EXT), None)
+        if not snd:
+            continue
+        work = Path(tempfile.mkdtemp(prefix="lens-eval-"))
+        t = time.time()
+        r = A.listen(snd, work, stt=stt, lang=lang, speakers="off", sounds=False, engine_pref=engine)
+        dt = time.time() - t
+        j = json.loads(Path(r["file"]).read_text(encoding="utf-8")) if r.get("file") else {"segments": [], "languages": []}
+        hyp = " ".join(s["text"] for s in j.get("segments", []) if s.get("text"))
+        cer, wer = error_rates(ref.read_text(encoding="utf-8"), hyp)
+        lg = (j.get("languages") or [{}])[0].get("code")
+        eng = sorted({s.get("engine") for s in j.get("segments", []) if s.get("engine")})
+        rows.append({"file": snd.name, "language": lg, "engine": eng, "cer": cer, "wer": wer, "seconds": round(dt, 1), "heard": hyp[:200]})
+        print(f"  {snd.name:28} {str(lg):5} CER {cer:6.1%}  WER {wer:6.1%}  {dt:5.1f} s  {', '.join(eng)}")
+        shutil.rmtree(work, ignore_errors=True)
+    if not rows:
+        sys.exit("no pairs found: put clip.wav (or .mp3, .opus ...) beside clip.txt with the true words")
+    out = Path(folder) / "eval.json"
+    out.write_text(json.dumps({"engine": engine, "rows": rows, "mean_cer": round(sum(r["cer"] for r in rows) / len(rows), 3),
+                               "mean_wer": round(sum(r["wer"] for r in rows) / len(rows), 3)}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"mean CER {sum(r['cer'] for r in rows) / len(rows):.1%} · mean WER {sum(r['wer'] for r in rows) / len(rows):.1%} · saved {out}")
+    return rows
+
+
 def doctor():
     import importlib, datetime
     rows = []
@@ -1272,6 +1439,25 @@ def doctor():
         add("ok", "sherpa_onnx", f"speaker turns and sound tags; models ready: {len(have)}/3" + ("" if len(have) == 3 else " (the rest download on first use, about 75 MB, no account needed)"))
     except Exception:
         add("warn", "sherpa_onnx", "not installed: no speaker turns and no music / applause / laughter labels (pip install sherpa-onnx)")
+    try:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import lens_asr, lens_audio
+        importlib.import_module("onnxruntime")
+        root = lens_audio.CACHE / "asr"
+        for key, m in lens_asr.MODELS.items():
+            have = (root / key / ".verified").exists()
+            add("ok", f"{key} engine", m["name"] + (": ready" if have else f": downloads on first use, about {m['mb']} MB, no account"))
+    except Exception:
+        add("warn", "specialist engines", "onnxruntime missing: Indian languages and rare languages fall back to Whisper (pip install onnxruntime)")
+    try:
+        importlib.import_module("rapidocr")
+        add("ok", "rapidocr", "on-screen text and burned-in subtitles (script models download on first use, about 8 MB each)")
+    except Exception:
+        add("warn", "rapidocr", "not installed: on-screen text is read by Claude from the frames only (pip install rapidocr onnxruntime)")
+    add("ok" if shutil.which("deno") else "warn", "deno", "found: yt-dlp can solve YouTube's JavaScript" if shutil.which("deno") else
+        "not installed: on the user's own computer, YouTube downloads need Deno (https://deno.com) and yt-dlp-ejs")
     lo = shutil.which("soffice") or shutil.which("libreoffice")
     add("ok" if lo else "warn", "libreoffice", "" if lo else "not installed: old Office files (.doc .xls .ppt .odt) cannot be read, and Word and PowerPoint files get no page pictures")
     add("ok" if shutil.which("tesseract") else "warn", "tesseract", "" if shutil.which("tesseract") else "not installed: scanned pages are read from their pictures only")
@@ -1288,7 +1474,7 @@ def doctor():
     reach = {}
     for name, u in (("YouTube", "https://www.youtube.com/"), ("Instagram", "https://www.instagram.com/"), ("TikTok", "https://www.tiktok.com/"),
                     ("Bluesky API", "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=bsky.app"), ("speech models", "https://huggingface.co/"),
-                    ("listening models", "https://github.com/k2-fsa/sherpa-onnx/releases")):
+                    ("listening models", "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/nemo_en_titanet_small.onnx")):
         try:
             http_get(u, 2000, 8)
             reach[name] = "yes"
@@ -1308,7 +1494,7 @@ def main(a):
     if a[1] == "doctor":
         doctor()
     elif a[1] == "export":
-        print("wrote:", export(a[2], opt("--format", "md")))
+        print("wrote:", export(a[2], opt("--format", "md"), {"translation": opt("--translation", None), "only": "--only" in a}))
     elif a[1] == "identify":
         print(json.dumps(identify(a[2]), ensure_ascii=False, indent=1))
     elif a[1] == "fetch":
@@ -1327,7 +1513,12 @@ def main(a):
         fr = opt("--frames", None)
         study(a[2], int(fr) if fr else None, opt("--stt", "auto"), opt("--lang", None), opt("--detail", "standard"), float(opt("--stt-minutes", 30)),
               {"password": opt("--password", None), "ocr_lang": opt("--ocr-lang", None), "speakers": opt("--speakers", "auto"),
-               "sounds": opt("--sounds", "on"), "audio_track": opt("--audio-track", None)})
+               "sounds": opt("--sounds", "on"), "audio_track": opt("--audio-track", None), "engine": opt("--engine", "auto"),
+               "ocr": opt("--ocr", "on"), "hints": opt("--hints", "on")})
+    elif a[1] == "bench":
+        bench(a[2], opt("--lang", None), float(opt("--seconds", 60)))
+    elif a[1] == "eval":
+        evaluate(a[2], opt("--engine", "auto"), opt("--lang", None), opt("--stt", "auto"))
     elif a[1] == "pdf":
         d = Path(a[2])
         out = Path(opt("--out", d / "report.pdf"))

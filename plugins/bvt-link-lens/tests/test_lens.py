@@ -380,5 +380,132 @@ class Listening(unittest.TestCase):
             self.assertIn("<figure class='wide'><img alt='Chart of the sound track' src='data:image/jpeg;base64,", lens.build_html(w))
 
 
+class Router(unittest.TestCase):
+    """1.4: specialist engines, fused language decision, on-screen text, merged lines, scoring. No models needed."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "skills" / "bvt-link-lens" / "scripts"))
+        import lens_asr, lens_audio, lens_ocr
+        cls.R, cls.A, cls.O = lens_asr, lens_audio, lens_ocr
+
+    def test_indian_model_decides_between_indian_languages(self):
+        f = self.R.fuse_indic
+        self.assertEqual(f(("ml", 0.98), {"ml": 0.68, "ta": 0.05})[0], "ml")
+        lang, p, why = f(("ta", 0.76), {"ml": 0.68, "ta": 0.05})
+        self.assertEqual(lang, "ml")
+        self.assertIn("more clearly", why)
+        self.assertEqual(f(("gu", 0.40), {"ne": 0.66, "hi": 0.09})[0], "ne")
+        self.assertEqual(f(("hi", 0.75), {"ur": 0.23, "hi": 0.17, "pa": 0.11})[0], "hi")  # one family: Whisper picks inside it
+        self.assertEqual(f(("en", 0.99), {"ne": 0.17, "sa": 0.14})[0], "en")  # flat vote: not an Indian language
+        self.assertEqual(f(("sw", 0.5), {})[0], "sw")
+
+    def test_engine_lists(self):
+        self.assertEqual(len(self.R.INDIC), 22)
+        self.assertTrue({"yo", "ha", "zu", "sw"} <= self.R.OMNI_FIRST)
+        self.assertEqual(self.R.INDIC, self.A.INDIC_CODES)
+        for m in self.R.MODELS.values():
+            self.assertRegex(m["rev"], r"^[0-9a-f]{40}$")
+            self.assertTrue(any(v for v in m["files"].values()), "big files carry a fingerprint")
+
+    def test_offline_means_no_download(self):
+        import os
+        old = os.environ.get("LENS_OFFLINE")
+        os.environ["LENS_OFFLINE"] = "1"
+        with tempfile.TemporaryDirectory() as t:
+            keep = self.R.CACHE
+            self.R.CACHE = Path(t)
+            try:
+                self.assertIsNone(self.R.fetch("omni", log=lambda *a: None))
+            finally:
+                self.R.CACHE = keep
+        if old is None:
+            os.environ.pop("LENS_OFFLINE")
+
+    def test_ctc_words_become_segments(self):
+        words = [{"s": 0.0, "e": 0.4, "w": " नमस्ते", "p": 0.9}, {"s": 0.5, "e": 0.9, "w": " दोस्तों", "p": 0.8},
+                 {"s": 2.0, "e": 2.4, "w": " आज", "p": 0.2}]
+        segs = self.R._segments(words, "hi")
+        self.assertEqual([s["text"] for s in segs], ["नमस्ते दोस्तों", "आज"])
+        self.assertEqual(segs[0]["lang"], "hi")
+        self.assertLess(segs[1]["avg_logprob"], -1.0)
+        self.assertIn("low_confidence", self.A.mark(dict(segs[1]))["flags"])
+        self.assertEqual(self.R._blocks([(0, 40)], 15), [(0, 15), (15, 30), (30, 40)])
+
+    def test_indic_features_shape(self):
+        import numpy as np
+        ind = object.__new__(self.R.Indic)
+        ind.mel = np.abs(np.random.RandomState(0).rand(257, 80)).astype(np.float32)
+        ind.win = np.hanning(512).astype(np.float32)
+        f = ind.feats(np.random.RandomState(1).randn(16000).astype(np.float32) * 0.1)
+        self.assertEqual(f.shape, (80, 101))
+        self.assertAlmostEqual(float(abs(f.mean(axis=1)).max()), 0.0, places=4)
+
+    def test_ocr_lines_in_reading_order(self):
+        class Res:
+            boxes = [[[300, 100], [400, 100], [400, 130], [300, 130]], [[10, 102], [120, 102], [120, 128], [10, 128]], [[10, 300], [200, 300], [200, 330], [10, 330]]]
+            txts = ["world", "hello", "second line"]
+            scores = [0.9, 0.95, 0.8]
+        got = self.O.lines_from(Res(), "latin")
+        self.assertEqual([g["text"] for g in got], ["hello world", "second line"])
+        rtl = self.O.lines_from(Res(), "Arabic")
+        self.assertEqual(rtl[0]["text"], "world hello")
+        self.assertEqual(self.O.norm("Hello, World!"), "hello world")
+        self.assertIn("Malayalam", self.O.NO_OCR)
+
+    def test_merged_lines_and_verdict(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "audio.json"
+            f.write_text(json.dumps({"languages": [{"code": "hi", "name": "Hindi", "share": 1.0, "confidence": 0.8, "confidence_word": "high", "checks_agree": "3/3"}],
+                                     "indic_vote": {"hi": 0.3, "ur": 0.2},
+                                     "segments": [{"start": 0, "end": 5, "text": "नमस्ते दोस्तों आज चाय बनाएंगे", "lang": "hi", "flags": []},
+                                                  {"start": 6, "end": 9, "text": "now in english", "lang": "en", "flags": []}]}), encoding="utf-8")
+            ocr = {"lines": [{"start": 0.0, "end": 5.0, "text": "नमस्ते दोस्तों", "region": "bottom", "score": 0.97},
+                             {"start": 6.0, "end": 9.0, "text": "आज का दिन", "region": "bottom", "score": 0.9},
+                             {"start": 1.0, "end": 3.0, "text": "CHAI TIME", "region": "upper", "score": 0.9}]}
+            out = self.A.fuse(f, ocr, [{"t": 0, "text": "Hello friends"}])
+            j = json.loads(f.read_text(encoding="utf-8"))
+            self.assertEqual(out["on_screen_lines"], 3)
+            self.assertEqual(out["translated_subtitles"], 1)
+            self.assertTrue(j["language_verdict"].startswith("Hindi: very likely"))
+            self.assertIn("on-screen text is in Devanagari script", j["language_verdict"])
+            sources = {x["source"] for x in j["said"]}
+            self.assertEqual(sources, {"speech", "on-screen subtitle", "on-screen text", "platform captions"})
+            first = next(x for x in j["said"] if x["source"] == "on-screen subtitle")
+            self.assertEqual(first["match"], 1.0)
+
+    def test_name_hints(self):
+        h = self.A.word_hints({"title": "Masala chai with Asha at Pune Station #ChaiLovers", "description": "made by @tea.house"})
+        for w in ("Masala", "Asha", "Pune", "Station", "ChaiLovers", "tea.house"):
+            self.assertIn(w, h)
+        self.assertNotIn("with", h)
+
+    def test_translated_subtitles(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "audio.json"
+            f.write_text(json.dumps({"segments": [{"id": 1, "start": 0, "end": 2, "time": "0:00", "text": "नमस्ते"}, {"id": 2, "start": 3, "end": 4, "time": "0:03", "text": "चाय"}]}), encoding="utf-8")
+            tr = Path(t) / "translation-en.json"
+            tr.write_text(json.dumps({"lang": "en", "lines": {"1": "Hello", "2": "Tea"}}), encoding="utf-8")
+            both = self.A.to_subtitles(f, "srt", tr)
+            self.assertIn("नमस्ते\nHello", both)
+            only = self.A.to_subtitles(f, "vtt", tr, only=True)
+            self.assertIn("Tea", only)
+            self.assertNotIn("चाय", only)
+
+    def test_resume_helpers(self):
+        self.assertEqual(self.A.chunked([(0, 200), (200, 350), (400, 500)], 300), [[(0, 200)], [(200, 350), (400, 500)]])
+        det = [{"lang": "hi", "sampled": True}, {"lang": None, "sampled": False}, {"lang": "en", "sampled": True}]
+        self.A.refill(det)
+        self.assertEqual(det[1]["lang"], "hi")
+        self.assertFalse(det[1]["sampled"])
+
+    def test_error_rates(self):
+        self.assertEqual(lens.edit_distance("kitten", "sitting"), 3)
+        self.assertEqual(lens.error_rates("Hello, world!", "hello world"), (0.0, 0.0))
+        cer, wer = lens.error_rates("one two three four", "one too three")
+        self.assertEqual(wer, 0.5)
+        self.assertGreater(cer, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

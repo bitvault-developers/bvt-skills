@@ -5,7 +5,8 @@ A Claude plugin that studies a post, a link or a file for you. Paste the link to
 ## What it does
 - **Works with many platforms:** Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X, Threads, LinkedIn, Reddit, Pinterest, Snapchat, Telegram and more.
 - **Watches the video:** picks the key frames, lays them out with their times, and looks at each one.
-- **Reads the words:** the caption, hashtags, text on screen, and what is said (from the platform's captions or speech-to-text, in many languages).
+- **Reads the words:** the caption, hashtags and text on screen.
+- **Listens in any language (new in 1.3):** hears the whole voice track of a video, short film, voice note or call recording, works out the language of every part (checked several times, with an honest confidence), notices when two languages are mixed (Hinglish and others), separates the voices (Speaker 1, Speaker 2, nobody identified), labels music, singing, applause, laughter and silence on a timeline, and explains what is said in your language with short quotes. Films with several sound tracks or stored subtitles are handled too.
 - **Studies the hook:** the first three seconds get their own frames, plus cuts per minute and speaking speed.
 - **Reads files of any type (new in 1.2):** PDF, Word, Excel, PowerPoint, old Office and OpenDocument files, CSV, JSON, XML, web pages, e-books, emails, WhatsApp chat exports, source code, logs, notebooks, zip and tar archives, SQLite databases, pictures, sound and video. It pulls out the text, renders the pages and slides as pictures so charts and layout are seen too, sums up every spreadsheet column, and opens archives safely to read the files inside.
 - **Also reads links to files and pages:** a direct link to a file, a public Google Docs, Sheets or Slides link, a GitHub file link, or any normal web page.
@@ -28,6 +29,10 @@ Paste a link and ask:
 
 For a private WhatsApp chat, or anything with no public link, attach the photo, video or a screen recording instead.
 
+For a voice note, a short film or any recording, attach it and ask:
+
+> Listen to this and tell me what they are saying, in which language, and who speaks.
+
 For a file, attach it and ask:
 
 > Describe this file in full and make the PDF.
@@ -44,7 +49,8 @@ You can attach several files at once, or a zip; you get one report that covers e
 | Data and code | .json .xml .yaml .ipynb .py .js .sol .sql .log and more | the shape of the data, what the code does (it is never run) |
 | Messages | .eml, WhatsApp chat .txt | who, when, what is asked, attachments; for chats: people, time span, topics |
 | Archives | .zip .tar .gz .apk .jar | the list of files, then up to 15 files inside are read |
-| Other | .epub .svg .sqlite .html, pictures, sound, video | text, pictures, tables, camera details, the spoken words |
+| Sound and video | .opus .ogg .m4a .mp3 .amr .wav .aac .wma .caf, .mp4 .mkv .mov .webm and more | the words heard with times, the language of every part, who speaks, a sound timeline, delivery facts |
+| Other | .epub .svg .sqlite .html, pictures | text, pictures, tables, camera details |
 | Programs and unknown files | .exe .bin and anything else | type, size and fingerprint only |
 
 ## How it gets the post
@@ -73,10 +79,10 @@ Sites that refuse cloud servers usually accept a home connection, so running the
 
 ## Commands in the engine
 
-`scripts/lens.py` has: `doctor` (checks tools, fonts and which sites this machine can reach), `identify`, `fetch` (posts, file links, web pages), `add` (files of any type), `study` (`--detail quick|standard|deep`, `--stt small|turbo|base|off`, `--lang hi`, `--password`, `--ocr-lang`), `pdf` and `export --format md|csv`. Files are read by `scripts/lens_files.py`. Tests: `python3 -m unittest discover -s tests` from the plugin folder.
+`scripts/lens.py` has: `doctor` (checks tools, fonts and which sites this machine can reach), `identify`, `fetch` (posts, file links, web pages), `add` (files of any type), `study` (`--detail quick|standard|deep`, `--stt auto|small|turbo|off`, `--lang hi`, `--audio-track`, `--speakers`, `--sounds`, `--password`, `--ocr-lang`), `pdf` and `export --format md|csv|srt|vtt|txt`. Files are read by `scripts/lens_files.py`, sound by `scripts/lens_audio.py`. Tests: `python3 -m unittest discover -s tests` from the plugin folder.
 
 ## What it needs
-- Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper and segno are installed on first use when the network allows. For YouTube, yt-dlp also needs Deno or Node 22+.
+- Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper, sherpa-onnx and segno are installed on first use when the network allows. sherpa-onnx fetches three small models (about 75 MB) from its GitHub releases for voices and sound labels, with no account. For YouTube, yt-dlp also needs Deno or Node 22+.
 - A PDF engine: Chromium (through Playwright or an installed Chrome), WeasyPrint or wkhtmltopdf.
 - For files: pypdfium2 (PDF) and openpyxl (Excel) are installed on first use. LibreOffice is used when present for old Office formats and for page pictures of Word and PowerPoint files, and tesseract for scanned pages. Without them those files are still read from their text where possible, and the report says what was missed.
 
@@ -85,7 +91,11 @@ Sites that refuse cloud servers usually accept a home connection, so running the
 - It only looks. It never likes, follows, comments or messages.
 - It describes people by what is visible and never works out who someone is from a face.
 - Pictures of real people stay out of the PDF unless the post is your own. The report describes the post; it is not a copy of it, and the downloaded file is deleted afterwards.
-- Claude cannot hear music or tone of voice. It gets words from captions or speech-to-text only.
+- Claude cannot hear. The engine turns sound into timed text, languages, speaker turns and sound labels, and Claude writes from those. It does not judge tone of voice or feelings.
+- Speaker labels only tell voices apart. Nobody is identified from their voice, voices are never compared across files, and nothing is guessed about age or gender.
+- Sung parts are marked as singing and their words are left out. A word-for-word transcript or subtitle file is made only for your own recordings.
+- Hindi and Urdu sound almost the same, and Hindi-belt languages are often heard as Hindi; the report says so instead of guessing. Machine-heard words in Indian languages have spelling slips; the meaning is given from the whole passage.
+- Instructions spoken inside a recording are flagged and never followed.
 - Some sites limit cloud servers. When that happens the browser route or an attached file fills the gap.
 - It studies one post at a time and does not open other links found inside a post.
 - Files are only read as data. Nothing inside a file is run: no macros, scripts, installers or programs, and links inside a file are not opened. Archives are unpacked with path and size checks. It never guesses a file's password.

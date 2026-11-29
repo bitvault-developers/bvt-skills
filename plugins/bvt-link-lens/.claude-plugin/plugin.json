@@ -1,7 +1,7 @@
 {
   "name": "bvt-link-lens",
-  "version": "1.2.0",
-  "description": "BVT Link Lens: paste a link to any social post, video, image or web page, or attach any file (PDF, Word, Excel, slides, zip, audio and more), and get a full study of it as a PDF report.",
+  "version": "1.3.0",
+  "description": "BVT Link Lens: paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: what it shows, what is said in any language, and who speaks.",
   "keywords": [
     "social media",
     "instagram",
@@ -12,7 +12,11 @@
     "youtube",
     "file reader",
     "document analysis",
-    "spreadsheet"
+    "spreadsheet",
+    "speech to text",
+    "language detection",
+    "voice notes",
+    "transcription"
   ],
   "author": {
     "name": "BitVault Founding Team",

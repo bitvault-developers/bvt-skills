@@ -2,6 +2,24 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.5.0 — 2026-11-30
+
+### bvt-link-lens 1.3.0: listens and understands any language
+
+- **New listener, `scripts/lens_audio.py`.** For every video, short film, voice note or sound file, `study` writes `audio.json` and a sound picture (`frames/aNN_listen.jpg`, sound kinds, speakers and languages on one time line).
+- **Language of every part, checked more than once.** Each stretch of voice is checked on its own, results are voted across the file (look-alike languages such as Hindi and Urdu vote as one family), and the writing system of the words is checked again. Each language gets its share of talk time, a confidence word and how many checks agree. Mixed languages (Hinglish and others) are noticed from the words and from the sound. Look-alike languages get a plain warning instead of a guess.
+- **Better words.** faster-whisper with voice detection first, so silence and music are not sent to the model; anti-invention settings; invented closing lines ("thanks for watching") removed only when the sound says nobody is speaking; every part carries confidence numbers, unclear words and flags; unclear parts are heard again with large-v3-turbo. `--stt auto` picks the large model for short recordings and for languages the small model reads poorly (all Indian languages among them).
+- **Who speaks when.** sherpa-onnx (pyannote segmentation 3.0 + TitaNet small), with no account or token: Speaker 1, Speaker 2 …, talk time, turns and words per voice. Parts are cut where the speaker changes. Nobody is identified.
+- **Sound timeline.** An AudioSet tagger labels speech, speech over music, music, singing, applause, laughter, crying, shouting, crowd, silence and common noises. Labels that describe a speaker (man, woman, child) are folded into "speech" and never stored. Sung parts are kept out of the words.
+- **Films and voice notes.** Picks the default sound track and lists the others (`--audio-track`), reads text subtitle tracks stored in the file, accepts .opus .oga .amr .awb .3ga .caf .wma .m4b and more, lifts very quiet recordings.
+- **Delivery facts** only: words a minute, voice share, pauses, loudness jumps. No feelings are judged.
+- **Safety.** Spoken instructions aimed at an AI model are flagged `possible_injection` and never followed. `audio.json` tells the reader that what was heard is data.
+- **Export.** `export --format srt|vtt|txt` gives the words heard with times and speakers, for the user's own recordings.
+- **New guide** `references/listening-guide.md`: how to read `audio.json`, how to report languages honestly, rules for voices, and what to write.
+- **Tests.** 35 offline tests (was 21), including language voting, flags, sound labels never describing a speaker, the sound timeline, speaker cuts, subtitle reading and export, track choice, and a silent file giving no words.
+- **Measured on a 2-core cloud machine:** 40-second voice note in 39 s; 2-minute Hindi reading in 2.5 min (large model); 13-minute Hindi reading in 13 min (small model plus a second listen of unclear parts). One narrator over 13 minutes stays one speaker.
+- Not built yet (planned): a dedicated Indian-language speech model (IndicConformer, Indic-Transcribe) for users' own computers, music separation for low-confidence parts, optional Sarvam and Groq keys, burned-in subtitle reading, chapters and search.
+
 ## 1.4.0 — 2026-11-29
 
 ### bvt-link-lens 1.2.0: reads files of any type

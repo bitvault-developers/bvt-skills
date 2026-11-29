@@ -40,7 +40,7 @@ Write `lens-work/report.json`, then build the PDF. Write in the user's language.
 Leave out only what the post does not have.
 
 1. **What you see.** People as described (never named from a face), place, objects, colours, action, camera and framing.
-2. **What you hear.** Retold speech with times and a few short quotes, sounds, the track name if the platform gives one, speaking speed (`words_per_minute`). Say that music and tone of voice cannot be heard.
+2. **What you hear.** From `audio.json`: the languages heard with their confidence, who speaks how much (Speaker 1, Speaker 2), retold speech with times and a few short original quotes with their meaning, the sound timeline (put the sound picture in a section with `"image"`), sung parts noted but never written out, the track name only if the platform gives one, and speaking speed. Follow `listening-guide.md`.
 3. **Hook and structure.** What the first three seconds show, say and write on screen (use the hook sheet). The pattern: problem then solution, list, story, tutorial, reaction, before and after. Cuts per minute, the call to action, and how it ends.
 4. **Format.** Talking head, voice-over with footage, skit, duet or remix, slideshow or carousel, meme template, product demo, clip from a longer video.
 5. **Text on screen.** Captions, titles, stickers and watermarks, quoted briefly, with times.

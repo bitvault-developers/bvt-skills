@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.2.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.3.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
   lens.py fetch <url> <dir>              get a post's public details and media, a file behind a link, or a web page
   lens.py add <dir> <file> [...]         use local files of any type (documents, sheets, slides, archives, media ...)
-  lens.py study <dir> [--detail quick|standard|deep] [--frames N] [--stt small|turbo|base|off]
-                      [--lang hi] [--stt-minutes 30] [--password X] [--ocr-lang eng]
-                                          videos: key frames, sound facts, transcript. Files: text, page pictures, facts
+  lens.py study <dir> [--detail quick|standard|deep] [--frames N] [--stt auto|small|turbo|large|base|off]
+                      [--lang hi] [--stt-minutes 30] [--speakers auto|off|N] [--sounds on|off] [--audio-track N]
+                      [--password X] [--ocr-lang eng]
+                                          videos and sound: key frames, the words heard, the language of every part,
+                                          speaker turns, a sound timeline. Files: text, page pictures, facts
   lens.py pdf <dir> [--out report.pdf]   build the PDF from <dir>/report.json
-  lens.py export <dir> --format md|csv   report as Markdown, or the timeline as CSV
+  lens.py export <dir> --format md|csv|srt|vtt|txt
+                                          report as Markdown, timeline as CSV, or the words heard (own recordings only)
 
 Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper and segno are used when present.
 Files are read by lens_files.py (same folder): pypdfium2, openpyxl, LibreOffice and tesseract are used when present.
+Sound is heard by lens_audio.py (same folder): faster-whisper, plus sherpa-onnx for speaker turns and sound tags when present.
 """
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.2)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.3)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
-AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac"}
+AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
 
 PLATFORMS = [
     ("Instagram", r"(^|\.)instagram\.com$|^instagr\.am$", [
@@ -755,6 +759,39 @@ def transcribe(video, work, pr, model, lang=None, minutes=30):
         wav.unlink(missing_ok=True)
 
 
+def hear(path, d, k, pr, stt, lang, minutes, opts, notes, label):
+    """Listen to one video or sound file. New listener first; the simple one is the fallback. Returns (listen summary, transcript)."""
+    opts = opts or {}
+    try:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import lens_audio
+    except Exception as e:
+        lens_audio = None
+        notes.append(f"{label}: full listening is not available ({clean(e, 80)}); simple speech-to-text used")
+    if lens_audio:
+        try:
+            L = lens_audio.listen(path, d, k, stt=stt, lang=lang, minutes=minutes, speakers=opts.get("speakers") or "auto",
+                                  sounds=(opts.get("sounds") or "on") != "off", track=opts.get("audio_track"), frames_dir=d / "frames")
+        except Exception as e:
+            L = None
+            notes.append(f"{label}: listening failed ({clean(e, 160)}); simple speech-to-text used")
+        if L is not None:
+            for x in L.get("notes") or []:
+                notes.append(f"{label}: {x}")
+            if not L.get("file"):
+                notes.append(f"{label}: {L.get('note')}")
+                return None, None
+            lines = L.pop("lines", [])
+            tr = {"language": (L.get("languages") or [{}])[0].get("code"), "lines": lines, "source": "speech-to-text", "words": L.get("words"),
+                  "words_per_minute": L.get("words_per_minute")} if lines else None
+            return L, tr
+    tr, note = transcribe(Path(path), d, pr, "small" if stt in ("auto", "large") else stt, lang, minutes)
+    notes.append(f"{label}: {note}")
+    return None, tr
+
+
 def loudness(video):
     code, out, err = run(["ffmpeg", "-v", "info", "-i", str(video), "-t", "600", "-vn", "-af", "volumedetect", "-f", "null", "-"], 300)
     m, x = re.search(r"mean_volume:\s*(-?[\d.]+)", err), re.search(r"max_volume:\s*(-?[\d.]+)", err)
@@ -770,7 +807,7 @@ def sound_picture(path, fdir, name):
     return name if code == 0 and out.exists() else None
 
 
-def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, opts=None):
+def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opts=None):
     from PIL import Image
     d = Path(d)
     fx = json.loads((d / "fetch.json").read_text())
@@ -778,6 +815,7 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, op
     dcap = {"quick": 0, "standard": 12, "deep": 40}.get(detail, 12) if cap is None else cap
     cap = {"quick": 0, "standard": 24, "deep": 60}.get(detail, 24) if cap is None else cap
     st = {"detail": detail, "videos": [], "images": [], "notes": []}
+    heard = 0
     chapters = (fx.get("meta") or {}).get("chapters") or []
     vids = [m for m in fx["media"] if m["type"] == "video"]
     for n, m in enumerate(vids, 1):
@@ -798,16 +836,19 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, op
             v["sheets"] += sheets(v["chapter_frames"], sub, pre + "chapter")
         if pr.get("has_audio"):
             v["audio"] = loudness(m["path"])
+            if stt != "off" and not v["audio"].get("silent"):
+                heard += 1
+                v["listen"], tr = hear(m["path"], d, heard, pr, stt, lang, minutes, opts, st["notes"], f"video {n}")
+                if tr:
+                    v["transcript"] = tr
             if n == 1 and fx.get("subs") and Path(fx["subs"]).exists():
                 lines = vtt_lines(fx["subs"])
                 words = sum(len(l["text"].split()) for l in lines)
-                v["transcript"] = {"lines": lines, "source": "platform captions", "words": words,
-                                   "words_per_minute": round(words / dur * 60) if dur else None}
-            elif stt != "off" and not v["audio"].get("silent"):
-                tr, note = transcribe(Path(m["path"]), d, pr, stt, lang, minutes)
-                st["notes"].append(f"video {n}: {note}")
-                if tr:
-                    v["transcript"] = tr
+                caps = {"lines": lines, "source": "platform captions", "words": words, "words_per_minute": round(words / dur * 60) if dur else None}
+                if v.get("transcript"):
+                    v["captions"] = caps  # the platform's own captions, kept beside what was heard
+                else:
+                    v["transcript"] = caps
         else:
             st["notes"].append(f"video {n}: no sound track")
         st["videos"].append(v)
@@ -840,9 +881,9 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, op
             an = len(st.get("audios", [])) + 1
             a["audio"] = loudness(m["path"])
             a["picture"] = sound_picture(m["path"], fdir, f"a{an:02d}_sound.jpg") if dcap > 0 else None
-            if stt != "off":
-                tr, note = transcribe(Path(m["path"]), d, pr, stt, lang, minutes)
-                st["notes"].append(f"audio: {note}")
+            if stt != "off" and not a["audio"].get("silent"):
+                heard += 1
+                a["listen"], tr = hear(m["path"], d, heard, pr, stt, lang, minutes, opts, st["notes"], f"sound file {an}")
                 if tr:
                     a["transcript"] = tr
             st.setdefault("audios", []).append(a)
@@ -865,6 +906,24 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, op
     save(d, "study.json", st)
     print(f"platform: {fx['platform']} · route: {fx['route']} · detail: {detail} · media: {len(vids)} video, {len(st['images'])} image, "
           f"{len(st.get('audios', []))} audio, {len(st.get('documents', []))} file")
+    def heard_lines(L, pad="  "):
+        if not L:
+            return
+        langs = ", ".join(f"{l['name']} {l['share']:.0%} ({l['confidence_word']})" for l in L.get("languages") or []) or "no words heard"
+        print(f"{pad}heard: {ts(L['heard_s'])} of {ts(L['duration_s'])} · language: {langs} · two languages mixed: {'yes' if L.get('code_mix') else 'no'} · "
+              f"speakers: {L.get('speakers') or 'not separated'} · {L.get('segments', 0)} parts, {L.get('low_confidence', 0)} unclear · {L.get('seconds_taken')} s")
+        print(f"{pad}  read: {L['file']}" + (f"   look at: {fdir / L['picture']}" if L.get("picture") else ""))
+        tl = L.get("timeline") or []
+        if tl:
+            print(f"{pad}  sound: " + " · ".join(f"{ts(t['start'])}–{ts(t['end'])} {t['label']}" for t in tl[:14]) + (f" · and {len(tl) - 14} more" if len(tl) > 14 else ""))
+        if L.get("subtitles_in_file"):
+            print(f"{pad}  subtitles stored in the file: {L['subtitles_in_file']} track(s), text is in the same json")
+        if (L.get("tracks") or 1) > 1:
+            print(f"{pad}  this file has {L['tracks']} sound tracks; one was heard (--audio-track N picks another)")
+        for w in L.get("warnings") or []:
+            print(f"{pad}  warning: {w}")
+        for nh in L.get("not_heard") or []:
+            print(f"{pad}  not heard: {ts(nh['start'])}–{ts(nh['end'])}, {nh['reason']}")
     for v in st["videos"]:
         tr = v.get("transcript")
         print(f"video {v.get('duration')}s {v.get('width')}x{v.get('height')} · {len(v['frames'])} key frames · "
@@ -872,6 +931,9 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, op
               f"words: {('%d lines, %s words/min (%s)' % (len(tr['lines']), tr.get('words_per_minute'), tr['source'])) if tr else 'none'}"
               f" · cuts/min: {v.get('pace', {}).get('cuts_per_min')}")
         print("  look at:", ", ".join(str(Path(v["frames_dir"]) / s) for s in v["sheets"]))
+        heard_lines(v.get("listen"))
+        if v.get("captions"):
+            print(f"  platform captions: {len(v['captions']['lines'])} lines, kept in study.json beside what was heard")
     if st["image_sheets"]:
         print("  look at:", ", ".join(str(fdir / s) for s in st["image_sheets"]))
     if st["images"]:
@@ -879,6 +941,7 @@ def study(d, cap=None, stt="small", lang=None, detail="standard", minutes=30, op
     for a in st.get("audios", []):
         tr = a.get("transcript")
         print(f"audio {a.get('duration')}s · words: {len(tr['lines']) if tr else 0} lines" + (f" · look at: {fdir / a['picture']}" if a.get("picture") else ""))
+        heard_lines(a.get("listen"))
     def show(x, pad="  "):
         f = x.get("facts") or {}
         size = " · ".join(f"{k}: {f[k] if not isinstance(f[k], list) else len(f[k])}" for k in ("pages", "slides", "sheets", "rows", "columns", "files", "messages", "tables", "cells", "sections") if f.get(k) not in (None, ""))
@@ -936,6 +999,8 @@ table, .sum { break-inside: avoid; }
 .glance { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .glance div { flex: 1 1 22%; border: 1px solid #e3e1da; padding: 6px 8px; break-inside: avoid; }
 .glance b { display: block; font-size: 8pt; color: #6b6a65; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; } .glance span { font-size: 10.5pt; }
 .links a { color: #1a56a6; word-break: break-all; } .row .t a { color: #8a6410; }
+figure.wide { margin: 4px 0 8px; break-inside: avoid; } figure.wide img { width: 100%; display: block; border: 1px solid #ddd; }
+.unclear { color: #8a8a8a; font-style: italic; }
 pre { background: #f7f5ee; border: 1px solid #e3e1da; padding: 7px 9px; margin: 0 0 7px; font-family: 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace;
   font-size: 8pt; line-height: 1.4; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
 .foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e3e1da; color: #6b6a65; font-size: 8pt; }
@@ -1015,6 +1080,8 @@ def build_html(d):
             out.append("<ul>" + "".join(f"<li dir='auto'>{e(b)}</li>" for b in s["bullets"]) + "</ul>")
         if s.get("code"):
             out.append(f"<pre dir='ltr'>{e(str(s['code'])[:6000])}</pre>")
+        if s.get("image") and img(s["image"], 1400):
+            out.append(f"<figure class='wide'><img alt='{e(clean(s.get('image_alt') or 'Chart of the sound track', 200))}' src='{img(s['image'], 1400)}'></figure>")
         if s.get("links"):
             out.append("<ul class='links'>" + "".join(f"<li><a href='{e(l.get('url'))}'>{e(l.get('label') or 'Link')}</a></li>" for l in s["links"] if str(l.get("url", "")).startswith("http")) + "</ul>")
         if s.get("tags"):
@@ -1105,6 +1172,17 @@ def export(d, fmt):
     d = Path(d)
     r = json.loads((d / "report.json").read_text(encoding="utf-8"))
     tl = r.get("timeline") or []
+    if fmt in ("srt", "vtt", "txt"):
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import lens_audio
+        src = d / "audio.json"
+        if not src.exists():
+            sys.exit("no audio.json in this folder: run study first")
+        out = d / f"heard.{fmt}"
+        out.write_text(lens_audio.to_subtitles(src, fmt), encoding="utf-8")
+        return out
     if fmt == "csv":
         out = d / "timeline.csv"
         with open(out, "w", newline="", encoding="utf-8-sig") as f:
@@ -1184,6 +1262,16 @@ def doctor():
             add("ok", mod)
         except Exception:
             add("warn", mod, f"not installed: {why}")
+    try:
+        importlib.import_module("sherpa_onnx")
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import lens_audio
+        have = [k for k, (_, files) in lens_audio.MODELS.items() if all((lens_audio.CACHE / f).exists() for f in files)]
+        add("ok", "sherpa_onnx", f"speaker turns and sound tags; models ready: {len(have)}/3" + ("" if len(have) == 3 else " (the rest download on first use, about 75 MB, no account needed)"))
+    except Exception:
+        add("warn", "sherpa_onnx", "not installed: no speaker turns and no music / applause / laughter labels (pip install sherpa-onnx)")
     lo = shutil.which("soffice") or shutil.which("libreoffice")
     add("ok" if lo else "warn", "libreoffice", "" if lo else "not installed: old Office files (.doc .xls .ppt .odt) cannot be read, and Word and PowerPoint files get no page pictures")
     add("ok" if shutil.which("tesseract") else "warn", "tesseract", "" if shutil.which("tesseract") else "not installed: scanned pages are read from their pictures only")
@@ -1199,7 +1287,8 @@ def doctor():
         add("warn" if miss else "ok", "fonts", ("missing: " + ", ".join(miss) + " (those scripts may print as boxes)") if miss else "Indic, Arabic, CJK and emoji fonts found")
     reach = {}
     for name, u in (("YouTube", "https://www.youtube.com/"), ("Instagram", "https://www.instagram.com/"), ("TikTok", "https://www.tiktok.com/"),
-                    ("Bluesky API", "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=bsky.app"), ("speech models", "https://huggingface.co/")):
+                    ("Bluesky API", "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=bsky.app"), ("speech models", "https://huggingface.co/"),
+                    ("listening models", "https://github.com/k2-fsa/sherpa-onnx/releases")):
         try:
             http_get(u, 2000, 8)
             reach[name] = "yes"
@@ -1236,8 +1325,9 @@ def main(a):
               ", ".join(f"{m.get('name') or Path(m['path']).name} ({m.get('label') or m['type']})" for m in r["media"] if m.get("added")) + f"; errors: {r['errors']}")
     elif a[1] == "study":
         fr = opt("--frames", None)
-        study(a[2], int(fr) if fr else None, opt("--stt", "small"), opt("--lang", None), opt("--detail", "standard"), float(opt("--stt-minutes", 30)),
-              {"password": opt("--password", None), "ocr_lang": opt("--ocr-lang", None)})
+        study(a[2], int(fr) if fr else None, opt("--stt", "auto"), opt("--lang", None), opt("--detail", "standard"), float(opt("--stt-minutes", 30)),
+              {"password": opt("--password", None), "ocr_lang": opt("--ocr-lang", None), "speakers": opt("--speakers", "auto"),
+               "sounds": opt("--sounds", "on"), "audio_track": opt("--audio-track", None)})
     elif a[1] == "pdf":
         d = Path(a[2])
         out = Path(opt("--out", d / "report.pdf"))

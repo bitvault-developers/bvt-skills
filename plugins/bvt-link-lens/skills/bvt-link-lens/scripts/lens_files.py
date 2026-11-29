@@ -17,7 +17,7 @@ from urllib.parse import unquote as urllib_unquote
 
 VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv", ".wmv", ".mpg", ".mpeg"}
 IMAGE = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp", ".tif", ".tiff", ".ico", ".psd"}
-AUDIO = {".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff"}
+AUDIO = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
 EXT = {
     "pdf": {".pdf"}, "doc": {".docx", ".docm", ".doc", ".odt", ".rtf", ".pages"}, "slides": {".pptx", ".pptm", ".ppsx", ".ppt", ".odp", ".key"},
     "sheet": {".xlsx", ".xlsm", ".xls", ".ods", ".numbers"}, "table": {".csv", ".tsv"},

@@ -8,8 +8,8 @@ description: "VoiceStudio, the free open-source ElevenLabs alternative on your o
 debpalash/VoiceStudio (AGPL-3.0, app version 0.5.9 beta). Text to speech, voice design from a description, voice cloning, video dubbing timed to the original, dictation and transcription in 646 languages, audiobooks and batch jobs, all on your own machine with no account. Reviewed at commit `6ad98a4acc60b0c990c711a504a2dfd85f841077` (30 Nov 2026).
 
 **Two licences to keep apart:**
-- The **app** is AGPL-3.0: free, including commercial use of the app itself.
-- Each **voice model** has its own licence, shown in the Model Manager. The default engine (k2-fsa OmniVoice) has **non-commercial (CC BY-NC) weights**. For brand, client or paid work, pick a model whose licence allows commercial use, and check again when you change models.
+- The **app** is AGPL-3.0: free, including commercial use of the app itself. VoiceStudio's paid commercial licence covers its code only, not the voice models.
+- Each **voice model** has its own licence, shown in the Model Manager. The default engine (k2-fsa OmniVoice) has **non-commercial (CC BY-NC) weights**, so it cannot make a commercial brand voice. For brand, client or paid work, pick a model whose weights carry a commercial licence (Apache 2.0, MIT or similar), confirm it on the model's own upstream page (not only the app's list, which may say "not verified"), and check again when you change models. Keep the voice owner's written consent with it.
 
 ## Install (Windows 10/11 x64; NVIDIA CUDA, AMD ROCm opt-in, or CPU)
 

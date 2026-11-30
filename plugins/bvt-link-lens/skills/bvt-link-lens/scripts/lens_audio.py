@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens listener 1.4.1: hear the whole sound track of a video, short film or voice note.
+"""BVT Link Lens listener 1.5.0: hear the whole sound track of a video, short film or voice note.
 
 Claude cannot hear. This module turns sound into things Claude can read: timed text with a confidence for every part,
 the language of every part (checked several times, never one guess), anonymous speaker turns (Speaker 1, Speaker 2),
@@ -25,7 +25,8 @@ MODELS = {
             ["sherpa-onnx-zipformer-small-audio-tagging-2024-04-15/model.int8.onnx", "sherpa-onnx-zipformer-small-audio-tagging-2024-04-15/class_labels_indices.csv"]),
 }
 WHISPER = {"turbo": "large-v3-turbo", "large": "large-v3"}
-ENGINE_LABEL = {"indic": "indicconformer-600m-int8", "omni": "omnilingual-asr-ctc-300m"}
+ENGINE_LABEL = {"indic": "indicconformer-600m-int8", "omni": "omnilingual-asr-ctc-300m", "qwen3": "qwen3-asr-0.6b-int8", "cohere_ar": "cohere-transcribe-arabic-int8"}
+ENGINE_PREFS = ("whisper", "indic", "omni", "qwen3", "cohere_ar")
 INDIC_CODES = {"as", "bn", "brx", "doi", "gu", "hi", "kn", "kok", "ks", "mai", "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "ta", "te", "ur"}
 OMNI_CODES = {"yo", "ha", "ig", "zu", "xh", "sw", "am", "so", "sn", "ln", "mg", "wo", "rw", "ny", "om", "ti", "lg", "tw", "ee", "ff", "st", "tn", "ts", "nso", "ki", "luo"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
@@ -47,9 +48,14 @@ CLOSE = {"hi": "Hindi and Urdu sound almost the same; they cannot be told apart 
          "hr": "Croatian, Serbian and Bosnian are often mistaken for each other.", "sr": "Serbian, Croatian and Bosnian are often mistaken for each other.",
          "bs": "Bosnian, Croatian and Serbian are often mistaken for each other.", "no": "Norwegian, Danish and Swedish can be mistaken for each other.",
          "mr": "Marathi is sometimes heard as Hindi.", "pa": "Punjabi is sometimes heard as Hindi.", "gu": "Gujarati is sometimes heard as Hindi.",
-         "ne": "Nepali is sometimes heard as Hindi.", "bn": "Bengali and Assamese are sometimes mistaken for each other.", "as": "Assamese and Bengali are sometimes mistaken for each other."}
+         "ne": "Nepali is sometimes heard as Hindi.", "bn": "Bengali and Assamese are sometimes mistaken for each other.", "as": "Assamese and Bengali are sometimes mistaken for each other.",
+         "zh": "Whisper hears Mandarin and Cantonese both as \"Chinese\"; a second model (SenseVoice) tells them apart. Other Chinese varieties "
+               "(Hokkien, Shanghainese, Sichuanese) are written as Chinese, with lower certainty.",
+         "yue": "Whisper hears Cantonese as \"Chinese\"; a second model (SenseVoice) told Cantonese apart from Mandarin here.",
+         "ar": "Arabic dialects (Egyptian, Gulf, Levantine, Maghrebi) are written down, but the dialect itself is not named: "
+               "no openly licensed dialect checker exists yet."}
 # For voting, languages that the ear cannot separate count as one family.
-FAMILY = {"hi": "hi/ur", "ur": "hi/ur", "id": "id/ms", "ms": "id/ms", "hr": "hr/sr/bs", "sr": "hr/sr/bs", "bs": "hr/sr/bs"}
+FAMILY = {"hi": "hi/ur", "ur": "hi/ur", "id": "id/ms", "ms": "id/ms", "hr": "hr/sr/bs", "sr": "hr/sr/bs", "bs": "hr/sr/bs", "zh": "zh/yue", "yue": "zh/yue"}
 fam = lambda code: FAMILY.get(code, code)
 SCRIPTS = [("Latin", [(0x41, 0x5A), (0x61, 0x7A), (0xC0, 0x24F), (0x1E00, 0x1EFF)]), ("Devanagari", [(0x900, 0x97F), (0xA8E0, 0xA8FF)]), ("Arabic", [(0x600, 0x6FF), (0x750, 0x77F), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF)]),
            ("Bengali", [(0x980, 0x9FF)]), ("Gurmukhi", [(0xA00, 0xA7F)]), ("Gujarati", [(0xA80, 0xAFF)]), ("Odia", [(0xB00, 0xB7F)]), ("Tamil", [(0xB80, 0xBFF)]),
@@ -435,7 +441,7 @@ def transcribe_run(model, x, lang, spans, beam, hints=None):
 
 def is_low(seg):
     w = seg.get("words") or []
-    weak = sum(1 for x in w if x["p"] < 0.4)
+    weak = sum(1 for x in w if x.get("p") is not None and x["p"] < 0.4)
     return seg["avg_logprob"] < -1.0 or seg["compression_ratio"] > 2.4 or seg["no_speech_prob"] > 0.6 or (len(w) >= 4 and weak / len(w) > 0.25)
 
 
@@ -446,7 +452,7 @@ def mark(seg):
         flags.add("low_confidence")
     if INJECT.search(seg["text"]):
         flags.add("possible_injection")
-    seg["low_words"] = [x["w"].strip() for x in seg.get("words") or [] if x["p"] < 0.4][:12]
+    seg["low_words"] = [x["w"].strip() for x in seg.get("words") or [] if x.get("p") is not None and x["p"] < 0.4][:12]
     seg["flags"] = sorted(flags)
     return seg
 
@@ -708,7 +714,8 @@ def strip_picture(path, dur, timeline, turns, lang_runs):
 
 
 # ---------------------------------------------------------------- everything together
-def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto", sounds=True, track=None, frames_dir=None, engine_pref="auto", hints=None):
+def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto", sounds=True, track=None, frames_dir=None, engine_pref="auto", hints=None,
+           separate="auto", cloud=None):
     """Hear one media file. Writes <work>/audio[-n].json and returns a short summary dict (or a dict with only 'note')."""
     import numpy as np
     t0 = time.time()
@@ -758,7 +765,15 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
     segs, lang_info, det, model_name, dropped, rerun = [], {"main": None, "ranked": [], "votes": "0/0"}, [], None, 0, 0
     block_lang = []
     asr = asr_mod()
-    pref = engine_pref if engine_pref in ("whisper", "indic", "omni") else "auto"
+    pref = {"qwen": "qwen3", "cohere": "cohere_ar"}.get(engine_pref, engine_pref)
+    pref = pref if pref in ENGINE_PREFS else "auto"
+    cantonese_vote, sep_log = None, []
+    cloud_mode, cloud_mod, cloud_info = "off", None, None
+    try:
+        import lens_cloud as cloud_mod
+        cloud_mode = cloud_mod.mode(cloud)
+    except Exception:
+        cloud_mod = None
     escalations, used = [], Counter()
     cache_file = work / f".listen-cache-{n}.json"
     try:
@@ -797,6 +812,33 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
                 else:
                     notes.append("the Indian-language model could not be loaded: Whisper alone checked the language and wrote the words")
             block_lang, lang_info = settle_languages(blks, det, lang)
+            # Hindi and Urdu sound the same: keep Urdu script only with a real sign of it (Urdu text around the video, or a clear vote)
+            if not lang and "ur" in block_lang:
+                wts = dict(lang_info.get("ranked") or [])
+                hint_script = _main_script(" ".join(hints or []))
+                ur_share = wts.get("ur", 0) / max(1e-6, wts.get("ur", 0) + wts.get("hi", 0))
+                if hint_script != "Arabic" and (hint_script == "Devanagari" or ur_share < 0.8):
+                    block_lang = ["hi" if l == "ur" else l for l in block_lang]
+                    if lang_info.get("main") == "ur":
+                        lang_info["main"] = "hi"
+                    notes.append("Hindi and Urdu sound the same; the words are written in Devanagari (Hindi). "
+                                 "Run again with --lang ur for Urdu script.")
+            # Whisper calls Cantonese "Chinese": a small second model tells Mandarin from Cantonese
+            if asr and not lang and pref in ("auto", "qwen3") and any(l in ("zh", "yue") for l in block_lang):
+                sv = asr.engine("sensevoice", log)
+                if sv:
+                    votes = Counter()
+                    for i, ((a, b), l) in enumerate(zip(blks, block_lang)):
+                        if l in ("zh", "yue"):
+                            v = sv.lid(clip(xn, a, min(b, a + 20)))
+                            if v in ("zh", "yue"):
+                                votes[v] += b - a
+                                block_lang[i] = v
+                    if votes:
+                        cantonese_vote = {k: round(v / sum(votes.values()), 2) for k, v in votes.items()}
+                        if lang_info.get("main") in ("zh", "yue"):
+                            lang_info["main"] = max(votes, key=votes.get)
+                    asr.release("sensevoice")
             top_w = (lang_info.get("ranked") or [(None, 0)])[0][1]
             unsure = not lang and top_w < 0.35
             main = lang or lang_info.get("main")
@@ -805,7 +847,42 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
                 notes.append(f"long recording in {LANG.get(main, main)}: the small speech model was used to save time, so expect spelling slips. "
                              f"'--stt turbo' hears it better and takes about as long as the recording on a 2-core machine.")
 
+            code_mix_guess = any(any(t[0] in INDIC_CODES for t in d.get("top", [])[:3]) and any(t[0] == "en" and t[1] >= 0.15 for t in d.get("top", [])[:3])
+                                 for d in det)
+            cloud_ok = False
+            if cloud_mod and cloud_mode != "off":
+                need = Counter()
+                for (a, b), l in zip(blks, block_lang):
+                    pv = cloud_mod.choose(l, cloud_mode, code_mix_guess)
+                    if pv:
+                        need[pv] += b - a
+                if need:
+                    allowed, lines, usd = cloud_mod.plan(need)
+                    for ln in lines:
+                        log("  " + ln)
+                    cloud_info = {"mode": cloud_mode, "planned_s": {k: round(v, 1) for k, v in need.items()}, "estimate_usd": usd, "allowed": allowed, "failed": []}
+                    if allowed:
+                        cloud_ok = True
+                    else:
+                        notes.append(f"cloud engines were not used: the estimate (${usd}) is above LENS_CLOUD_MAX_USD (${cloud_mod.max_usd():.2f})")
+                else:
+                    cloud_info = {"mode": cloud_mode, "planned_s": {}, "estimate_usd": 0.0, "allowed": False,
+                                  "why": "no provider key set for these languages, or they hear better on the local engines"}
+
             def pick(l):
+                if cloud_ok:
+                    pv = cloud_mod.choose(l, cloud_mode, code_mix_guess)
+                    if pv:
+                        return "cloud:" + pv
+                return pick_local(l)
+
+            def pick_local(l):
+                if pref == "auto" and asr and l in ("zh", "yue") and asr.engine("qwen3", log):
+                    return "qwen3"
+                if pref == "auto" and asr and l == "ar" and asr.engine("cohere_ar", log):
+                    return "cohere_ar"
+                if pref in ("qwen3", "cohere_ar"):
+                    return pref if asr and asr.engine(pref, log) else "whisper"
                 want = pref if pref != "auto" else ("indic" if l in INDIC_CODES else "omni" if (l in OMNI_CODES or unsure) else "whisper")
                 if want == "indic" and (l not in INDIC_CODES or not asr or not asr.engine("indic", log)):
                     want = "omni" if l in OMNI_CODES and asr and asr.engine("omni", log) else "whisper"
@@ -813,23 +890,35 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
                     want = "whisper"
                 return want
 
-            def run_engine(eng, l, spans, size=None):
+            def run_engine(eng, l, spans, size=None, audio=None, tag=""):
                 nonlocal resumed
                 out = []
+                xa = xn if audio is None else audio
                 for chunk in chunked(spans, 300.0):
-                    key = hashlib.md5(f"{eng}|{size}|{l}|{chunk}".encode()).hexdigest()
+                    key = hashlib.md5(f"{eng}|{size}|{l}|{chunk}{tag}".encode()).hexdigest()
                     if key in cache:
                         out += cache[key]
                         resumed += 1
                         continue
-                    if eng == "whisper":
-                        got = transcribe_run(whisper(size), xn, l, chunk, 5 if size in ("small", "base", "tiny") else 2, hints)
+                    if eng.startswith("cloud:"):
+                        try:
+                            got = cloud_mod.transcribe(eng[6:], xa, chunk, l, log, code_mix_guess)
+                            label = None
+                        except Exception as e:
+                            notes.append(f"cloud engine {eng[6:]} failed ({cloud_mod.redact(str(e))[:100]}); the local engine heard this part")
+                            if cloud_info is not None:
+                                cloud_info.setdefault("failed", []).append(eng[6:])
+                            out += run_engine(pick_local(l), l, chunk, size, audio, tag)
+                            continue
+                    elif eng == "whisper":
+                        got = transcribe_run(whisper(size), xa, l, chunk, 5 if size in ("small", "base", "tiny") else 2, hints)
                         label = f"whisper-{WHISPER.get(size, size)}"
                     else:
-                        got = asr.engine(eng, log).transcribe(xn, chunk, l)
+                        got = asr.engine(eng, log).transcribe(xa, chunk, l)
                         label = ENGINE_LABEL[eng]
                     for g in got:
-                        g["engine"] = label
+                        if label:
+                            g["engine"] = label
                     cache[key] = got
                     try:
                         cache_file.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
@@ -878,6 +967,51 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
                         s["flags"].append("maybe_sung")
                 kept.append(mark(s))
             segs = kept
+            # voice lifted out of loud music, only for unclear parts that have music under them (scored engines only:
+            # the result is kept when it is clearly more confident)
+            if separate != "off" and asr and tags is not None:
+                scored = lambda s: s.get("scored", True)
+                cand = [s for s in segs if s["text"] and "music_under" in s["flags"] and scored(s) and not s.get("engine", "").startswith("cloud-")
+                        and (separate == "on" or "low_confidence" in s["flags"] or s["avg_logprob"] < -0.6)]
+                budget = float("inf") if separate == "on" else max(60.0, 0.2 * voiced)
+                cand.sort(key=lambda s: s["avg_logprob"])
+                pick_sep, tot = [], 0.0
+                for s in cand:
+                    if tot + (s["end"] - s["start"]) <= budget:
+                        pick_sep.append(s)
+                        tot += s["end"] - s["start"]
+                sepm = asr.engine("uvr", log) if pick_sep else None
+                if pick_sep and not sepm:
+                    notes.append("the voice could not be lifted out of the music (separation model not available)")
+                for s in pick_sep if sepm else []:
+                    a0, b0 = max(0.0, s["start"] - 0.3), min(dur, s["end"] + 0.3)
+                    try:
+                        voc = sepm.vocals(xn, a0, b0)
+                        x2 = xn.copy()
+                        x2[int(a0 * SR):int(a0 * SR) + len(voc)] = voc[: len(x2) - int(a0 * SR)]
+                        eng = "whisper" if s.get("engine", "").startswith("whisper") else next((k for k, v in ENGINE_LABEL.items() if v == s.get("engine")), "whisper")
+                        raw = s.get("engine", "").replace("whisper-", "") or wsize
+                        size = next((k for k, v in WHISPER.items() if v == raw), raw) if eng == "whisper" else None
+                        alt = run_engine(eng, s["lang"], [(a0, b0)], size, audio=x2, tag="|voice")
+                    except Exception as e:
+                        notes.append(f"voice separation stopped ({str(e)[:80]})")
+                        break
+                    if not alt:
+                        continue
+                    lp = sum(a["avg_logprob"] for a in alt) / len(alt)
+                    txt = " ".join(a["text"] for a in alt).strip()
+                    rec = {"time": ts(s["start"]), "engine": s.get("engine"), "before": s["avg_logprob"], "after": round(lp, 2)}
+                    if txt and lp > s["avg_logprob"] + 0.15:
+                        s.update({"alt_text": s["text"], "text": txt, "avg_logprob": round(lp, 2), "words": [w for a in alt for w in a["words"]],
+                                  "compression_ratio": max(a["compression_ratio"] for a in alt), "no_speech_prob": alt[0]["no_speech_prob"]})
+                        s["flags"] = sorted((set(s["flags"]) - {"low_confidence"}) | {"voice_separated"})
+                        mark(s)
+                        rec["kept"] = "voice-only version"
+                    else:
+                        rec["kept"] = "original"
+                    sep_log.append(rec)
+                if sepm:
+                    asr.release("uvr")
             # second listen, only for the unclear parts, with a different engine
             low = [s for s in segs if "low_confidence" in s["flags"] and s["text"]]
             if stt != "off" and low and sum(s["end"] - s["start"] for s in low) <= max(120.0, 0.25 * voiced):
@@ -1074,6 +1208,9 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
            "counts": {"segments": len(segs), "low_confidence": low_n, "heard_twice": rerun, "invented_lines_removed": dropped, "possible_injection": inj},
            "escalations": escalations, "hint_words": (hints or [])[:30],
            "indic_vote": avg_votes(indic_votes),
+           "cantonese_vote": cantonese_vote,
+           "cloud": cloud_info,
+           "voice_separation": sep_log or None,
            "not_heard": not_heard, "warnings": warnings, "notes": notes,
            "flags_legend": {"low_confidence": "the model was unsure: treat as a guess", "music_under": "music plays under the voice", "singing": "sung part: words left out on purpose", "maybe_sung": "loud music and little speech here: this may be a song, so do not quote it",
                             "code_mix": "two writing systems in one line (two languages mixed)", "second_listen": "heard again with a larger model; alt_text is the first try",

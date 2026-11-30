@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""BVT Link Lens speech engines 1.4.1: specialist models beside Whisper, so every language gets the model that hears it best.
+"""BVT Link Lens speech engines 1.5.0: specialist models beside Whisper, so every language gets the model that hears it best.
 
 - IndicConformer 600M (AI4Bharat, MIT): the 22 scheduled languages of India, written in their own script.
   Used through an 8-bit ONNX copy whose vocabulary files match AI4Bharat's original byte for byte. No PyTorch, no account.
   Its shared vocabulary also gives a second opinion on WHICH Indian language is spoken.
 - Omnilingual ASR CTC 300M v2 (Meta, Apache 2.0): 1,600+ languages with no language hint, for African and rare languages
   and for speech whose language is unclear. ONNX export by the sherpa-onnx project.
+- Qwen3-ASR 0.6B (Qwen, Apache 2.0): Mandarin, Cantonese and other Chinese varieties (and 30 languages), 8-bit, through
+  sherpa-onnx. About four times faster than real time on 2 cores.
+- SenseVoice Small (FunAudioLLM): only used to tell Mandarin from Cantonese (Whisper calls both "Chinese"). Its emotion and
+  event labels are thrown away.
+- Cohere Transcribe Arabic (Cohere Labs, Apache 2.0): Arabic, including the main dialects, 8-bit, through sherpa-onnx.
+- UVR MDX-Net vocal model, through sherpa-onnx: lifts the voice out of loud music, only for unclear parts with music under them.
 
-Both are downloaded once from Hugging Face at a pinned version and checked by SHA-256. Both run on CPU with onnxruntime.
-Every part they hear gets the same fields as Whisper's (time, text, words with times and probabilities, avg_logprob),
-so the rest of the listener treats all engines alike.
+All are downloaded once at a pinned version (Hugging Face or the sherpa-onnx release page) and checked by SHA-256, and all
+run on CPU. Every part they hear gets the same fields as Whisper's (time, text, words with times, avg_logprob), so the rest
+of the listener treats all engines alike. Engines that give no scores say so (scored: false).
 """
 import gc, hashlib, json, math, os, urllib.request, zlib
 from pathlib import Path
@@ -17,6 +23,7 @@ from pathlib import Path
 SR = 16000
 CACHE = Path(os.environ.get("LENS_MODELS") or Path.home() / ".cache" / "bvt-link-lens" / "models")
 HF = "https://huggingface.co/{repo}/resolve/{rev}/{file}"
+GH = "https://github.com/k2-fsa/sherpa-onnx/releases/download/{tag}/{file}"
 MODELS = {
     "indic": {"repo": "divyanshu2404/indic-conformer-600m-int8", "rev": "e5790a3962e5f0deeffae8c604222cf589b3a6fb", "mb": 905,
               "name": "IndicConformer 600M (AI4Bharat), 8-bit ONNX, CTC",
@@ -28,7 +35,35 @@ MODELS = {
              "name": "Omnilingual ASR CTC 300M v2 (Meta), ONNX",
              "licence": "Apache 2.0. Model by Meta FAIR; ONNX export by the sherpa-onnx project",
              "files": {"model.onnx": "32432a0afa53180d08553de33baec1a36a43141bded193a26bcf2bed0bcd9c13", "tokens.txt": None, "LICENSE": None}},
+    "qwen3": {"src": "tar", "url": GH.format(tag="asr-models", file="sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2"),
+              "inner": "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25", "rev": "sherpa-onnx asr-models 2026-03-25", "mb": 880,
+              "name": "Qwen3-ASR 0.6B (Qwen), 8-bit ONNX",
+              "licence": "Apache 2.0. Model by the Qwen team (Alibaba); ONNX export by Wasser1462, packaged by the sherpa-onnx project",
+              "files": {"conv_frontend.onnx": "d22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e",
+                        "encoder.int8.onnx": "60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9",
+                        "decoder.int8.onnx": "4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771",
+                        "tokenizer/vocab.json": None, "tokenizer/merges.txt": None, "tokenizer/tokenizer_config.json": None}},
+    "sensevoice": {"src": "tar", "url": GH.format(tag="asr-models", file="sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2"),
+                   "inner": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17", "rev": "sherpa-onnx asr-models 2024-07-17", "mb": 163,
+                   "name": "SenseVoice Small (FunAudioLLM), 8-bit ONNX, language check only",
+                   "licence": "FunASR Model License 1.1 (commercial use allowed with attribution, keeping the model name). Used only for Mandarin vs Cantonese",
+                   "files": {"model.int8.onnx": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51", "tokens.txt": None, "LICENSE": None}},
+    "cohere_ar": {"repo": "alkaoudabdullah/sherpa-onnx-cohere-transcribe-arabic-int8", "rev": "20730128a5d6d7858a9392e0e5dc5d84c10d7057", "mb": 2890,
+                  "name": "Cohere Transcribe Arabic (07-2026), 8-bit ONNX",
+                  "licence": "Apache 2.0. Model by Cohere Labs; sherpa-onnx 8-bit copy by alkaoudabdullah on Hugging Face",
+                  "files": {"encoder.int8.onnx": "995cb6f19542cd20dc98937223800aa9e6adb8b9fc981c7fe7e8cd03863c5c5f",
+                            "encoder.int8.onnx.data": "4fba909662042ee39e995f31eedf04b3fb268f89d6a77c2942590cd71fc43db7",
+                            "decoder.int8.onnx": "15eb8f0c753fef8047182d0e45def0223ccb63800bc7dabb48ca2606eed42484", "tokens.txt": None, "README.md": None}},
+    "uvr": {"src": "file", "url": GH.format(tag="source-separation-models", file="UVR-MDX-NET-Voc_FT.onnx"), "rev": "sherpa-onnx source-separation-models",
+            "mb": 67, "name": "UVR MDX-Net vocal model (Voc_FT), ONNX",
+            "licence": "From the Ultimate Vocal Remover community (MIT code); the weights carry no stated licence. Downloaded on your machine, not shipped",
+            "files": {"UVR-MDX-NET-Voc_FT.onnx": "e411182ce2c53541fefdcc99a8f46f2fe03978eb22038b9497c1d9d95a00fad4"}},
 }
+ENGINE_LABEL = {"indic": "indicconformer-600m-int8", "omni": "omnilingual-asr-ctc-300m", "qwen3": "qwen3-asr-0.6b-int8",
+                "cohere_ar": "cohere-transcribe-arabic-int8"}
+CHINESE = {"zh", "yue"}
+# Words only Cantonese writes (spoken Cantonese written down). Formal written Chinese has none of them.
+CANTONESE_CHARS = set("嘅係唔咗喺嘢佢啲冇咁噉嚟乜嘞喇嗰哋睇嘢佢哋咩")
 # The 22 scheduled languages of India (IndicConformer's codes; Whisper uses the same ones where it knows the language).
 INDIC = {"as", "bn", "brx", "doi", "gu", "hi", "kn", "kok", "ks", "mai", "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "ta", "te", "ur"}
 # Languages where stock Whisper is known to fail badly (word error above 100% on Hausa, Yoruba and Zulu in published tests).
@@ -44,6 +79,18 @@ def sha256(path):
     return h.hexdigest()
 
 
+def _download(url, dest, log):
+    tmp = dest.with_name(dest.name + ".part")
+    req = urllib.request.Request(url, headers={"User-Agent": "LinkLens/1.5"})
+    with urllib.request.urlopen(req, timeout=180) as r, open(tmp, "wb") as out:
+        while True:
+            b = r.read(1 << 20)
+            if not b:
+                break
+            out.write(b)
+    return tmp
+
+
 def fetch(key, log=print):
     """Download one model at its pinned version into the cache. Returns its folder, or None (offline, blocked, or a bad file)."""
     m = MODELS[key]
@@ -51,31 +98,46 @@ def fetch(key, log=print):
     ok = d / ".verified"
     if ok.exists() and all((d / f).exists() for f in m["files"]):
         return d
+    if d.exists() and all((d / f).exists() and (w is None or sha256(d / f) == w) for f, w in m["files"].items()):
+        ok.write_text(m.get("rev", ""))  # already there (copied in by hand, or an earlier run stopped before marking it)
+        return d
     if os.environ.get("LENS_OFFLINE"):
         return None
     d.mkdir(parents=True, exist_ok=True)
     log(f"  downloading {m['name']} (about {m['mb']} MB, once) ...")
     try:
+        src = m.get("src", "hf")
+        if src == "tar":
+            import tarfile
+            arc = _download(m["url"], d / "model.tar.bz2", log)
+            with tarfile.open(arc) as tf:
+                for mem in tf.getmembers():
+                    rel = mem.name.split("/", 1)[1] if "/" in mem.name else ""
+                    if rel not in m["files"] or not mem.isfile():
+                        continue
+                    (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                    with tf.extractfile(mem) as fi, open(d / rel, "wb") as fo:
+                        while True:
+                            b = fi.read(1 << 20)
+                            if not b:
+                                break
+                            fo.write(b)
+            arc.unlink()
         for f, want in m["files"].items():
             p = d / f
-            if not (p.exists() and p.stat().st_size > 0 and (want is None or sha256(p) == want)):
-                tmp = d / (f + ".part")
-                req = urllib.request.Request(HF.format(repo=m["repo"], rev=m["rev"], file=f), headers={"User-Agent": "LinkLens/1.4"})
-                with urllib.request.urlopen(req, timeout=180) as r, open(tmp, "wb") as out:
-                    while True:
-                        b = r.read(1 << 20)
-                        if not b:
-                            break
-                        out.write(b)
-                if want and sha256(tmp) != want:
-                    tmp.unlink()
-                    log(f"  note: {f} did not match its known fingerprint; the {key} engine is not used")
-                    return None
-                tmp.replace(p)
-        ok.write_text(m["rev"])
+            if src == "hf" and not (p.exists() and p.stat().st_size > 0 and (want is None or sha256(p) == want)):
+                _download(HF.format(repo=m["repo"], rev=m["rev"], file=f), p, log).replace(p)
+            elif src == "file" and not (p.exists() and p.stat().st_size > 0):
+                _download(m["url"], p, log).replace(p)
+            if not p.exists() or (want and sha256(p) != want):
+                if p.exists():
+                    p.unlink()
+                log(f"  note: {f} did not match its known fingerprint; the {key} model is not used")
+                return None
+        ok.write_text(m.get("rev", ""))
         return d
     except Exception as e:
-        log(f"  note: could not download the {key} engine ({str(e)[:90]})")
+        log(f"  note: could not download the {key} model ({str(e)[:90]})")
         return None
 
 
@@ -266,6 +328,151 @@ class Omni:
         gc.collect()
 
 
+def _sentences(text, tokens, a, b, lang, scored=False):
+    """One block of text from an engine without word times: cut it into sentences, share the time by length,
+    and spread the words (or characters, for Chinese) evenly so every part still has word times."""
+    import re as _re
+    text = text.strip()
+    if not text:
+        return []
+    parts = [x for x in _re.split(r"(?<=[。！？!?؟.])\s*", text) if x.strip()] or [text]
+    total = sum(len(x) for x in parts) or 1
+    segs, t = [], a
+    for x in parts:
+        e = t + (b - a) * len(x) / total
+        units = list(x.replace(" ", "")) if lang in CHINESE or lang == "ja" else x.split()
+        step = (e - t) / max(1, len(units))
+        words = [{"s": round(t + i * step, 2), "e": round(t + (i + 1) * step, 2), "w": (u if lang in CHINESE else " " + u), "p": None}
+                 for i, u in enumerate(units)]
+        segs.append({"start": round(t, 2), "end": round(e, 2), "text": x.strip(), "lang": lang, "avg_logprob": -0.3, "no_speech_prob": 0.0,
+                     "compression_ratio": compression_ratio(x), "words": words, "scored": scored, "word_times": "estimated"})
+        t = e
+    return segs
+
+
+def _sherpa():
+    import sherpa_onnx
+    return sherpa_onnx
+
+
+def _decode(rec, samples):
+    import numpy as np
+    st = rec.create_stream()
+    st.accept_waveform(SR, np.ascontiguousarray(samples, dtype=np.float32))
+    rec.decode_stream(st)
+    return st.result
+
+
+class Qwen3:
+    """Qwen3-ASR 0.6B: Mandarin, Cantonese and other Chinese varieties. Text only (no scores, no word times)."""
+    max_block = 20.0
+    gap = 2.0  # join stretches split by short pauses: whole sentences are heard better
+
+    def __init__(self, folder, threads=None):
+        th = threads or os.cpu_count() or 2
+        self.rec = _sherpa().OfflineRecognizer.from_qwen3_asr(conv_frontend=str(folder / "conv_frontend.onnx"), encoder=str(folder / "encoder.int8.onnx"),
+                                                               decoder=str(folder / "decoder.int8.onnx"), tokenizer=str(folder / "tokenizer"),
+                                                               num_threads=th, max_new_tokens=256)
+
+    def transcribe(self, x, spans, lang=None):
+        segs = []
+        for a, b in _blocks(spans, self.max_block, self.gap):
+            seg = x[int(a * SR):int(b * SR)]
+            if len(seg) < SR * 0.3:
+                continue
+            r = _decode(self.rec, seg)
+            l = lang
+            if l in CHINESE and CANTONESE_CHARS & set(r.text):
+                l = "yue"
+            segs += _sentences(r.text, r.tokens, a, b, l or "zh")
+        return segs
+
+    def close(self):
+        self.rec = None
+        gc.collect()
+
+
+class SenseVoice:
+    """Only its language tag is used: zh (Mandarin), yue (Cantonese), en, ja, ko. Emotion and event tags are dropped."""
+
+    def __init__(self, folder, threads=None):
+        th = threads or os.cpu_count() or 2
+        self.rec = _sherpa().OfflineRecognizer.from_sense_voice(model=str(folder / "model.int8.onnx"), tokens=str(folder / "tokens.txt"),
+                                                                 num_threads=th, use_itn=False, language="auto")
+
+    def lid(self, seg):
+        import re as _re
+        if len(seg) < SR * 0.5:
+            return None
+        m = _re.match(r"<\|(\w+)\|>", _decode(self.rec, seg[: SR * 20]).lang or "")
+        return m.group(1) if m and m.group(1) in ("zh", "yue", "en", "ja", "ko") else None
+
+    def close(self):
+        self.rec = None
+        gc.collect()
+
+
+class CohereAr:
+    """Cohere Transcribe Arabic: Arabic and its main dialects, with English code-switching. Text only."""
+    max_block = 15.0
+    gap = 2.0
+
+    def __init__(self, folder, threads=None):
+        th = threads or os.cpu_count() or 2
+        self.rec = _sherpa().OfflineRecognizer.from_cohere_transcribe(encoder=str(folder / "encoder.int8.onnx"), decoder=str(folder / "decoder.int8.onnx"),
+                                                                       tokens=str(folder / "tokens.txt"), num_threads=th, language="ar")
+
+    def transcribe(self, x, spans, lang="ar"):
+        import numpy as np
+        segs = []
+        for a, b in _blocks(spans, self.max_block, self.gap):
+            seg = x[int(a * SR):int(b * SR)]
+            if len(seg) < SR * 0.3:
+                continue
+            # this export stops after about 6 word pieces per second of sound, which cuts Arabic sentences short;
+            # the same length of silence after the speech lifts the limit (tested: 1.0% character error instead of 3.4%)
+            r = _decode(self.rec, np.concatenate([seg, np.zeros(len(seg), np.float32)]))
+            segs += _sentences(r.text, r.tokens, a, b, lang or "ar")
+        return segs
+
+    def close(self):
+        self.rec = None
+        gc.collect()
+
+
+class Separator:
+    """UVR MDX-Net vocal model: returns the voice of one stretch with the music pushed back."""
+    rate = 44100
+    chunk = 10.0  # memory grows with the length handed over at once: 10 s needs about 2.5 GB
+
+    def __init__(self, folder, threads=None):
+        so = _sherpa()
+        th = threads or os.cpu_count() or 2
+        cfg = so.OfflineSourceSeparationConfig(model=so.OfflineSourceSeparationModelConfig(
+            uvr=so.OfflineSourceSeparationUvrModelConfig(model=str(folder / "UVR-MDX-NET-Voc_FT.onnx")), num_threads=th))
+        self.sep = so.OfflineSourceSeparation(cfg)
+
+    def vocals(self, x, a, b):
+        import numpy as np
+        seg = x[int(a * SR):int(b * SR)].astype(np.float32)
+        if len(seg) < SR * 0.5:
+            return seg
+        out = []
+        n = int(self.chunk * SR)
+        for i in range(0, len(seg), n):
+            part = seg[i:i + n]
+            up = np.interp(np.arange(int(len(part) * self.rate / SR)) * SR / self.rate, np.arange(len(part)), part).astype(np.float32)
+            res = self.sep.process(sample_rate=self.rate, samples=np.stack([up, up]))
+            v = np.asarray(res.stems[0].data, dtype=np.float32).mean(axis=0)
+            down = np.interp(np.arange(len(part)) * self.rate / SR, np.arange(len(v)), v).astype(np.float32)
+            out.append(down)
+        return np.concatenate(out) if out else seg
+
+    def close(self):
+        self.sep = None
+        gc.collect()
+
+
 _loaded = {}
 
 
@@ -275,6 +482,8 @@ def engine(key, log=print):
         return _loaded[key]
     try:
         import onnxruntime  # noqa: F401
+        if key in ("qwen3", "sensevoice", "cohere_ar", "uvr"):
+            _sherpa()
     except Exception:
         _loaded[key] = None
         return None
@@ -283,7 +492,7 @@ def engine(key, log=print):
         _loaded[key] = None
         return None
     try:
-        _loaded[key] = (Indic if key == "indic" else Omni)(d)
+        _loaded[key] = {"indic": Indic, "omni": Omni, "qwen3": Qwen3, "sensevoice": SenseVoice, "cohere_ar": CohereAr, "uvr": Separator}[key](d)
     except Exception as e:
         log(f"  note: the {key} engine could not start ({str(e)[:90]})")
         _loaded[key] = None

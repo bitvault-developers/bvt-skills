@@ -31,8 +31,9 @@ First start takes a few minutes. Open http://localhost:8080, sign in as `admin` 
 
 ## Use from Claude
 
-- **MCP server:** enable "API tokens" in Administration → API and webhooks; each user creates a personal API token (My account → Access tokens). The endpoint is `https://<your-openproject>/mcp`; tools and their names can be switched on or off under Administration → AI → MCP. MCP uses the same sign-in as the API, so the header is basic auth with user `apikey`: make it with `printf 'apikey:%s' "$OP_TOKEN" | base64`, then the user runs `claude mcp add --transport http openproject https://<your-openproject>/mcp --header "Authorization: Basic <that value>"` (the token never goes into chat). For many users, an admin sets up an OAuth application with the `mcp` scope instead.
-- **REST API v3:** `https://<host>/api/v3/...` with basic auth, user `apikey`, password = the token. Example: `curl -u apikey:$OP_TOKEN https://<host>/api/v3/projects`.
+- **MCP server:** OpenProject's own MCP server shipped as an **Enterprise add-on**. A change to open it to the free Community edition was proposed for the 18.x line; check whether your install shows Administration → AI → MCP before relying on it. Where it is available: enable "API tokens" in Administration → API and webhooks; each user creates a personal API token (My account → Access tokens); the endpoint is `https://<your-openproject>/mcp`, and tools can be switched on or off there. MCP uses the same sign-in as the API: the user runs `claude mcp add --transport http openproject https://<your-openproject>/mcp --header "Authorization: Bearer <token>"` (Basic auth with the user name `apikey` and the token as password also works); the token never goes into chat. For many users, an admin sets up an OAuth application with the `mcp` scope instead.
+- **Community edition without the MCP add-on:** use the REST API below directly, or a community MCP server for API v3 after reviewing its code (it gets your token).
+- **REST API v3:** `https://<host>/api/v3/...` with `Authorization: Bearer <token>`, or basic auth with user `apikey` and the token as password. Example: `curl -u apikey:$OP_TOKEN https://<host>/api/v3/projects`.
 - Read freely; before creating, changing or deleting work packages in bulk, show the list and get a yes.
 
 ## Back up and upgrade

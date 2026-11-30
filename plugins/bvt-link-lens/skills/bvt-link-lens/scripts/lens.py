@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.4.1: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.5.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
   lens.py fetch <url> <dir>              get a post's public details and media, a file behind a link, or a web page
   lens.py add <dir> <file> [...]         use local files of any type (documents, sheets, slides, archives, media ...)
   lens.py study <dir> [--detail quick|standard|deep] [--frames N] [--stt auto|small|turbo|large|base|off]
-                      [--engine auto|whisper|indic|omni] [--lang hi] [--stt-minutes 30] [--speakers auto|off|N]
+                      [--engine auto|whisper|indic|omni|qwen|cohere] [--lang hi] [--stt-minutes 30] [--speakers auto|off|N]
                       [--sounds on|off] [--ocr on|off] [--hints on|off] [--audio-track N] [--password X] [--ocr-lang eng]
+                      [--separate auto|on|off] [--cloud off|auto|groq|sarvam|elevenlabs] [--private]
                                           videos and sound: key frames, the words heard (best engine for each language),
                                           the language of every part, speaker turns, a sound timeline, on-screen text.
                                           Files: text, page pictures, facts. Re-running resumes an unfinished long file.
@@ -22,12 +23,15 @@
 Python 3.9+, ffmpeg and Pillow. yt-dlp, gallery-dl, faster-whisper and segno are used when present.
 Files are read by lens_files.py (same folder): pypdfium2, openpyxl, LibreOffice and tesseract are used when present.
 Sound is heard by lens_audio.py and lens_asr.py (same folder): faster-whisper, IndicConformer and Omnilingual ASR through
-onnxruntime, sherpa-onnx for speaker turns and sound tags; on-screen text by lens_ocr.py (RapidOCR) when present.
+onnxruntime, Qwen3-ASR (Chinese, Cantonese) and Cohere Transcribe (Arabic) through sherpa-onnx, which also gives speaker
+turns, sound tags and voice-from-music separation; optional cloud engines with your own keys in lens_cloud.py;
+on-screen text by lens_ocr.py (RapidOCR, then tesseract for scripts RapidOCR has no model for).
+lens_mcp.py (same folder) runs Link Lens as an MCP server for Claude Desktop, Claude Code and Cursor.
 """
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.4)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.5)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
@@ -388,7 +392,10 @@ def blocked_advice(platform, errors, have_media):
           "the site refused this server" if "403" in e or "forbidden" in e else \
           "the site asked for a sign-in" if "login" in e or "sign in" in e or "log in" in e or "cookies" in e else \
           "no public media was found at this link"
-    tip = {"YouTube": "YouTube blocks video downloads from cloud servers. Captions and details still work here.",
+    tip = {"YouTube": "YouTube asks cloud servers to sign in, and Link Lens never gets past that check (no exported cookies, no tricks). "
+                      "Allowed routes: the title, channel and thumbnail from YouTube's own embed details (fetched here when possible); "
+                      "the browser route in the user's own browser; for the user's own videos, a download from YouTube Studio or captions "
+                      "through the YouTube Data API (owner only); or a file the user attaches.",
            "Instagram": "Instagram often limits cloud servers. Trying once more in a minute can work.",
            "Reddit": "Reddit closed its free .json route in May 2026.",
            "WhatsApp": "WhatsApp Channel updates have no download route."}.get(platform, "")
@@ -568,6 +575,13 @@ def finish(d, res, idn):
     real = has_av or (not res.get("expects_video") and any(m["type"] == "image" and "og-image" not in m["path"] for m in res["media"])) or \
            any(m["type"] == "document" for m in res["media"])
     text_only = res["route"] == "official" and not res.get("expects_video") and not res["media"]
+    if res["platform"] == "YouTube" and not real and not (res.get("meta") or {}).get("title"):
+        try:  # YouTube's own embed details: allowed, no sign-in
+            oe = json.loads(http_get("https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(res.get("url") or "", safe=""), 200000, 15))
+            res["meta"] = dict(res.get("meta") or {}, title=oe.get("title"), uploader=oe.get("author_name"), channel_url=oe.get("author_url"),
+                               thumbnail=oe.get("thumbnail_url"), details_from="YouTube oEmbed (title, channel and thumbnail only)")
+        except Exception as e:
+            res["errors"].append("YouTube embed details: " + clean(getattr(e, "reason", e), 80))
     res["next"] = "" if text_only else blocked_advice(res["platform"], res["errors"] + ([idn["note"]] if idn["note"] else []), bool(real))
     if text_only:
         res["note"] = "Text-only post: there is no picture or video to study."
@@ -817,7 +831,8 @@ def hear(path, d, k, pr, stt, lang, minutes, opts, notes, label):
         try:
             L = lens_audio.listen(path, d, k, stt=stt, lang=lang, minutes=minutes, speakers=opts.get("speakers") or "auto",
                                   sounds=(opts.get("sounds") or "on") != "off", track=opts.get("audio_track"), frames_dir=d / "frames",
-                                  engine_pref=opts.get("engine") or "auto", hints=opts.get("hint_words"))
+                                  engine_pref=opts.get("engine") or "auto", hints=opts.get("hint_words"),
+                                  separate=opts.get("separate") or "auto", cloud=opts.get("cloud"))
         except Exception as e:
             L = None
             notes.append(f"{label}: listening failed ({clean(e, 160)}); simple speech-to-text used")
@@ -1477,9 +1492,22 @@ def doctor():
         root = lens_audio.CACHE / "asr"
         for key, m in lens_asr.MODELS.items():
             have = (root / key / ".verified").exists()
-            add("ok", f"{key} engine", m["name"] + (": ready" if have else f": downloads on first use, about {m['mb']} MB, no account"))
+            add("ok", f"{key} model", m["name"] + (": ready" if have else f": downloads on first use, about {m['mb']} MB, no account") +
+                (f" ({m['licence']})" if key == "uvr" else ""))
     except Exception:
         add("warn", "specialist engines", "onnxruntime missing: Indian languages and rare languages fall back to Whisper (pip install onnxruntime)")
+    try:
+        import lens_cloud
+        st = lens_cloud.status()
+        add("ok", "cloud engines", f"off unless you choose --cloud (now: {lens_cloud.mode()}); keys present: " +
+            ", ".join(f"{lens_cloud.PROVIDERS[k]['name']} {'yes' if v else 'no'}" for k, v in st.items()))
+    except Exception:
+        add("warn", "cloud engines", "lens_cloud.py missing beside lens.py")
+    try:
+        importlib.import_module("mcp")
+        add("ok", "mcp", "Link Lens can run as an MCP server (python3 lens_mcp.py)")
+    except Exception:
+        add("warn", "mcp", "not installed: no MCP server (pip install mcp)")
     try:
         importlib.import_module("rapidocr")
         add("ok", "rapidocr", "on-screen text and burned-in subtitles (script models download on first use, about 8 MB each)")
@@ -1543,7 +1571,8 @@ def main(a):
         study(a[2], int(fr) if fr else None, opt("--stt", "auto"), opt("--lang", None), opt("--detail", "standard"), float(opt("--stt-minutes", 30)),
               {"password": opt("--password", None), "ocr_lang": opt("--ocr-lang", None), "speakers": opt("--speakers", "auto"),
                "sounds": opt("--sounds", "on"), "audio_track": opt("--audio-track", None), "engine": opt("--engine", "auto"),
-               "ocr": opt("--ocr", "on"), "hints": opt("--hints", "on")})
+               "ocr": opt("--ocr", "on"), "hints": opt("--hints", "on"), "separate": opt("--separate", "auto"),
+               "cloud": "off" if "--private" in a else opt("--cloud", None)})
     elif a[1] == "bench":
         bench(a[2], opt("--lang", None), float(opt("--seconds", 60)))
     elif a[1] == "eval":

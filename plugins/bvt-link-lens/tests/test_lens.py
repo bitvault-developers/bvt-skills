@@ -405,7 +405,8 @@ class Router(unittest.TestCase):
         self.assertTrue({"yo", "ha", "zu", "sw"} <= self.R.OMNI_FIRST)
         self.assertEqual(self.R.INDIC, self.A.INDIC_CODES)
         for m in self.R.MODELS.values():
-            self.assertRegex(m["rev"], r"^[0-9a-f]{40}$")
+            if m.get("src", "hf") == "hf":
+                self.assertRegex(m["rev"], r"^[0-9a-f]{40}$")  # Hugging Face: a fixed commit
             self.assertTrue(any(v for v in m["files"].values()), "big files carry a fingerprint")
 
     def test_offline_means_no_download(self):
@@ -572,6 +573,146 @@ class Router(unittest.TestCase):
         cer, wer = lens.error_rates("one two three four", "one too three")
         self.assertEqual(wer, 0.5)
         self.assertGreater(cer, 0)
+
+
+class Hybrid(unittest.TestCase):
+    """1.5: Chinese, Cantonese and Arabic engines, voice separation, your-own-key cloud engines, MCP server, tesseract scripts."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "skills" / "bvt-link-lens" / "scripts"))
+        import lens_asr, lens_audio, lens_cloud, lens_ocr, lens_mcp
+        cls.R, cls.A, cls.C, cls.O, cls.M = lens_asr, lens_audio, lens_cloud, lens_ocr, lens_mcp
+
+    def setUp(self):
+        import os
+        self.env = dict(os.environ)
+        for k in ("LENS_CLOUD", "LENS_PRIVATE", "GROQ_API_KEY", "SARVAM_API_KEY", "ELEVENLABS_API_KEY", "LENS_CLOUD_MAX_USD"):
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        import os
+        os.environ.clear()
+        os.environ.update(self.env)
+
+    def test_new_engines_are_pinned(self):
+        for k in ("qwen3", "sensevoice", "cohere_ar", "uvr"):
+            m = self.R.MODELS[k]
+            self.assertTrue(any(v for v in m["files"].values()), f"{k} has a fingerprint")
+            self.assertIn(m.get("src", "hf"), ("hf", "tar", "file"))
+        self.assertRegex(self.R.MODELS["cohere_ar"]["rev"], r"^[0-9a-f]{40}$")
+        self.assertIn("Apache 2.0", self.R.MODELS["qwen3"]["licence"])
+
+    def test_sentences_share_time_and_mark_unscored(self):
+        segs = self.R._sentences("你好。我们去喝茶吧！", [], 10.0, 14.0, "zh")
+        self.assertEqual(len(segs), 2)
+        self.assertEqual(segs[0]["start"], 10.0)
+        self.assertEqual(segs[-1]["end"], 14.0)
+        self.assertFalse(segs[0]["scored"])
+        self.assertEqual(segs[0]["words"][0]["w"], "你")
+        self.assertIsNone(segs[0]["words"][0]["p"])
+        self.assertFalse(self.A.is_low(dict(segs[0], avg_logprob=-0.3)))
+        ar = self.R._sentences("مرحبا بكم. كيف حالكم؟", [], 0.0, 3.0, "ar")
+        self.assertEqual([w["w"].strip() for w in ar[0]["words"]], ["مرحبا", "بكم."])
+
+    def test_cantonese_words_and_family(self):
+        self.assertTrue(self.R.CANTONESE_CHARS & set("佢哋喺度食緊飯"))
+        self.assertFalse(self.R.CANTONESE_CHARS & set("他们在吃饭"))
+        self.assertEqual(self.A.fam("yue"), self.A.fam("zh"))
+        self.assertIn("SenseVoice", self.A.CLOSE["yue"])
+
+    def test_cloud_is_off_by_default_and_private_wins(self):
+        import os
+        self.assertEqual(self.C.mode(), "off")
+        os.environ["GROQ_API_KEY"] = "gsk_" + "x" * 40
+        self.assertIsNone(self.C.choose("en", self.C.mode()))
+        self.assertEqual(self.C.choose("en", "auto"), "groq")
+        os.environ["LENS_PRIVATE"] = "1"
+        self.assertEqual(self.C.mode("auto"), "off")
+
+    def test_cloud_routing(self):
+        import os
+        os.environ.update(GROQ_API_KEY="gsk_" + "x" * 40, SARVAM_API_KEY="s" * 32, ELEVENLABS_API_KEY="sk_" + "e" * 40)
+        self.assertEqual(self.C.choose("hi", "auto"), "sarvam")
+        self.assertEqual(self.C.choose("ta", "auto"), "sarvam")
+        self.assertEqual(self.C.choose("ar", "auto"), "elevenlabs")
+        self.assertEqual(self.C.choose("fr", "auto"), "groq")
+        self.assertIsNone(self.C.choose("yue", "auto"))  # the local Chinese engine hears it as well
+        self.assertIsNone(self.C.choose("sw", "auto"))   # the local Omnilingual engine
+        self.assertEqual(self.C.choose("hi", "groq"), "groq")  # forced
+        os.environ.pop("SARVAM_API_KEY")
+        self.assertIsNone(self.C.choose("hi", "auto"))
+
+    def test_cloud_cost_cap_and_redaction(self):
+        import os
+        ok, lines, usd = self.C.plan({"groq": 3600})
+        self.assertTrue(ok)
+        self.assertAlmostEqual(usd, 0.04, places=3)
+        os.environ["LENS_CLOUD_MAX_USD"] = "0.01"
+        self.assertFalse(self.C.plan({"elevenlabs": 3600})[0])
+        self.assertEqual(self.C.estimate("groq", 2), round(10 / 3600 * 0.04, 4))  # 10 s minimum per request
+        red = self.C.redact("bad key gsk_ABCDEFGHIJKLMNOPQRSTUV and sk-abcdefghijklmnopqrstuvwxyz0123")
+        self.assertNotIn("gsk_ABCD", red)
+        self.assertNotIn("sk-abcd", red)
+
+    def test_cloud_requests_switch_off_rule_breaking_features(self):
+        import os, numpy as np
+        sent = {}
+        def fake(url, headers, fields, audio, timeout=300):
+            sent[url.split("/")[2]] = dict(fields)
+            if "sarvam" in url:
+                return {"transcript": "नमस्ते", "language_code": "hi-IN", "words": [{"text": "नमस्ते", "start": 0.1, "end": 0.5}]}
+            return {"language_code": "ara", "text": "مرحبا", "words": [{"text": "مرحبا", "start": 0.0, "end": 0.4, "type": "word", "logprob": -0.05},
+                                                                    {"text": "(laughs)", "start": 0.4, "end": 0.6, "type": "audio_event"}]}
+        old_post, old_flac = self.C._post, self.C.flac
+        self.C._post, self.C.flac = fake, (lambda x: b"fLaC")
+        try:
+            os.environ.update(SARVAM_API_KEY="s" * 32, ELEVENLABS_API_KEY="sk_" + "e" * 40)
+            x = np.zeros(16000 * 3, np.float32)
+            hi = self.C.transcribe("sarvam", x, [(0.5, 2.5)], "hi")
+            ar = self.C.transcribe("elevenlabs", x, [(0.5, 2.5)], "ar")
+        finally:
+            self.C._post, self.C.flac = old_post, old_flac
+        self.assertEqual(hi[0]["engine"], "cloud-sarvam-saaras-v4")
+        self.assertEqual(hi[0]["lang"], "hi")
+        self.assertEqual(sent["api.sarvam.ai"]["language_code"], "hi-IN")
+        e = sent["api.elevenlabs.io"]
+        for k in ("use_speaker_library", "detect_speaker_roles", "tag_audio_events"):
+            self.assertEqual(e[k], "false")
+        self.assertEqual(ar[0]["text"], "مرحبا")  # sound events are not words
+        self.assertEqual(ar[0]["lang"], "ar")
+        with self.assertRaises(RuntimeError):
+            self.C.transcribe("groq", x, [(0, 1)], "en")  # no key
+
+    def test_tesseract_rows_and_scripts(self):
+        self.assertEqual(self.O.script_of("ഇന്ന് ചായ"), "Malayalam")
+        self.assertEqual(self.O.script_of("আজ চা"), "Bengali")
+        self.assertEqual(self.O.TESS_FOR_SCRIPT["Gurmukhi"], "pan")
+        tsv = ("level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+               "5\t1\t1\t1\t1\t1\t10\t100\t50\t40\t91.5\tআজ\n5\t1\t1\t1\t1\t2\t70\t100\t50\t40\t88.0\tচা\n"
+               "5\t1\t1\t1\t2\t1\t10\t300\t50\t40\t20.0\tnoise\n")
+        rows = self.O._tsv_rows(tsv, 2, 60)
+        self.assertEqual(len(rows), 1)
+        r = list(rows.values())[0]
+        self.assertEqual(r["words"], ["আজ", "চা"])
+        self.assertEqual(r["h"], 20.0)
+        self.assertEqual(len(self.O.TESSDATA["commit"]), 40)
+
+    def test_mcp_path_sandbox(self):
+        import os
+        with tempfile.TemporaryDirectory() as t:
+            ok = Path(t) / "clip.wav"
+            ok.write_bytes(b"RIFF")
+            os.environ["LENS_MCP_ROOTS"] = t
+            self.assertEqual(self.M.safe_path(str(ok)), ok.resolve())
+            for bad in ("/etc/passwd", str(Path(t) / ".." / "x.wav"), "\\\\server\\share\\a.wav", t):
+                with self.assertRaises(ValueError):
+                    self.M.safe_path(bad)
+            with self.assertRaises(ValueError):
+                self.M.start("file:///etc/passwd")
+            with self.assertRaises(ValueError):
+                self.M.start("https://example.com/x", language="hindi; rm -rf /")
+        self.assertIn("[hidden]", self.M.KEYLIKE.sub("[hidden]", "token gsk_ABCDEFGHIJKLMNOPQRSTUVWX"))
 
 
 if __name__ == "__main__":

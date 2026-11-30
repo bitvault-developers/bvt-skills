@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Open Stack helper 1.0.0: check a machine, plan ports, write fresh secrets, check a download, check a running app.
+"""BVT Open Stack helper 1.0.1: check a machine, plan ports, write fresh secrets, check a download, check a running app.
 
   stack.py doctor                      Docker, Compose, memory, disk, WSL and which planned ports are free
   stack.py pins                        the nine tools: repo, licence, reviewed commit, what they replace, how they run
@@ -16,7 +16,7 @@ Secrets are written to files with owner-only permissions and are never printed. 
 import hashlib, json, os, platform, re, secrets, shutil, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 REVIEWED = "2026-11-30"
 
 TOOLS = {
@@ -35,7 +35,7 @@ TOOLS = {
     "cal-diy": {"repo": "calcom/cal.diy", "commit": "ae027bb70e694e2d2c44569f398d6cbcee0389b1", "licence": "MIT",
                 "replaces": "Calendly (booking pages)", "runs": "Docker (personal use, no teams)", "port": 3002},
     "chatwoot": {"repo": "chatwoot/chatwoot", "commit": "06e6bf2bd041ae6e2fa5236b1c87d8ce349c92a0", "licence": "MIT, except the enterprise/ folder",
-                 "replaces": "Intercom, Zendesk (support inbox, live chat, help centre)", "runs": "Docker (v4.20.2)", "port": 3000},
+                 "replaces": "Intercom, Zendesk (support inbox, live chat, help centre)", "runs": "Docker (chatwoot/chatwoot:v4.20.2-ce, community edition)", "port": 3000},
     "cap": {"repo": "CapSoftware/Cap", "commit": "5a1b9c73a5b63fe6ab349a1c849c579c961f645a", "licence": "AGPL-3.0, except the cap-camera* and scap-* crates (MIT)",
             "replaces": "Loom (screen recording with share links)", "runs": "desktop app; Docker for your own share server", "port": 3003},
 }

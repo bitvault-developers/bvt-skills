@@ -5,7 +5,7 @@ description: "Chatwoot, the free open-source Intercom and Zendesk alternative: o
 
 # Chatwoot (replaces Intercom and Zendesk)
 
-chatwoot/chatwoot (MIT, except the `enterprise/` folder, which has its own licence). One inbox for website live chat, email, Facebook, Instagram, X, WhatsApp, Telegram, Line and SMS; help-centre articles; canned replies, labels, teams, auto-assignment, business hours, CSAT and reports; Slack, Shopify, Linear and Dialogflow integrations; Captain, its AI agent (check which features your edition and licence include). Reviewed at commit `06e6bf2bd041ae6e2fa5236b1c87d8ce349c92a0`, release 4.20.2 (28 Nov 2026).
+chatwoot/chatwoot (MIT, except the `enterprise/` folder, which has its own licence). One inbox for website live chat, email, Facebook, Instagram, X, WhatsApp, Telegram, Line and SMS; help-centre articles; canned replies, labels, teams, auto-assignment, business hours, CSAT and reports; Slack, Shopify, Linear and Dialogflow integrations; Captain, its AI agent (check which features your edition and licence include). Reviewed at commit `06e6bf2bd041ae6e2fa5236b1c87d8ce349c92a0`, release 4.20.2 (28 Nov 2026); image tags checked on Docker Hub on 30 Nov 2026.
 
 ## Run it (Docker; give it about 4 GB)
 
@@ -19,7 +19,13 @@ python3 <bvt-open-stack>/scripts/stack.py env chatwoot --url http://localhost:30
 
 Without the helper: in `.env` set `SECRET_KEY_BASE` (`openssl rand -hex 64`), `POSTGRES_PASSWORD` and `REDIS_PASSWORD` (long random values) and `FRONTEND_URL`; in `docker-compose.yaml` change the postgres service's empty `POSTGRES_PASSWORD=` to `POSTGRES_PASSWORD=${POSTGRES_PASSWORD}`.
 
-Pin the image: replace `chatwoot/chatwoot:latest` with the release tag you checked on Docker Hub (for example `chatwoot/chatwoot:v4.20.2`). Then:
+Pin the image. Chatwoot publishes two kinds of tag: `vX.Y.Z-ce` (community edition, MIT code only) and `vX.Y.Z` (also contains the enterprise folder). Replace `chatwoot/chatwoot:latest` with the community tag and its digest, checked on Docker Hub on 30 Nov 2026:
+
+```text
+chatwoot/chatwoot:v4.20.2-ce@sha256:9b3ed8b167d8dff66723567a386526909c3c05e935f25aeaba2490b35629dee3
+```
+
+Use 4.20.1 or newer in any case: 4.20.0 (18 Nov 2026) and 4.20.1 (20 Nov) were security releases with more than 30 fixes. Then:
 
 ```bash
 docker compose run --rm rails bundle exec rails db:chatwoot_prepare
@@ -43,7 +49,7 @@ Open http://localhost:3000 and create the admin account. The compose file alread
 
 ## Back up and upgrade
 
-Back up the `postgres_data` and `storage_data` volumes and `.env`. Upgrade: change the image tag, `docker compose pull`, `docker compose run --rm rails bundle exec rails db:chatwoot_prepare`, `docker compose up -d`.
+Back up the `postgres_data` and `storage_data` volumes and `.env`. Upgrade one minor version at a time (4.18 → 4.19 → 4.20): change the image tag, `docker compose pull`, `docker compose run --rm rails bundle exec rails db:chatwoot_prepare`, `docker compose up -d`, and check the release notes for each step.
 
 ## Rules
 

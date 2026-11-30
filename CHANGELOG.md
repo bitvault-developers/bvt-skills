@@ -2,6 +2,39 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.8.0 — 2026-11-30
+
+### bvt-link-lens 1.5.0: Chinese, Cantonese and Arabic engines, voice out of music, your own cloud engines, MCP server
+
+Built from a deep-research pass on what was missing, and measured on real recorded speech (Google FLEURS test clips, CC BY 4.0, 6 per language, 2 CPU cores). Average character error over seven languages: **4.6%** (1.4.1: 8.6%).
+
+| Language | 1.4.1 | 1.5.0 | Engine now |
+|---|---|---|---|
+| Egyptian Arabic | 3.4% | **1.6%** | Cohere Transcribe Arabic |
+| Cantonese | 7.4%, named "Chinese" | **6.0%, named Cantonese** | Qwen3-ASR 0.6B + SenseVoice language check |
+| Mandarin | 8.2% | 8.8% (numbers written as words), about 2 times faster | Qwen3-ASR 0.6B |
+| Hindi | 27.1% (one clip written in Urdu script) | **1.5%** | IndicConformer, Devanagari by default |
+| Malayalam, Swahili, English | 6.6%, 5.7%, 1.7% | same | unchanged |
+
+- **Chinese and Cantonese engine:** Qwen3-ASR 0.6B (Qwen, Apache 2.0), 8-bit through sherpa-onnx, about 4 times faster than real time on 2 cores. Whisper hears Cantonese as "Chinese" (0 of 12 real clips right); a second small model, SenseVoice, now tells Mandarin from Cantonese (12 of 12). Its emotion and event labels are thrown away.
+- **Arabic engine:** Cohere Transcribe Arabic (Cohere Labs, Apache 2.0), 8-bit through sherpa-onnx, for MSA and the main dialects. Found and fixed while testing: this export stops after about 6 word pieces per second of sound and cut sentences short; the same length of silence after the speech lifts the limit.
+- **Hindi/Urdu script fix:** Hindi speech was sometimes written in Urdu script. Hindi and Urdu sound the same, so the words are now written in Devanagari unless the text around the video is in Urdu script or the vote for Urdu is clear (`--lang ur` gives Urdu script).
+- **Voice out of music:** unclear parts with loud music under them are heard again with the voice lifted out (UVR MDX-Net through sherpa-onnx, about 0.7 times real time, 10-second pieces to stay near 2.5 GB of memory). The clearer version is kept and logged in `voice_separation`. `--separate auto|on|off`.
+- **Your own cloud engines (new `scripts/lens_cloud.py`):** Groq Whisper large-v3-turbo (about $0.04 per audio hour), Sarvam Saaras v4 (22 Indian languages and code-mixed speech, about Rs 30 per hour) and ElevenLabs Scribe v2 (Arabic dialects, about $0.22 per hour). Off by default; keys only from environment variables; `--cloud auto` routes Indian languages to Sarvam, Arabic to ElevenLabs, other Whisper languages to Groq and keeps Chinese and African languages local. The cost is printed first and capped by `LENS_CLOUD_MAX_USD`; a failing provider falls back to the local engine; speaker identification, speaker libraries, roles and sound tags are switched off in every request; keys are hidden in every message; `--private` keeps everything local. Tested against the real Groq endpoint (a wrong key falls back cleanly) and with recorded provider answers.
+- **MCP server (new `scripts/lens_mcp.py`):** Link Lens as tools for Claude Desktop, Claude Code and Cursor: start a study, poll its status, get the result files and the words heard (as untrusted content), make the PDF, clean up. Local files only from allowed folders, links only http(s), results as paths. Works with the MCP Python SDK 1.x and 2.x; tested end to end through a real stdio client.
+- **Text on screen in eight more scripts:** Bengali, Gurmukhi, Gujarati, Odia, Kannada, Malayalam, Sinhala and Hebrew are read with tesseract's best models (Apache 2.0, pinned, about 10 MB each, downloaded only when needed). Found while testing: tesseract reads nothing from video frames at their normal size and every word when the picture is grey and twice as large.
+- **YouTube, the allowed way:** when YouTube asks a cloud server to sign in, the title, channel and thumbnail now come from YouTube's own embed details, and the next step lists only allowed routes (browser, the user's computer, YouTube Studio for their own videos, an attached file). Never cookies or bot-check tricks.
+- **Language notes:** Cantonese/Mandarin and Arabic-dialect notes in `warnings`; `cantonese_vote`, `cloud`, `voice_separation` in `audio.json`; parts from engines without scores say `scored: false` and `word_times: estimated`.
+- **`doctor`** lists every model with its size and licence, cloud keys present (yes/no only) and the MCP package.
+- **Tests:** 59 offline tests (was 50).
+- Checked but skipped: MMS language ID, NLLB-200, SeamlessM4T and Voxlect (non-commercial weights), Audar-ASR Turbo (restricted licence), dialect-ID models without a licence, and models too large for 2 cores (Jais-ASR, Qwen3-ASR 1.7B).
+
+### bvt-open-stack 1.0.1
+
+- Chatwoot: pin the community-edition image `chatwoot/chatwoot:v4.20.2-ce` with its digest (checked on Docker Hub); 4.20.0 and 4.20.1 were security releases; upgrade one minor version at a time.
+- OpenProject: the built-in MCP server shipped as an Enterprise add-on (check your install); tokens work as `Authorization: Bearer` or as Basic auth with user `apikey`.
+- VoiceStudio: the paid licence covers the app's code, not the voice models; confirm a commercial licence on the model's own page before brand work.
+
 ## 1.7.0 — 2026-11-30
 
 ### New plugin: bvt-open-stack 1.0.0 (10 skills)

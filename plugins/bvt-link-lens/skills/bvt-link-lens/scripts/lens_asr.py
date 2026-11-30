@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens speech engines 1.4.0: specialist models beside Whisper, so every language gets the model that hears it best.
+"""BVT Link Lens speech engines 1.4.1: specialist models beside Whisper, so every language gets the model that hears it best.
 
 - IndicConformer 600M (AI4Bharat, MIT): the 22 scheduled languages of India, written in their own script.
   Used through an 8-bit ONNX copy whose vocabulary files match AI4Bharat's original byte for byte. No PyTorch, no account.

@@ -32,6 +32,7 @@ Write `lens-work/report.json`, then build the PDF. Write in the user's language.
 - `timeline_after` is how many sections come before the timeline. Use `timeline` for videos and `gallery` for image posts.
 - `glance` is four to eight short cards under the summary.
 - A section can have `text`, `bullets`, `tags`, `table` and `links` together.
+- A section picture: `"image": "<frame file>"` with `"image_alt"` (what it shows), optional `"image_caption"` (one line under it) and optional `"image_width"`: `small`, `third`, `half`, `medium`, `large`, `full` (default) or a percent such as `60`. Use `half` or `third` for tall phone screenshots and small crops so they do not fill a page.
 - For a report in another language, also set the fixed labels: `summary_label`, `timeline_heading`, `gallery_heading`, `limits_heading`, `footer`, and `timeline_labels` (`{"seen": "...", "heard": "...", "text": "...", "note": "..."}`).
 - On YouTube, timeline times become links that open the video at that moment.
 

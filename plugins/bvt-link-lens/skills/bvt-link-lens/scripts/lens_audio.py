@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens listener 1.4.0: hear the whole sound track of a video, short film or voice note.
+"""BVT Link Lens listener 1.4.1: hear the whole sound track of a video, short film or voice note.
 
 Claude cannot hear. This module turns sound into things Claude can read: timed text with a confidence for every part,
 the language of every part (checked several times, never one guess), anonymous speaker turns (Speaker 1, Speaker 2),
@@ -1102,7 +1102,10 @@ def _norm(t):
     return re.sub(r"[\W_]+", " ", (t or "").lower()).strip()
 
 
-COMMON_EN = set("the a an to and of is are was we you i it in on at for with this that today now add make take your our my how what when can will be do not all from".split())
+COMMON_EN = set(("the a an to and of is are was we you i it in on at for with this that today now add make take your our my how what when can will be do not "
+                 "all from one which lets let need into more free new get use using it's they he she them his her about just like so if or but by as up out "
+                 "there their have has had were been first every only also then than who where why here very much many most some any no yes its me us him "
+                 "these those over after before because would could should know think see look want go going got best way").split())
 
 
 def looks_english(text):
@@ -1138,9 +1141,23 @@ def word_hints(meta, ocr_lines=None, most=30):
     return res[:most]
 
 
-def fuse(audio_json, ocr=None, captions=None):
+CAPTION_LIKE_BAD = re.compile(r"\w\.\w{2,}|/|@|#|https?:", re.I)
+
+
+def caption_like(ln):
+    """Short words that come and go, without links or handles: a caption written on the picture (any height)."""
+    t = str(ln.get("text") or "")
+    words = t.split()
+    letters = sum(ch.isalpha() for ch in t)
+    return (1 <= len(words) <= 10 and letters >= 0.6 * max(1, len(t.replace(" ", ""))) and not CAPTION_LIKE_BAD.search(t)
+            and any(sum(ch.isalpha() for ch in w) >= 3 for w in words) and (ln.get("score") or 1) >= 0.8
+            and (ln.get("end", 0) - ln.get("start", 0)) <= 6.5)
+
+
+def fuse(audio_json, ocr=None, captions=None, meta_text=None):
     """Add the on-screen text and the platform's captions to audio.json, build one 'what is said' list with the source of
-    every line, and weigh all the language evidence into one verdict. Returns a short summary."""
+    every line, compare every caption (bottom or mid-screen) with the speech heard at that moment, find platform AI-dub
+    labels, and weigh all the language evidence into one verdict. Returns a short summary."""
     p = Path(audio_json)
     r = json.loads(p.read_text(encoding="utf-8"))
     segs = [s for s in r.get("segments", []) if s.get("text")]
@@ -1152,23 +1169,35 @@ def fuse(audio_json, ocr=None, captions=None):
             end = ls[i + 1]["start"] if i + 1 < len(ls) else ln["start"] + 3
             said.append({"start": ln["start"], "end": round(min(end, ln["start"] + 8), 2), "source": f"subtitle track ({t.get('language') or 'no language tag'})", "text": ln["text"]})
     olines = (ocr or {}).get("lines") or []
+    pairs = []
     for ln in olines:
-        item = {"start": ln["start"], "end": ln["end"], "source": "on-screen subtitle" if ln.get("region") == "bottom" else "on-screen text",
-                "text": ln["text"], "script": _main_script(ln["text"]), "reader_score": ln.get("score")}
-        over = [s for s in segs if min(s["end"], ln["end"]) - max(s["start"], ln["start"]) > 0.3]
-        if over and item["source"] == "on-screen subtitle":
+        cap = caption_like(ln)
+        src = "on-screen subtitle" if ln.get("region") == "bottom" else "on-screen caption" if cap else "on-screen text"
+        item = {"start": ln["start"], "end": ln["end"], "source": src, "text": ln["text"], "script": _main_script(ln["text"]), "reader_score": ln.get("score")}
+        if ln.get("y") is not None:
+            item["height"] = "bottom" if ln["y"] >= 0.72 else "middle" if ln["y"] >= 0.3 else "top"
+        # captions may come a little before or after the words: look 1 s either side
+        over = [s for s in segs if min(s["end"], ln["end"] + 1.0) - max(s["start"], ln["start"] - 1.0) > 0.3]
+        if over:
             spoken = " ".join(s["text"] for s in over)
             ss = _main_script(spoken)
+            said_words = set(_norm(spoken).split())
+            sub_words = _norm(ln["text"]).split()
+            cover = sum(1 for w in sub_words if w in said_words) / max(1, len(sub_words))
             if ss and item["script"] and ss != item["script"]:
-                item["vs_speech"] = (f"English text over {ss} speech: probably a translation" if item["script"] == "Latin" and looks_english(ln["text"]) else
-                                     f"Latin letters over {ss} speech: a translation, or the same words written in Latin letters" if item["script"] == "Latin"
-                                     else f"different writing system from the speech ({item['script']} vs {ss}): probably a translation")
+                if src != "on-screen text":
+                    item["vs_speech"] = (f"English text over {ss} speech: probably a translation" if item["script"] == "Latin" and looks_english(ln["text"]) else
+                                         f"Latin letters over {ss} speech: a translation, or the same words written in Latin letters" if item["script"] == "Latin"
+                                         else f"different writing system from the speech ({item['script']} vs {ss}): probably a translation")
             else:
-                said_words = set(_norm(spoken).split())
-                sub_words = _norm(ln["text"]).split()
-                cover = sum(1 for w in sub_words if w in said_words) / max(1, len(sub_words))
-                item["vs_speech"] = f"{cover:.0%} of its words are also heard in the speech"
-                item["match"] = round(cover, 2)
+                if cover >= 0.5 and src == "on-screen text":
+                    item["source"] = src = "on-screen caption"
+                if src != "on-screen text":
+                    item["vs_speech"] = f"{cover:.0%} of its words are also heard in the speech"
+                    item["match"] = round(cover, 2)
+            if src != "on-screen text" and len(pairs) < 120:
+                pairs.append({"time": ts(ln["start"]), "on_screen": ln["text"][:200], "where": item.get("height") or ln.get("region"),
+                              "heard": spoken[:300], "relation": item.get("vs_speech")})
         said.append(item)
     caps = captions or []
     for i, ln in enumerate(caps):
@@ -1178,6 +1207,16 @@ def fuse(audio_json, ocr=None, captions=None):
     said.sort(key=lambda x: (x["start"], x["source"] != "speech"))
     for x in said:
         x["time"] = ts(x["start"])
+    # platform AI-dub labels: on screen (the reader found them), in the captions, the post text or the audio track names
+    labels = list((ocr or {}).get("platform_labels") or [])
+    try:
+        import lens_ocr
+        more = [(None, c.get("text")) for c in caps] + [(None, meta_text or "")]
+        more += [(None, f"{t.get('title') or ''} {t.get('language') or ''}") for t in (r.get("source") or {}).get("tracks") or []]
+        have = {l["label"] for l in labels}
+        labels += [l for l in lens_ocr.platform_labels(more) if l["label"] not in have]
+    except Exception:
+        pass
     # one verdict from all the language evidence
     langs = r.get("languages") or []
     ev, verdict = {}, None
@@ -1210,14 +1249,44 @@ def fuse(audio_json, ocr=None, captions=None):
         verdict = f"{top['name']}: {word} ({'; '.join(why)})"
         if len(langs) > 1:
             verdict += ". Also heard: " + ", ".join(f"{l['name']} ({l['share']:.0%})" for l in langs[1:4])
+    dub = None
+    if labels:
+        capt = [x["text"] for x in said if x["source"] in ("on-screen subtitle", "on-screen caption")]
+        cap_script = Counter(_main_script(t) for t in capt if _main_script(t))
+        orig = None
+        if cap_script:
+            sc0 = cap_script.most_common(1)[0][0]
+            heard_script = EXPECT.get(langs[0]["code"]) if langs else None
+            if sc0 != heard_script:
+                allw = [w for w in _norm(" ".join(capt)).split() if len(w) >= 3]  # short words are shared by many languages
+                en = sum(1 for w in allw if w in COMMON_EN) / max(1, len(allw))
+                orig = "English" if sc0 == "Latin" and len(allw) >= 6 and en >= 0.1 else f"a language written in {sc0} script"
+        lab = labels[0]
+        dub = {"label": lab["label"], "meaning": lab["meaning"], "first_seen": ts(lab["first_seen"]) if lab.get("first_seen") is not None else None,
+               "times_seen": lab.get("times_seen"), "heard_language": langs[0]["name"] if langs else None, "original_language_guess": orig,
+               "how_to_report": "Say near the top that the voice is the platform's AI translation, not the creator's own voice or words. Name the language "
+                                "heard as the dub language and the guess as the creator's likely original language. Translate meaning from the captions too."}
+        msg = (f"The app labels this video '{lab['label']}'" + (f" (first seen at {dub['first_seen']})" if dub["first_seen"] else "") +
+               f": the {dub['heard_language'] or ''} voice is the platform's AI translation, not the creator's own voice." +
+               (f" The creator probably spoke {orig} (on-screen captions)." if orig else ""))
+        r.setdefault("warnings", [])
+        r["warnings"] = [msg] + [w for w in r["warnings"] if not w.startswith("The app labels this video")]
+        ev["platform_label"] = lab["label"]
+        if verdict:
+            verdict += f". AI-translated voice: the app says '{lab['label']}'" + (f"; the creator probably spoke {orig}" if orig else "")
     r["ocr"] = {k: v for k, v in (ocr or {}).items() if k != "lines"} if ocr else None
     r["ocr_lines"] = olines
     r["said"] = said
+    r["captions_vs_speech"] = pairs
+    r["platform_dub"] = dub
     r["language_evidence"] = ev
     r["language_verdict"] = verdict
     p.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"said": len(said), "on_screen_lines": len(olines), "verdict": verdict,
-            "translated_subtitles": sum(1 for x in said if "probably a translation" in str(x.get("vs_speech")))}
+            "translated_subtitles": sum(1 for x in said if "probably a translation" in str(x.get("vs_speech"))),
+            "mid_screen_captions": sum(1 for x in said if x["source"] == "on-screen caption"),
+            "interface_set_aside": (ocr or {}).get("interface_lines", 0), "screen_recording": bool((ocr or {}).get("screen_recording")),
+            "platform_dub": dub["label"] if dub else None}
 
 
 def to_subtitles(audio_json, fmt="srt", translation=None, only=False):

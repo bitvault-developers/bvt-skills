@@ -377,7 +377,7 @@ class Listening(unittest.TestCase):
             self.A.strip_picture(w / "frames" / "a01_listen.jpg", 30.0, [{"start": 0, "end": 10, "label": "music"}, {"start": 10, "end": 30, "label": "speech"}],
                                  [(10, 20, 1), (20, 30, 2)], [{"start": 10, "end": 30, "name": "Hindi"}])
             (w / "report.json").write_text(json.dumps({"title": "T", "sections": [{"heading": "Sound", "image": "a01_listen.jpg"}], "show_frames": ["a01_listen.jpg"]}))
-            self.assertIn("<figure class='wide'><img alt='Chart of the sound track' src='data:image/jpeg;base64,", lens.build_html(w))
+            self.assertIn("<figure class='wide' style='width:100%'><img alt='Picture for this section' src='data:image/jpeg;base64,", lens.build_html(w))
 
 
 class Router(unittest.TestCase):
@@ -470,9 +470,76 @@ class Router(unittest.TestCase):
             self.assertTrue(j["language_verdict"].startswith("Hindi: very likely"))
             self.assertIn("on-screen text is in Devanagari script", j["language_verdict"])
             sources = {x["source"] for x in j["said"]}
-            self.assertEqual(sources, {"speech", "on-screen subtitle", "on-screen text", "platform captions"})
+            self.assertEqual(sources, {"speech", "on-screen subtitle", "on-screen caption", "platform captions"})  # 1.4.1: short upper text is a caption
             first = next(x for x in j["said"] if x["source"] == "on-screen subtitle")
             self.assertEqual(first["match"], 1.0)
+
+    def test_screen_recording_interface_is_set_aside(self):
+        L = []
+        for k in range(0, 60, 2):  # an Instagram bottom bar that never leaves, counts, an ad card
+            L.append({"start": k, "end": k + 2, "text": "Ez Peter · Original audio Follow", "region": "bottom", "score": 0.98})
+            L.append({"start": k, "end": k + 2, "text": "8.8K Q 114", "region": "bottom", "score": 0.99})
+            L.append({"start": k, "end": k + 2, "text": "ARATA 87% Experience the transformation Arata Ad", "region": "bottom", "score": 0.97})
+        L.append({"start": 4, "end": 5, "text": "Translated with Al Ez Peter Follow", "region": "bottom", "score": 0.97})
+        L += [{"start": 3, "end": 5, "text": "THAT CAN REPLACE", "region": "upper", "score": 0.99},
+              {"start": 21, "end": 23, "text": "OpenSEO every-app/open-seo MIT", "region": "upper", "score": 0.99},
+              {"start": 30, "end": 31, "text": "AND LETS YOU", "region": "upper", "score": 0.99}]
+        kept, ui, info = self.O.set_aside(L, 65.0, "clip.mp4")
+        self.assertEqual([x["text"] for x in kept], ["THAT CAN REPLACE", "OpenSEO every-app/open-seo MIT", "AND LETS YOU"])
+        self.assertTrue(info["screen_recording"])
+        self.assertEqual({g["why"] for g in ui} >= {"app button or label", "counts, times or icons"}, True)
+        self.assertTrue(self.O.set_aside([], 10, "ScreenRecording_11-27.mp4")[2]["screen_recording"])  # name alone
+        # a talky film: changing subtitles that share common words are all kept
+        subs = ["you know what I mean", "people like you and me", "you know it is true", "we will see you know", "people always say that",
+                "and you know the rest", "people never learn", "I know you do", "what do people want", "you know I am right"] * 3
+        film = [{"start": k * 2, "end": k * 2 + 2, "text": x, "region": "bottom", "score": 0.95} for k, x in enumerate(subs)]
+        kept, ui, info = self.O.set_aside(film, 60, "film.mp4")
+        self.assertEqual(len(kept), 30)
+        self.assertFalse(info["screen_recording"])
+
+    def test_platform_ai_dub_labels(self):
+        got = self.O.platform_labels([(4.0, "Translated with Al Ez Peter Follow"), (10.0, "Translated with AI"), (None, "Hindi (auto-dubbed)")])
+        labels = {g["label"]: g for g in got}
+        self.assertEqual(labels["Translated with AI"]["times_seen"], 2)
+        self.assertEqual(labels["Translated with AI"]["first_seen"], 4.0)
+        self.assertIn("Auto-dubbed", labels)
+        self.assertEqual(self.O.platform_labels([(1, "Original audio")]), [])
+
+    def test_mid_screen_captions_and_dub_warning(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "audio.json"
+            f.write_text(json.dumps({"languages": [{"code": "hi", "name": "Hindi", "share": 1.0, "confidence": 0.95, "checks_agree": "3/3"}],
+                                     "warnings": ["Speaker labels only separate voices."],
+                                     "segments": [{"start": 0, "end": 12, "text": "नौ ऐसे गिटहब भंडार जो पैसे वाले सॉफ्टवेयर की जगह ले सकते हैं", "lang": "hi", "flags": []}]}),
+                         encoding="utf-8")
+            ocr = {"lines": [{"start": 3.0, "end": 4.0, "text": "THAT CAN REPLACE", "region": "upper", "score": 0.99, "y": 0.4},
+                             {"start": 6.0, "end": 7.0, "text": "AND LETS YOU MAKE THE BEST VIDEOS", "region": "upper", "score": 0.99, "y": 0.42},
+                             {"start": 8.0, "end": 9.0, "text": "github.com/Anil-matcha/Open-Generative-AI", "region": "upper", "score": 0.99, "y": 0.2}],
+                   "platform_labels": [{"label": "Translated with AI", "meaning": "Meta AI translated the voice", "first_seen": 4.0, "times_seen": 20}],
+                   "screen_recording": True, "interface_lines": 100}
+            out = self.A.fuse(f, ocr, None)
+            j = json.loads(f.read_text(encoding="utf-8"))
+            self.assertEqual(out["mid_screen_captions"], 2)
+            self.assertEqual(out["platform_dub"], "Translated with AI")
+            self.assertEqual(j["platform_dub"]["original_language_guess"], "English")
+            self.assertTrue(j["warnings"][0].startswith("The app labels this video 'Translated with AI'"))
+            self.assertIn("AI-translated voice", j["language_verdict"])
+            self.assertEqual(len(j["captions_vs_speech"]), 2)
+            self.assertEqual(j["captions_vs_speech"][0]["where"], "middle")
+            link = next(x for x in j["said"] if "github.com" in x["text"])
+            self.assertEqual(link["source"], "on-screen text")
+            self.assertNotIn("vs_speech", link)
+        with tempfile.TemporaryDirectory() as t:  # the label can also come from the post text
+            f = Path(t) / "audio.json"
+            f.write_text(json.dumps({"languages": [{"code": "es", "name": "Spanish", "share": 1.0, "confidence": 0.9}], "segments": []}), encoding="utf-8")
+            self.assertEqual(self.A.fuse(f, {"lines": []}, None, meta_text="Video auto-dubbed into Spanish")["platform_dub"], "Auto-dubbed")
+
+    def test_section_picture_width(self):
+        self.assertEqual(lens.image_pct(None), 100)
+        self.assertEqual(lens.image_pct("half"), 50)
+        self.assertEqual(lens.image_pct("60%"), 60)
+        self.assertEqual(lens.image_pct(5), 20)
+        self.assertEqual(lens.image_pct("nonsense"), 100)
 
     def test_name_hints(self):
         h = self.A.word_hints({"title": "Masala chai with Asha at Pune Station #ChaiLovers", "description": "made by @tea.house"})

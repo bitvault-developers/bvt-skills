@@ -2,6 +2,18 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.6.1 — 2026-11-30
+
+### bvt-link-lens 1.4.1: screen recordings, mid-screen captions, AI-dub label, picture size
+
+Four fixes found by studying a real Instagram screen recording (a 65-second reel listing nine GitHub projects):
+
+- **App buttons are set aside.** Screen recordings carry the app around the video: Follow buttons, like and comment counts, "Add a comment", ad cards, the phone's clock and battery. These lines are now found (app labels, counts and icons, and words that never leave the screen in one long stretch) and kept apart in `ocr.interface`, never mixed into what is said. The test recording went from 164 lines read to 61 real ones, with 103 app lines set aside. Screen recordings are recognised from the file name or from how much of the screen is app. Subtitles that share common words are not touched (tested).
+- **Captions anywhere on the picture are checked against the speech.** Before, only text at the bottom was compared. Short captions higher up (common in reels) are now "on-screen captions", compared with the speech (share of words heard, or "probably a translation"), and every caption is listed beside the words heard at that moment (`captions_vs_speech`, with top, middle or bottom). The upper part of the picture is now read whenever it changes (about once a second at most) instead of every 3 seconds: 43 captions found in the test reel.
+- **AI-dubbed videos are flagged.** When the app labels a video "Translated with AI" (Instagram, Facebook), "Auto-dubbed" (YouTube) or similar, on screen, in the captions, in the post text or in the audio track name, `audio.json` gets `platform_dub` and a warning at the top: the voice is the platform's AI translation, not the creator's own voice. The creator's likely language is guessed from the captions ("Hindi … AI-translated voice; the creator probably spoke English"). The report guide says to state this near the top.
+- **Section picture width.** Report sections take `image_width` (`small`, `third`, `half`, `medium`, `large`, `full` or a percent) and `image_caption`, so tall phone screenshots no longer fill a page.
+- **Tests**: 50 offline tests (was 46).
+
 ## 1.6.0 — 2026-11-30
 
 ### bvt-link-lens 1.4.0: best engine for every language, subtitles read from the video

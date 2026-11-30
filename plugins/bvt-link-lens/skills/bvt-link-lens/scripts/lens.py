@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.4.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.4.1: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
@@ -785,17 +785,21 @@ def on_screen(v, path, d, fx, opts, notes, label):
         sc = lens_audio._main_script(" ".join(str((fx.get("meta") or {}).get(k) or "") for k in ("title", "description")))
         scripts = [sc] if sc else []
     try:
-        ocr = lens_ocr.read_video(path, scripts, max_calls=int(opts.get("ocr_looks") or 240))
+        ocr = lens_ocr.read_video(path, scripts, max_calls=int(opts.get("ocr_looks") or 240), name=Path(str(path)).name)
     except Exception as e:
         notes.append(f"{label}: on-screen text reading failed ({clean(e, 100)}); Claude reads it from the frames")
         return
     for x in ocr.get("notes") or []:
         notes.append(f"{label}: {x}")
     caps = (v.get("captions") or {}).get("lines") or ((v.get("transcript") or {}).get("lines") if (v.get("transcript") or {}).get("source") == "platform captions" else None)
+    meta = fx.get("meta") or {}
+    meta_text = " ".join(str(meta.get(k) or "") for k in ("title", "description"))
     if L.get("file"):
-        v["fused"] = lens_audio.fuse(L["file"], ocr, caps)
+        v["fused"] = lens_audio.fuse(L["file"], ocr, caps, meta_text=meta_text)
     v["on_screen_text"] = {"lines": len(ocr.get("lines") or []), "readers": ocr.get("readers"), "seconds_taken": ocr.get("seconds_taken"),
-                           "items": (ocr.get("lines") or [])[:400] if not L.get("file") else "in audio.json (ocr_lines, said)"}
+                           "screen_recording": ocr.get("screen_recording"), "interface_set_aside": ocr.get("interface_lines"),
+                           "interface": (ocr.get("interface") or [])[:15], "platform_labels": ocr.get("platform_labels"),
+                           "items": (ocr.get("lines") or [])[:400] if not L.get("file") else "in audio.json (ocr_lines, said, captions_vs_speech)"}
 
 
 def hear(path, d, k, pr, stt, lang, minutes, opts, notes, label):
@@ -990,10 +994,15 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
         if ost:
             fz = v.get("fused") or {}
             print(f"  on screen: {ost['lines']} text line(s) read in {ost.get('seconds_taken')} s" +
-                  (f" · {fz.get('translated_subtitles')} subtitle line(s) in another language than the speech" if fz.get("translated_subtitles") else "") +
+                  (f" · {ost.get('interface_set_aside')} app-interface line(s) set aside" + (" (screen recording)" if ost.get("screen_recording") else "")
+                   if ost.get("interface_set_aside") else "") +
+                  (f" · {fz.get('mid_screen_captions')} caption(s) above the bottom" if fz.get("mid_screen_captions") else "") +
+                  (f" · {fz.get('translated_subtitles')} caption line(s) in another language than the speech" if fz.get("translated_subtitles") else "") +
                   (f" · merged 'what is said': {fz.get('said')} lines (audio.json → said)" if fz else ""))
         if (v.get("fused") or {}).get("verdict"):
             print(f"  language verdict: {v['fused']['verdict']}")
+        if (v.get("fused") or {}).get("platform_dub"):
+            print(f"  AI-translated voice: the app labels it '{v['fused']['platform_dub']}' (audio.json → platform_dub); report the voice as a platform dub")
         if v.get("captions"):
             print(f"  platform captions: {len(v['captions']['lines'])} lines, kept in study.json beside what was heard")
     if st["image_sheets"]:
@@ -1061,7 +1070,8 @@ table, .sum { break-inside: avoid; }
 .glance { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .glance div { flex: 1 1 22%; border: 1px solid #e3e1da; padding: 6px 8px; break-inside: avoid; }
 .glance b { display: block; font-size: 8pt; color: #6b6a65; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; } .glance span { font-size: 10.5pt; }
 .links a { color: #1a56a6; word-break: break-all; } .row .t a { color: #8a6410; }
-figure.wide { margin: 4px 0 8px; break-inside: avoid; } figure.wide img { width: 100%; display: block; border: 1px solid #ddd; }
+figure.wide { margin: 4px auto 8px; break-inside: avoid; } figure.wide img { width: 100%; display: block; border: 1px solid #ddd; }
+figure.wide figcaption { font-size: 9pt; color: #555; margin-top: 3px; text-align: center; }
 .unclear { color: #8a8a8a; font-style: italic; }
 pre { background: #f7f5ee; border: 1px solid #e3e1da; padding: 7px 9px; margin: 0 0 7px; font-family: 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace;
   font-size: 8pt; line-height: 1.4; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
@@ -1085,6 +1095,21 @@ def find_frame(d, name):
         if p.is_file():
             return p
     return None
+
+
+IMAGE_WIDTHS = {"small": 35, "third": 33, "half": 50, "medium": 70, "large": 85, "full": 100}
+
+
+def image_pct(v):
+    """Section picture width: small, third, half, medium, large, full, or a percent (20-100). Default full."""
+    if v in (None, ""):
+        return 100
+    if isinstance(v, str) and v.strip().lower() in IMAGE_WIDTHS:
+        return IMAGE_WIDTHS[v.strip().lower()]
+    try:
+        return max(20, min(100, int(float(str(v).strip().rstrip("%")))))
+    except ValueError:
+        return 100
 
 
 def build_html(d):
@@ -1142,8 +1167,12 @@ def build_html(d):
             out.append("<ul>" + "".join(f"<li dir='auto'>{e(b)}</li>" for b in s["bullets"]) + "</ul>")
         if s.get("code"):
             out.append(f"<pre dir='ltr'>{e(str(s['code'])[:6000])}</pre>")
-        if s.get("image") and img(s["image"], 1400):
-            out.append(f"<figure class='wide'><img alt='{e(clean(s.get('image_alt') or 'Chart of the sound track', 200))}' src='{img(s['image'], 1400)}'></figure>")
+        if s.get("image"):
+            pct = image_pct(s.get("image_width"))
+            u = img(s["image"], max(360, int(1400 * pct / 100)))
+            if u:
+                cap = f"<figcaption dir='auto'>{e(clean(s['image_caption'], 300))}</figcaption>" if s.get("image_caption") else ""
+                out.append(f"<figure class='wide' style='width:{pct}%'><img alt='{e(clean(s.get('image_alt') or 'Picture for this section', 200))}' src='{u}'>{cap}</figure>")
         if s.get("links"):
             out.append("<ul class='links'>" + "".join(f"<li><a href='{e(l.get('url'))}'>{e(l.get('label') or 'Link')}</a></li>" for l in s["links"] if str(l.get("url", "")).startswith("http")) + "</ul>")
         if s.get("tags"):

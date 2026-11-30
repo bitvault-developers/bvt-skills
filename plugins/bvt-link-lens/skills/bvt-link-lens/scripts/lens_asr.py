@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens speech engines 1.5.0: specialist models beside Whisper, so every language gets the model that hears it best.
+"""BVT Link Lens speech engines 1.6.0: specialist models beside Whisper, so every language gets the model that hears it best.
 
 - IndicConformer 600M (AI4Bharat, MIT): the 22 scheduled languages of India, written in their own script.
   Used through an 8-bit ONNX copy whose vocabulary files match AI4Bharat's original byte for byte. No PyTorch, no account.
@@ -91,10 +91,10 @@ def _download(url, dest, log):
     return tmp
 
 
-def fetch(key, log=print):
+def fetch(key, log=print, registry=None, root=None):
     """Download one model at its pinned version into the cache. Returns its folder, or None (offline, blocked, or a bad file)."""
-    m = MODELS[key]
-    d = CACHE / key
+    m = (registry or MODELS)[key]
+    d = (root or CACHE) / key
     ok = d / ".verified"
     if ok.exists() and all((d / f).exists() for f in m["files"]):
         return d
@@ -126,6 +126,7 @@ def fetch(key, log=print):
         for f, want in m["files"].items():
             p = d / f
             if src == "hf" and not (p.exists() and p.stat().st_size > 0 and (want is None or sha256(p) == want)):
+                p.parent.mkdir(parents=True, exist_ok=True)
                 _download(HF.format(repo=m["repo"], rev=m["rev"], file=f), p, log).replace(p)
             elif src == "file" and not (p.exists() and p.stat().st_size > 0):
                 _download(m["url"], p, log).replace(p)

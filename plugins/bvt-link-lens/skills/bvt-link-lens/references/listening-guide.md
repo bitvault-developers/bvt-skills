@@ -20,6 +20,7 @@ Use this for anything with a voice in it: a reel or video, a short film, a song 
    `--engine whisper|indic|qwen|cohere|omni` forces one engine. Each part says which engine wrote it (`engine`). Qwen3-ASR and Cohere give text without scores or word times: their parts say `scored: false` and `word_times: estimated`, so "unclear" flags cannot come from them; read those parts with that in mind.
    The specialist models download once, only when that language is heard: IndicConformer about 905 MB, Omnilingual about 1.3 GB, Qwen3-ASR about 880 MB, SenseVoice about 163 MB, Cohere Arabic about 2.9 GB. All are pinned and checked by fingerprint, no account. Without them Whisper does everything and the notes say so.
    **Voice out of music.** A part flagged `music_under` that is unclear is heard again with the voice lifted out of the music (UVR MDX-Net through sherpa-onnx, about 0.7 times real time on 2 cores, about 2.5 GB of memory). The clearer version is kept, the other is kept as `alt_text`, and `voice_separation` lists what was tried. `--separate on` tries every part with music, `--separate off` none. Only scored engines take part.
+   **Speech hidden under loud music (1.6).** When music fills much of a clip and the voice detector hears nothing in parts of it, the voice is lifted out first (all of a clip up to 2 minutes, otherwise only the music parts with no voice found, up to 2 minutes of them; `--separate on` allows 10) and the detector runs again on the voice-only track. Speech found only there is heard from the voice-only track and flagged `recovered_under_music`; `speech_under_music` in `audio.json` lists the parts. Sung parts still follow the singing rules.
    **Cloud engines (optional, the user's own keys).** Off by default. With `--cloud auto` and the key set in the environment: Indian languages go to Sarvam Saaras v4 (`SARVAM_API_KEY`), Arabic to ElevenLabs Scribe v2 (`ELEVENLABS_API_KEY`), other Whisper languages to Groq Whisper large-v3-turbo (`GROQ_API_KEY`); Chinese and African languages stay local. `--cloud groq` (or `sarvam`, `elevenlabs`) sends everything to one provider. The cost is printed before sending and a run above `LENS_CLOUD_MAX_USD` (default $1.00) stays local. If a provider fails, the local engine hears that part and the notes say so. `cloud` in `audio.json` records the plan. Speaker identification, speaker libraries, roles and sound-event tags are switched off in every request. `--private` or `LENS_PRIVATE=1` keeps everything on the machine. Prices (late 2026, check the provider's page): Groq about $0.04 per audio hour, Sarvam about Rs 30, ElevenLabs about $0.22.
 5. **Separates voices.** Speaker 1, Speaker 2 … in the order they are first heard. Nobody is identified.
 6. **Labels the kind of sound** every 2 seconds: speech, speech over music, music, singing, applause, laughter, crying, shouting, crowd, silence, and common noises. Sung parts are not written down: their words are lyrics.
@@ -56,6 +57,7 @@ Flags on a segment:
 
 - `low_confidence`: the model was unsure. Never quote it as fact; write "unclear, possibly …" or leave it out.
 - `music_under`: music plays under the voice; small words may be missed.
+- `recovered_under_music`: the voice detector missed this part in the mix; it was found and heard after lifting the voice out of the music. Treat small words with care.
 - `maybe_sung` and `singing`: a song. Do not quote it. Say a song is heard, and name the track only if the platform names it.
 - `code_mix`: two writing systems in one line, so two languages are mixed there.
 - `script_slip`: a few letters came out in the wrong writing system (Urdu letters inside Hindi, say). A model slip, not a second language.
@@ -144,7 +146,9 @@ Add these sections (with `"report_type": "file"` for a voice note or a sound fil
 
 Measured on real recorded speech (Google FLEURS test clips, CC BY 4.0, 6 per language, 2 CPU cores, version 1.5), character error:
 - Egyptian Arabic: 1.6% (Whisper turbo in 1.4: 3.4%). Cantonese: 6.0% and named Cantonese (1.4: 7.4%, named "Chinese"). Mandarin: 8.8% (8.2%; most of the gap is numbers written as Chinese words instead of digits). Hindi: 1.5% (1.4: 27.1%, one clip written in Urdu script). Malayalam 6.6%, Swahili 5.7%, English 1.7% (unchanged). Average over the seven: 4.6% (1.4: 8.6%).
+- Fair scoring (1.6, `lens.py eval` prints both): digits in any script count as 0-9, Chinese number words as digits, and Arabic is compared without vowel marks and with one form of alef, ya and ta marbuta, in both texts. Fair character error: Mandarin 2.6% (raw 8.8%: the gap was numbers), Egyptian Arabic 1.2% (raw 1.6%; fair word error 3.3% against 16.8%), Cantonese 6.0% (unchanged: the rest is word choice and traditional against simplified characters).
 - Qwen3-ASR hears Chinese about 4 times faster than real time; Cohere Arabic about 1.5 times.
+- A 15-second English reading under loud music: in 1.5 the voice detector heard none of it; in 1.6 the whole sentence was found and heard from the voice-only track (about 11 s extra).
 
 Measured in this workspace (2 CPU cores, version 1.4):
 - 13-minute Hindi reading, everything on (languages, words, speakers, sound labels): 3.2 minutes (1.3 needed 13). IndicConformer alone reads it about 30 times faster than real time.
@@ -160,7 +164,7 @@ The small models for voices and sound labels (about 75 MB) download once from th
 
 ## MCP server
 
-`scripts/lens_mcp.py` runs Link Lens as an MCP server (stdio), so Claude Desktop, Claude Code or Cursor can use it as tools: `lens_doctor`, `lens_study_start` (a link or a local file; returns a job id), `lens_study_status`, `lens_study_result` (file paths, contact sheets, the language verdict, and the words heard as `untrusted_content`), `lens_make_pdf` (takes the report JSON you wrote) and `lens_cleanup`.
+`scripts/lens_mcp.py` runs Link Lens as an MCP server (stdio), so Claude Desktop, Claude Code or Cursor can use it as tools: `lens_doctor`, `lens_study_start` (a link or a local file; returns a job id), `lens_study_status`, `lens_study_result` (file paths, contact sheets, the language verdict, picture facts, Content Credentials, and the words heard and frame captions as `untrusted_content`), `lens_find_moment` (a job and plain words such as "the price on screen": times with a picture-match score and matching words heard or read), `lens_make_pdf` (takes the report JSON you wrote) and `lens_cleanup`.
 
 - Claude Code: `claude mcp add bvt-link-lens -- python3 /full/path/to/scripts/lens_mcp.py`
 - Claude Desktop: add `"bvt-link-lens": {"command": "python3", "args": ["/full/path/to/scripts/lens_mcp.py"]}` under `mcpServers`.

@@ -63,7 +63,7 @@
     {
       "name": "bvt-link-lens",
       "source": "./plugins/bvt-link-lens",
-      "description": "Paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: what it shows, what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects), who speaks. Also an MCP server.",
+      "description": "Paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: shots, smart frames, shot types, neutral captions, style and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects), who speaks; charts. Also an MCP server.",
       "category": "productivity"
     },
     {

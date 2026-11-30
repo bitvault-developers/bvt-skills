@@ -715,5 +715,149 @@ class Hybrid(unittest.TestCase):
         self.assertIn("[hidden]", self.M.KEYLIKE.sub("[hidden]", "token gsk_ABCDEFGHIJKLMNOPQRSTUVWX"))
 
 
+class Vision(unittest.TestCase):
+    """1.6: picture models (shots, picker, labels, captions), Content Credentials, AI labels, fair scoring, PDF chart, measured box."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "skills" / "bvt-link-lens" / "scripts"))
+        import lens_vision, lens_ocr, lens_mcp
+        cls.V, cls.O, cls.M = lens_vision, lens_ocr, lens_mcp
+
+    def test_models_are_pinned_and_commercial(self):
+        import re
+        for k, m in self.V.MODELS.items():
+            self.assertRegex(m["rev"], r"^[0-9a-f]{40}$")
+            onnx = [f for f in m["files"] if f.endswith(".onnx")]
+            self.assertTrue(onnx)
+            for f in onnx:
+                self.assertRegex(m["files"][f], r"^[0-9a-f]{64}$")
+            self.assertTrue(re.match(r"(MIT|Apache 2\.0)\.", m["licence"]), m["licence"])
+
+    def test_captions_say_nothing_about_who_people_are(self):
+        src = ["The image shows a young woman with long hair smiling at the camera. She is holding her phone.",
+               "An old man and a little girl are walking. He looks happy.", "A group of Asian men in front of a white building.",
+               "A beautiful woman with a smile on her face is holding a cup.", "The woman has a serious expression."]
+        for x in src:
+            out = " " + self.V.neutral(x).lower() + " "
+            for w in (" woman", " man ", " men ", " girl", " boy", " young", " old ", " asian", " happy", " smiling", " she ", " he ", " her ", " his ",
+                      " beautiful", " serious"):
+                self.assertNotIn(w, out, (x, out))
+        self.assertIn("white shirt", self.V.neutral("A man in a white shirt."))
+        self.assertIn("white building", self.V.neutral(src[2]))
+        self.assertEqual(self.V.neutral("A woman is reading."), "A person is reading.")
+        self.assertEqual(self.V.neutral_label("woman"), "person")
+        self.assertEqual(self.V.neutral_label("human face"), "face")
+
+    def test_cut_runs_and_shots(self):
+        import numpy as np
+        p = np.zeros(100, np.float32)
+        p[20:23] = [0.6, 0.9, 0.7]
+        p[60] = 0.8
+        p[99] = 0.9
+        cuts = self.V._runs(p, 0.5, 25.0)
+        self.assertEqual([c["t"] for c in cuts], [0.84, 2.4, 3.96])
+        keep, shots = self.V.shots_from(cuts, 4.0)
+        self.assertEqual(len(keep), 2)
+        self.assertEqual((shots[0]["start"], shots[-1]["end"], len(shots)), (0.0, 4.0, 3))
+        small = np.zeros((20, 27, 48, 3), np.uint8)
+        small[10:] = 255
+        c2, _ = self.V.cuts_simple(small, 5)
+        self.assertEqual([c["t"] for c in c2], [2.0])
+
+    def test_picker_covers_shots_and_drops_copies(self):
+        import numpy as np
+        rng = np.random.default_rng(0)
+        base = rng.normal(size=(3, 32))
+        E = np.concatenate([np.repeat(base[k:k + 1], 10, 0) for k in range(3)]) + rng.normal(scale=0.01, size=(30, 32))
+        E = (E / np.linalg.norm(E, axis=1, keepdims=True)).astype(np.float32)
+        times = np.arange(30) * 0.5
+        shots = [{"n": 1, "start": 0, "end": 5}, {"n": 2, "start": 5, "end": 10}, {"n": 3, "start": 10, "end": 15}]
+        bright = np.full(30, 100.0)
+        chosen, order = self.V.pick(E, times, np.ones(30), bright, shots, cap=10, want=3)
+        self.assertEqual({int(times[i] // 5) for i in chosen}, {0, 1, 2})
+        self.assertEqual(len(chosen), 3)
+        self.assertEqual(sorted(chosen), chosen)
+        bright[:10] = 0
+        chosen2, _ = self.V.pick(E, times, np.ones(30), bright, shots, cap=10, want=2)
+        self.assertTrue(all(times[i] >= 5 for i in chosen2))
+
+    def test_style_words(self):
+        import numpy as np
+        dark = np.full((4, 224, 224, 3), 20, np.uint8)
+        st = self.V.style(dark)
+        self.assertEqual((st["brightness_word"], st["colour_word"]), ("dark", "muted"))
+        self.assertTrue(st["palette"] and st["palette"][0]["hex"].startswith("#"))
+
+    def test_credentials_none_says_nothing_either_way(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "plain.jpg"
+            Image.new("RGB", (32, 32), (200, 30, 30)).save(f)
+            c = self.V.credentials(f)
+            self.assertIn(c["state"], ("none", "not checked"))
+            if c["state"] == "none":
+                self.assertIn("says nothing either way", c["wording"])
+
+    def test_ai_content_labels_are_not_dub_labels(self):
+        labs = self.O.ai_content_labels([(3.0, "Ez Peter · AI info"), (None, "This was made with AI"), (5.0, "nothing here")])
+        self.assertEqual({l["label"] for l in labs}, {"AI info", "Made with AI"})
+        self.assertEqual(self.O.platform_labels([(1.0, "AI info")]), [])
+        self.assertTrue(lens.AI_TEXT.search("new art #aiart"))
+        self.assertFalse(lens.AI_TEXT.search("I said hi to my friend"))
+
+    def test_fair_scoring(self):
+        self.assertEqual(lens.fair_text("二零二六年 三百五十 一万两千"), "2026年 350 12000")
+        self.assertEqual(lens.fair_text("٢٠٢٦ ०९"), "2026 09")
+        self.assertEqual(lens.fair_text("أَحْمَدُ في المَدْرَسَةِ"), "احمد في المدرسه")
+        self.assertEqual(lens.error_rates(lens.fair_text("他有三百五十元"), lens.fair_text("他有350元")), (0.0, 0.0))
+
+    def test_chart_and_measured_box(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "frames").mkdir()
+            (d / "frames" / "vision.json").write_text(json.dumps({"shots": [{"n": 1, "start": 0, "end": 4}, {"n": 2, "start": 4, "end": 10}],
+                                                                  "shots_method": "TransNetV2 (AI shot finder)"}))
+            v = {"duration": 10, "frames": [{"file": "f01.jpg"}],
+                 "vision": {"file": str(d / "frames" / "vision.json"), "shots": 2, "shots_method": "TransNetV2 (AI shot finder)", "candidates": 20,
+                            "captioned_frames": 2, "models": ["SigLIP 2 base", "TransNetV2", "Florence-2 base"]},
+                 "listen": {"timeline": [{"start": 0, "end": 6, "label": "speech"}, {"start": 6, "end": 10, "label": "music"}],
+                            "model": "whisper-small (9 s of speech)", "heard_s": 10, "duration_s": 10},
+                 "loudness_curve": {"step_s": 1, "lufs": [-30, -20, -25, -18, -40, -50, -22, -21, -24, -26]}, "credentials": {"state": "none"}}
+            (d / "study.json").write_text(json.dumps({"videos": [v], "notes": ["video 1: picture models failed (test)"]}))
+            svg = lens.timeline_svg(v)
+            for want in ("<svg", "aria-label", "2 shots", "speech 60%", "music 40%", "loudest near 0:03"):
+                self.assertIn(want, svg)
+            text = " ".join(lens.measured_lines(d))
+            for want in ("SigLIP 2", "Florence-2", "nobody is identified", "Whisper (OpenAI): MIT", "TransNetV2: MIT", "says nothing either way", "Limited:"):
+                self.assertIn(want, text)
+            (d / "report.json").write_text(json.dumps({"title": "T", "source": {"platform": "Instagram", "kind": "reel"}, "sections": [{"heading": "A", "text": "b"}]}))
+            h = lens.build_html(d)
+            self.assertIn("The video over time", h)
+            self.assertIn("How this was measured", h)
+            self.assertIn("How this was measured", lens.export(d, "md").read_text())
+            (d / "report.json").write_text(json.dumps({"title": "T", "chart": False, "measured": False, "sections": []}))
+            h2 = lens.build_html(d)
+            self.assertNotIn("The video over time", h2)
+            self.assertNotIn("How this was measured", h2)
+
+    def test_find_moment_words_without_models(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "audio.json").write_text(json.dumps({"segments": [{"start": 12.0, "text": "the price is ten dollars"}],
+                                                      "ocr_lines": [{"start": 30.0, "text": "BUY NOW"}]}))
+            hits = self.V.find_moment(d, "price dollars")
+            self.assertEqual((hits[0]["time"], hits[0]["video"]), ("0:12", "v1"))
+            self.assertIn("heard", hits[0]["why"])
+            self.assertEqual(self.V.find_moment(d, "buy")[0]["time"], "0:30")
+
+    def test_vision_modes(self):
+        self.assertEqual(self.V.mode({}, "quick"), "off")
+        self.assertEqual(self.V.mode({"vision": "off"}, "standard"), "off")
+        self.assertEqual(self.V.mode({"vision": "light"}, "deep"), "light")
+        self.assertEqual(self.V.mode({}, "standard"), "full")
+        self.assertTrue(callable(self.M.find_moment))
+
+
 if __name__ == "__main__":
     unittest.main()

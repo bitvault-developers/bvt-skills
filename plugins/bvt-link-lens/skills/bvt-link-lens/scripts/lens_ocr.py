@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens on-screen text reader 1.5.0: burned-in subtitles, titles and captions written on the video.
+"""BVT Link Lens on-screen text reader 1.6.0: burned-in subtitles, titles and captions written on the video.
 
 Reels nearly always carry their words on screen, often in a different language from the speech. This reads them with
 RapidOCR (PP-OCRv5 mobile models, Apache 2.0) on CPU, keeps each line with its start and end time, and joins repeats.
@@ -135,6 +135,15 @@ PLATFORM_LABELS = [
     (re.compile(r"\bai[- ]?dub|dubbed (with|by) a[il1|]\b", re.I), "AI dubbed", "the app says the voice is an AI dub"),
     (re.compile(r"voice translat|translated audio|audio translated|ai translation", re.I), "Translated audio", "the app says the voice was translated"),
 ]
+# Labels a platform or creator puts on content made or changed with AI (not about the voice).
+AI_CONTENT_LABELS = [
+    (re.compile(r"\bmade with a[il1|]\b", re.I), "Made with AI", "Meta's older label: the platform or the creator marked the post as made or changed with AI"),
+    (re.compile(r"\bai info\b", re.I), "AI info", "Meta's label for posts that it detects, or the creator marks, as made or edited with AI"),
+    (re.compile(r"\bai[- ]generated\b|\b(?:generated|created|imagined) (?:with|by|using) a[il1|]\b", re.I), "AI-generated",
+     "the app or the creator says the content was made with AI"),
+    (re.compile(r"altered or synthetic|synthetic content|digitally (?:altered|generated)", re.I), "Altered or synthetic content",
+     "YouTube's label for realistic content the creator says is altered or synthetic"),
+]
 SCREEN_REC_NAME = re.compile(r"screen ?recording|screenrecord|rpreplay|screen_?rec|scrnli|screencast|screen capture", re.I)
 
 
@@ -242,6 +251,19 @@ def platform_labels(texts):
     found = {}
     for t, x in texts:
         for rx, label, meaning in PLATFORM_LABELS:
+            if rx.search(str(x)):
+                f = found.setdefault(label, {"label": label, "meaning": meaning, "first_seen": t, "times_seen": 0, "seen_as": str(x)[:120]})
+                f["times_seen"] += 1
+                if t is not None and (f["first_seen"] is None or t < f["first_seen"]):
+                    f["first_seen"] = t
+    return list(found.values())
+
+
+def ai_content_labels(texts):
+    """texts: (time or None, text) pairs. Returns the 'made with AI' style labels found, first time and count."""
+    found = {}
+    for t, x in texts:
+        for rx, label, meaning in AI_CONTENT_LABELS:
             if rx.search(str(x)):
                 f = found.setdefault(label, {"label": label, "meaning": meaning, "first_seen": t, "times_seen": 0, "seen_as": str(x)[:120]})
                 f["times_seen"] += 1
@@ -426,6 +448,7 @@ def read_video(path, scripts, max_calls=240, step=0.5, full_every=3.0, min_score
             continue
         out.append({k: v for k, v in ln.items() if k != "seen"})
     labels = platform_labels([(ln["start"], ln["text"]) for ln in out])
+    ai_labels = ai_content_labels([(ln["start"], ln["text"]) for ln in out])
     kept, interface, info = set_aside(out, dur, name or str(path))
     notes = []
     if info["screen_recording"]:
@@ -435,11 +458,13 @@ def read_video(path, scripts, max_calls=240, step=0.5, full_every=3.0, min_score
         notes.append(f"{info['interface_lines']} lines that never leave the screen or are only counts (handle, watermark, app bar) were set aside")
     for lab in labels:
         notes.append(f"the app labels this video '{lab['label']}' (seen {lab['times_seen']} times): the voice is probably an AI translation, not the creator's own voice")
+    for lab in ai_labels:
+        notes.append(f"the screen shows the label '{lab['label']}' (seen {lab['times_seen']} times): the app or creator says this content was made or changed with AI")
     if skipped:
         notes.append("the text reader has no model for " + ", ".join(skipped) + " script: any such text on screen is read by Claude from the frames")
     if calls >= max_calls:
         notes.append(f"read at {calls} moments only (long video); short-lived text may be missed")
     readers = [f"RapidOCR PP-OCRv5 mobile ({r})" for r in engines] + ([f"tesseract 5 best models ({'+'.join(tess[0])})"] if tess else [])
-    return {"lines": kept, "interface": interface, "platform_labels": labels, **info,
+    return {"lines": kept, "interface": interface, "platform_labels": labels, "ai_content_labels": ai_labels, **info,
             "readers": readers, "looks": calls, "seconds_taken": round(time.time() - t0, 1),
             "every_s": round(every, 2), "notes": notes}

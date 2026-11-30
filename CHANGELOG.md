@@ -2,6 +2,28 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.9.0 — 2026-11-30
+
+### bvt-link-lens 1.6.0: AI eyes, charts, speech under music, fair scoring
+
+Built from a deep-research pass on the picture side, which still picked frames by plain picture change.
+
+- **AI shot finder:** TransNetV2 (MIT) finds every cut and gradual transition in clips up to 3 minutes (10 with `--detail deep`); longer clips keep the simple picture-change count, and the report says which one was used. `pace` now has shots and the average shot length.
+- **Smart frame picking:** SigLIP 2 base (Google, Apache 2.0) turns each candidate frame into a meaning vector. Frames are picked for coverage (one per shot), then for being different from what is already picked and sharp; near copies are dropped. On the field-test screen recording every new card in the reel got its own frame. The vectors are kept (`vision_index.npz`) for search.
+- **Shot types:** the same model labels each frame in plain, neutral words: camera footage, phone screen recording, computer screen, text card, chart, animation, game, product shot, document; close-up, medium or wide shot; indoors, outdoors or studio. The report gets the share of each.
+- **Neutral captions and object lists:** Florence-2 base (Microsoft, MIT) writes a short caption and an object list for up to 8 camera-like frames (24 with `deep`). Screens and slides are left to the text reader. Every caption is rewritten so it says nothing about a person's gender, age, looks, ethnicity, religion or mood ("a young woman smiling" becomes "a person"); people are only counted from the object boxes, and nobody is identified.
+- **Style facts:** brightness, contrast, colour and warmth in words, the main colours as hex, and camera or subject movement (still, pan or tilt, zoom, handheld) from tracked points.
+- **Content Credentials (C2PA):** read with c2pa-python in three plain states: present and intact (who signed, whether the signer is on the trust list, what was recorded, such as "created by an AI model"), present but failing checks, or none found ("most real photos and videos carry none: this says nothing either way").
+- **AI labels:** "AI info", "Made with AI", "AI-generated" and YouTube's "Altered or synthetic content" are read off the screen, and words like #aiart in the caption are listed as the creator's own words. Link Lens runs no AI detector and says so.
+- **Find the moment:** `lens.py find <dir> "words"` and the new MCP tool `lens_find_moment` search the frames by meaning and the words heard and read on screen ("notion logo" found the right card at 0:28).
+- **Charts in the PDF:** a chart of each video over time (shots, speech and music, loudness in LUFS) with alt text, and an automatic "How this was measured" box listing the frames, shot finder, captions, speech engines, text readers, Content Credentials, what was limited and every model licence. `"chart": false` and `"measured": false` turn them off.
+- **Speech under loud music:** when music fills a clip and the voice detector hears nothing, the voice is lifted out first and the detector runs again on the voice-only track. On a 15-second English reading under loud music, 1.5 heard none of it and 1.6 heard the whole sentence (flag `recovered_under_music`, about 11 s extra).
+- **Fair scoring:** `lens.py eval` also prints a fair error rate: digits in any script as 0-9, Chinese number words as digits, Arabic without vowel marks and with one form of alef, ya and ta marbuta. Mandarin: 2.6% fair (8.8% raw: the gap was numbers). Egyptian Arabic: 1.2% fair (1.6% raw; word error 3.3% against 16.8%). Cantonese: 6.0% either way.
+- **MCP:** `lens_study_result` now returns picture facts, Content Credentials and frame captions (as untrusted content).
+- **Speed:** the picture models add about a minute to a 65-second reel on 2 CPU cores (shot finder 17 s, picture model 14 s, captions 9 s); the video is decoded once for both. All models download once at pinned versions (about 1.3 GB in all), checked by SHA-256.
+- **Tests:** 70 offline tests (was 59).
+- Checked but skipped: LIDstral Arabic dialect naming (needs PyTorch and a 1 GB extra model), IndicTrans2 (Claude already translates in the report step), Ultralytics, YOLO-World, MobileCLIP, Essentia, NLLB and MMS language ID (licences that do not allow commercial use), deepfake detectors and virality scores (not reliable enough to print), Qwen3-VL (needs a GPU).
+
 ## 1.8.0 — 2026-11-30
 
 ### bvt-link-lens 1.5.0: Chinese, Cantonese and Arabic engines, voice out of music, your own cloud engines, MCP server

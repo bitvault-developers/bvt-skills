@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.5.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.6.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
@@ -9,10 +9,14 @@
                       [--engine auto|whisper|indic|omni|qwen|cohere] [--lang hi] [--stt-minutes 30] [--speakers auto|off|N]
                       [--sounds on|off] [--ocr on|off] [--hints on|off] [--audio-track N] [--password X] [--ocr-lang eng]
                       [--separate auto|on|off] [--cloud off|auto|groq|sarvam|elevenlabs] [--private]
-                                          videos and sound: key frames, the words heard (best engine for each language),
-                                          the language of every part, speaker turns, a sound timeline, on-screen text.
+                      [--vision auto|light|off] [--shots auto|ai|simple]
+                                          videos and sound: shots and the best frames (AI picture models), shot types,
+                                          captions, look and movement, Content Credentials, the words heard (best engine
+                                          for each language), the language of every part, speakers, sounds, on-screen text.
                                           Files: text, page pictures, facts. Re-running resumes an unfinished long file.
-  lens.py pdf <dir> [--out report.pdf]   build the PDF from <dir>/report.json
+  lens.py find <dir> "words"             find the moment: picture search plus the words heard and read on screen
+  lens.py pdf <dir> [--out report.pdf]   build the PDF from <dir>/report.json (adds a timeline chart and
+                                          a "How this was measured" box from study.json)
   lens.py export <dir> --format md|csv|srt|vtt|txt [--translation translation-en.json [--only]]
                                           report as Markdown, timeline as CSV, or the words heard (own recordings only)
   lens.py bench <file> [--lang hi] [--seconds 60]
@@ -25,13 +29,14 @@ Files are read by lens_files.py (same folder): pypdfium2, openpyxl, LibreOffice 
 Sound is heard by lens_audio.py and lens_asr.py (same folder): faster-whisper, IndicConformer and Omnilingual ASR through
 onnxruntime, Qwen3-ASR (Chinese, Cantonese) and Cohere Transcribe (Arabic) through sherpa-onnx, which also gives speaker
 turns, sound tags and voice-from-music separation; optional cloud engines with your own keys in lens_cloud.py;
-on-screen text by lens_ocr.py (RapidOCR, then tesseract for scripts RapidOCR has no model for).
+on-screen text by lens_ocr.py (RapidOCR, then tesseract for scripts RapidOCR has no model for); pictures by
+lens_vision.py (TransNetV2 shots, SigLIP 2 frame picking and labels, Florence-2 captions, c2pa-python credentials).
 lens_mcp.py (same folder) runs Link Lens as an MCP server for Claude Desktop, Claude Code and Cursor.
 """
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.5)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.6)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
@@ -702,6 +707,63 @@ def key_frames(video, outdir, pr, cap):
     return frames, {"sampled_every_s": round(1 / fps, 2), "strong_cuts": cuts, "cuts_per_min": round(cuts / dur * 60, 1) if dur else None}
 
 
+def vision_mod():
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import lens_vision
+    return lens_vision
+
+
+def look(video, sub, pr, cap, detail, opts, notes, label):
+    """AI frame picking (shots, picker, labels, captions). None means: use the simple picker."""
+    try:
+        V = vision_mod()
+    except Exception as e:
+        notes.append(f"{label}: picture models not available ({clean(e, 80)}); simple frame picker used")
+        return None
+    if V.mode(opts, detail) == "off" or cap <= 0:
+        return None
+    try:
+        got = V.look_video(Path(video), sub, pr, cap, detail, opts, log=print)
+    except Exception as e:
+        notes.append(f"{label}: picture models failed ({clean(e, 140)}); simple frame picker used")
+        shutil.rmtree(Path(sub) / "_vis", ignore_errors=True)
+        return None
+    if not got:
+        notes.append(f"{label}: picture models not downloaded (offline?); simple frame picker used")
+    elif got["vision"].get("note"):
+        notes.append(f"{label}: {got['vision']['note']}")
+    return got
+
+
+def credentials_of(path):
+    try:
+        return vision_mod().credentials(path)
+    except Exception as e:
+        return {"state": "not checked", "wording": f"Content Credentials were not checked ({clean(e, 80)})."}
+
+
+def loudness_curve(path, minutes=30, points=240):
+    """Short-term loudness over time (LUFS, momentary), for the timeline chart."""
+    code, _, err = run(["ffmpeg", "-nostats", "-hide_banner", "-v", "verbose", "-i", str(path), "-t", str(int(minutes * 60)), "-vn",
+                        "-af", "ebur128=framelog=verbose", "-f", "null", "-"], 600)
+    vals = [(float(t), max(-70.0, float(m))) for t, m in re.findall(r"\bt:\s*([\d.]+)\s+TARGET:.*?\bM:\s*(-?[\d.]+)", err)]
+    if len(vals) < 4:
+        return None
+    end = vals[-1][0]
+    n = min(points, len(vals))
+    step = end / n
+    out = []
+    for k in range(n):
+        seg = [m for t, m in vals if k * step <= t < (k + 1) * step]
+        out.append(round(10 * math.log10(sum(10 ** (m / 10) for m in seg) / len(seg)), 1) if seg else -70.0)
+    return {"step_s": round(step, 3), "lufs": out}
+
+
+AI_TEXT = re.compile(r"\bmade with a[il]\b|\bai[- ]generated\b|\b(?:generated|created|imagined) (?:with|by|using) a[il]\b|#aiart\b|#aigenerated\b|#midjourney\b|#sora\b|#veo\d?\b|#runway\w*\b|#kling\w*\b|#stablediffusion\b|#dalle\w*\b", re.I)
+
+
 def sheets(frames, outdir, prefix):
     from PIL import Image, ImageDraw
     if not frames:
@@ -813,6 +875,7 @@ def on_screen(v, path, d, fx, opts, notes, label):
     v["on_screen_text"] = {"lines": len(ocr.get("lines") or []), "readers": ocr.get("readers"), "seconds_taken": ocr.get("seconds_taken"),
                            "screen_recording": ocr.get("screen_recording"), "interface_set_aside": ocr.get("interface_lines"),
                            "interface": (ocr.get("interface") or [])[:15], "platform_labels": ocr.get("platform_labels"),
+                           "ai_labels": ocr.get("ai_content_labels") or [],
                            "items": (ocr.get("lines") or [])[:400] if not L.get("file") else "in audio.json (ocr_lines, said, captions_vs_speech)"}
 
 
@@ -892,9 +955,18 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
         pre = f"v{n}_" if len(vids) > 1 else ""
         sub = fdir / f"v{n}" if len(vids) > 1 else fdir
         sub.mkdir(exist_ok=True)
-        got = key_frames(Path(m["path"]), sub, pr, cap if (pr.get("duration") or 0) < 1200 else max(cap, 36))
-        frames, pace = got if got else ([], {})
+        capv = cap if (pr.get("duration") or 0) < 1200 else max(cap, 36)
+        seen = look(m["path"], sub, pr, capv, detail, opts, st["notes"], f"video {n}")
+        if seen:
+            frames, pace = seen["frames"], seen["pace"]
+        else:
+            got = key_frames(Path(m["path"]), sub, pr, capv)
+            frames, pace = got if got else ([], {})
         v = {"file": m["path"], **pr, "frames_dir": str(sub), "frames": frames, "pace": pace, "sheets": sheets(frames, sub, pre)}
+        if seen:
+            v["vision"] = vision_mod().summary(seen["vision"], sub)
+        if detail != "quick":
+            v["credentials"] = credentials_of(m["path"])
         dur = pr.get("duration") or 0
         if dur > 1:
             v["hook_frames"] = extra_frames(Path(m["path"]), sub, [t for t in (0.2, 1.5, 3.0) if t < dur], "h")
@@ -905,6 +977,8 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
             v["sheets"] += sheets(v["chapter_frames"], sub, pre + "chapter")
         if pr.get("has_audio"):
             v["audio"] = loudness(m["path"])
+            if detail != "quick" and not v["audio"].get("silent"):
+                v["loudness_curve"] = loudness_curve(m["path"], minutes)
             if stt != "off" and not v["audio"].get("silent"):
                 heard += 1
                 v["listen"], tr = hear(m["path"], d, heard, pr, stt, lang, minutes, opts, st["notes"], f"video {n}")
@@ -944,7 +1018,22 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
             row["details"] = files_mod().image_facts(m["path"])
         except Exception:
             pass
+        if detail != "quick" and m["type"] == "image":
+            row["credentials"] = credentials_of(m["path"])
         st["images"].append(row)
+    pics_v = [fdir / i["file"] for i in st["images"] if i["kind"] == "image"]
+    if pics_v and detail != "quick":
+        try:
+            V = vision_mod()
+            if V.mode(opts, detail) != "off":
+                seen_i = V.look_images(pics_v, detail, opts, log=print)
+                for i in st["images"]:
+                    if seen_i.get(i["file"]):
+                        i["vision"] = seen_i[i["file"]]
+                if seen_i.get("_style"):
+                    st["images_style"] = seen_i["_style"]
+        except Exception as e:
+            st["notes"].append(f"pictures: picture models failed ({clean(e, 120)}); Claude describes them from the pictures")
     for m in fx["media"]:
         if m["type"] == "audio":
             pr = probe(m["path"])
@@ -958,6 +1047,10 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
                 if tr:
                     a["transcript"] = tr
             st.setdefault("audios", []).append(a)
+    mt = fx.get("meta") or {}
+    ai_words = sorted({x.group(0) for x in AI_TEXT.finditer(" ".join(str(mt.get(k) or "") for k in ("title", "description")) + " " + " ".join(f"#{t}" for t in mt.get("tags") or []))})
+    if ai_words:
+        st["ai_words_in_post"] = ai_words[:10]
     docs = [m for m in fx["media"] if m["type"] == "document"]
     if docs:
         lf = files_mod()
@@ -1004,6 +1097,20 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
               f"words: {('%d lines, %s words/min (%s)' % (len(tr['lines']), tr.get('words_per_minute'), tr['source'])) if tr else 'none'}"
               f" · cuts/min: {v.get('pace', {}).get('cuts_per_min')}")
         print("  look at:", ", ".join(str(Path(v["frames_dir"]) / s) for s in v["sheets"]))
+        vs = v.get("vision")
+        if vs:
+            top = lambda xs: ", ".join(f"{x['label']} {x['share']:.0%}" for x in (xs or [])[:3]) or "unsure"
+            sty = vs.get("style") or {}
+            print(f"  picture: {vs['shots']} shot(s) ({vs['shots_method']}) · kind: {top(vs.get('kind'))}" +
+                  (f" · framing: {top(vs.get('framing'))}" if vs.get("framing") else "") +
+                  f" · look: {sty.get('brightness_word')}, {sty.get('contrast_word')} contrast, {sty.get('colour_word')} colour, {sty.get('warmth_word')}" +
+                  (f" · movement: {top(vs.get('movement'))}" if vs.get("movement") else "") +
+                  (f" · captions on {vs['captioned_frames']} frame(s)" if vs.get("captioned_frames") else "") +
+                  (f" · people seen at once, at most: {vs['people_max']}" if vs.get("people_max") is not None else "") + f" · {vs.get('seconds')} s")
+            print(f"    read: {vs['file']} (frame captions, objects, shot list; search: lens.py find <dir> \"words\")")
+        cr = v.get("credentials")
+        if cr and cr.get("state") not in (None, "none", "not checked"):
+            print(f"  content credentials: {cr['wording']}")
         heard_lines(v.get("listen"))
         ost = v.get("on_screen_text")
         if ost:
@@ -1016,6 +1123,8 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
                   (f" · merged 'what is said': {fz.get('said')} lines (audio.json → said)" if fz else ""))
         if (v.get("fused") or {}).get("verdict"):
             print(f"  language verdict: {v['fused']['verdict']}")
+        for lab in (v.get("on_screen_text") or {}).get("ai_labels") or []:
+            print(f"  AI label on screen: '{lab['label']}' (first at {ts(lab['first_seen']) if lab.get('first_seen') is not None else '?'}): {lab['meaning']}")
         if (v.get("fused") or {}).get("platform_dub"):
             print(f"  AI-translated voice: the app labels it '{v['fused']['platform_dub']}' (audio.json → platform_dub); report the voice as a platform dub")
         if v.get("captions"):
@@ -1024,6 +1133,16 @@ def study(d, cap=None, stt="auto", lang=None, detail="standard", minutes=30, opt
         print("  look at:", ", ".join(str(fdir / s) for s in st["image_sheets"]))
     if st["images"]:
         print("  images:", ", ".join(str(fdir / i["file"]) for i in st["images"]))
+        for i in st["images"]:
+            vi = i.get("vision") or {}
+            if vi.get("caption") or vi.get("kind"):
+                print(f"    {i['file']}: {vi.get('kind') or ''}" + (f" · {vi['caption']}" if vi.get("caption") else "") +
+                      (f" · objects: {', '.join(o['label'] for o in (vi.get('objects') or [])[:8])}" if vi.get("objects") else ""))
+            cr = i.get("credentials") or {}
+            if cr.get("state") not in (None, "none", "not checked"):
+                print(f"    {i['file']} content credentials: {cr['wording']}")
+    if st.get("ai_words_in_post"):
+        print("  AI words in the post text: " + ", ".join(st["ai_words_in_post"]) + " (the creator's own words; not proof either way)")
     for a in st.get("audios", []):
         tr = a.get("transcript")
         print(f"audio {a.get('duration')}s · words: {len(tr['lines']) if tr else 0} lines" + (f" · look at: {fdir / a['picture']}" if a.get("picture") else ""))
@@ -1090,6 +1209,10 @@ figure.wide figcaption { font-size: 9pt; color: #555; margin-top: 3px; text-alig
 .unclear { color: #8a8a8a; font-style: italic; }
 pre { background: #f7f5ee; border: 1px solid #e3e1da; padding: 7px 9px; margin: 0 0 7px; font-family: 'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace;
   font-size: 8pt; line-height: 1.4; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+figure.chart { margin: 6px 0 10px; break-inside: avoid; } figure.chart svg { width: 100%; height: auto; display: block; }
+figure.chart figcaption { font-size: 8.5pt; color: #6b6a65; margin-top: 2px; }
+.mbox { background: #f7f5ee; border: 1px solid #e3e1da; border-left: 4px solid #8a6410; padding: 8px 12px; margin-top: 14px; break-inside: avoid; }
+.mbox b { display: block; margin-bottom: 4px; } .mbox ul { margin: 0; } .mbox li { font-size: 9pt; }
 .foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid #e3e1da; color: #6b6a65; font-size: 8pt; }
 """
 
@@ -1125,6 +1248,141 @@ def image_pct(v):
         return max(20, min(100, int(float(str(v).strip().rstrip("%")))))
     except ValueError:
         return 100
+
+
+LICENCES = [("whisper", "Whisper (OpenAI): MIT"), ("indic", "IndicConformer (AI4Bharat): MIT"), ("omni", "Omnilingual ASR (Meta): Apache 2.0"),
+            ("qwen", "Qwen3-ASR: Apache 2.0"), ("sensevoice", "SenseVoice: FunASR model licence"), ("cohere", "Cohere Transcribe Arabic: Apache 2.0"),
+            ("pp-ocr", "PP-OCRv5 (RapidOCR): Apache 2.0"), ("tesseract", "Tesseract: Apache 2.0"), ("transnetv2", "TransNetV2: MIT"),
+            ("siglip 2", "SigLIP 2 (Google): Apache 2.0"), ("florence-2", "Florence-2 (Microsoft): MIT"), ("uvr", "UVR MDX-Net vocal model: no stated licence (downloaded, not shipped)")]
+
+
+def _study(d):
+    try:
+        return json.loads((Path(d) / "study.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def timeline_svg(v):
+    """One chart per video: shots, kind of sound, and loudness over time."""
+    dur = float(v.get("duration") or 0)
+    if dur <= 1:
+        return ""
+    vi = {}
+    if v.get("vision"):
+        try:
+            vi = json.loads(Path(v["vision"]["file"]).read_text(encoding="utf-8"))
+        except Exception:
+            vi = {}
+    tl = (v.get("listen") or {}).get("timeline") or []
+    lc = v.get("loudness_curve") or {}
+    if not (vi.get("shots") or tl or lc.get("lufs")):
+        return ""
+    e = lambda x: html.escape(str(x))
+    x0, x1 = 70, 692
+    X = lambda t: x0 + (x1 - x0) * min(max(float(t), 0), dur) / dur
+    P, y, said = [], 6, []
+    lab = lambda yy, t: P.append(f"<text x='4' y='{yy}' font-size='10' fill='#6b6a65'>{e(t)}</text>")
+    if vi.get("shots"):
+        lab(y + 13, "Shots")
+        for k, sh in enumerate(vi["shots"]):
+            P.append(f"<rect x='{X(sh['start']):.1f}' y='{y}' width='{max(X(sh['end']) - X(sh['start']), 0.8):.1f}' height='18' fill='{'#f5c15c' if k % 2 == 0 else '#b8892e'}'/>")
+        said.append(f"{len(vi['shots'])} shots ({vi.get('shots_method', '')})")
+        y += 28
+    if tl:
+        lab(y + 13, "Sound")
+        tot = {}
+        def colour(l):
+            l = str(l).lower()
+            return ("#9b7fd1", "speech with music") if "speech" in l and "music" in l else ("#f5c15c", "speech") if "speech" in l else \
+                   ("#6f9fd8", "music") if "music" in l or "sing" in l else ("#e3e1da", "silence") if "silen" in l else ("#a3a3a3", "other sounds")
+        for t in tl:
+            c, name = colour(t.get("label"))
+            tot[name] = tot.get(name, 0) + max(0.0, float(t["end"]) - float(t["start"]))
+            P.append(f"<rect x='{X(t['start']):.1f}' y='{y}' width='{max(X(t['end']) - X(t['start']), 0.8):.1f}' height='18' fill='{c}'/>")
+        lx = x0
+        for name in tot:
+            c = colour(name)[0]
+            P.append(f"<rect x='{lx}' y='{y + 22}' width='9' height='9' fill='{c}'/><text x='{lx + 12}' y='{y + 30}' font-size='9' fill='#6b6a65'>{e(name)} {tot[name] / dur:.0%}</text>")
+            lx += 14 + 7 * len(name) + 30
+        said.append("sound: " + ", ".join(f"{n} {v / dur:.0%}" for n, v in sorted(tot.items(), key=lambda kv: -kv[1])))
+        y += 40
+    if lc.get("lufs"):
+        lab(y + 13, "Loudness")
+        h, st = 50, float(lc.get("step_s") or dur / len(lc["lufs"]))
+        Y = lambda m: y + h - h * (min(max(m, -60.0), 0.0) + 60.0) / 60.0
+        pts = " ".join(f"{X((k + 0.5) * st):.1f},{Y(m):.1f}" for k, m in enumerate(lc["lufs"]))
+        P.append(f"<rect x='{x0}' y='{y}' width='{x1 - x0}' height='{h}' fill='#faf8f2'/>")
+        P.append(f"<line x1='{x0}' x2='{x1}' y1='{Y(-23):.1f}' y2='{Y(-23):.1f}' stroke='#d9d4c4' stroke-dasharray='3 3'/>")
+        P.append(f"<text x='{x0 + 3}' y='{Y(-23) - 2:.1f}' font-size='8' fill='#9a9588'>-23 LUFS</text>")
+        P.append(f"<polyline points='{pts}' fill='none' stroke='#8a6410' stroke-width='1.3'/>")
+        peak = max(range(len(lc["lufs"])), key=lambda k: lc["lufs"][k])
+        said.append(f"loudest near {ts((peak + 0.5) * st)}")
+        y += h + 6
+    step = next((s_ for s_ in (1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600) if dur / s_ <= 8), 3600)
+    P.append(f"<line x1='{x0}' x2='{x1}' y1='{y}' y2='{y}' stroke='#c9c4b5'/>")
+    t = 0
+    while t <= dur + 0.01:
+        P.append(f"<line x1='{X(t):.1f}' x2='{X(t):.1f}' y1='{y}' y2='{y + 4}' stroke='#c9c4b5'/><text x='{X(t):.1f}' y='{y + 14}' font-size='9' fill='#6b6a65' text-anchor='middle'>{ts(t)}</text>")
+        t += step
+    hgt = y + 18
+    aria = "Timeline chart of the video: " + "; ".join(said) + "."
+    return (f"<figure class='chart'><svg viewBox='0 0 700 {hgt}' role='img' aria-label='{e(aria)}' xmlns='http://www.w3.org/2000/svg'>"
+            f"<title>{e(aria)}</title>{''.join(P)}</svg><figcaption>{e(aria)}</figcaption></figure>")
+
+
+def measured_lines(d):
+    """Plain lines on how this study was made: which engines and models, what was skipped, and the model licences."""
+    st = _study(d)
+    if not st:
+        return []
+    out, names = [], []
+    vids = st.get("videos") or []
+    for n, v in enumerate(vids, 1):
+        pre = f"Video {n}: " if len(vids) > 1 else ""
+        vs = v.get("vision")
+        if vs:
+            out.append(f"{pre}{len(v.get('frames') or [])} frames picked from {vs.get('candidates')} candidates with SigLIP 2 (one per shot, then the most "
+                       f"different sharp frames, no near copies); {vs['shots']} shot(s) found by {vs['shots_method']}.")
+            if vs.get("captioned_frames"):
+                out.append(f"{pre}machine captions and object lists on {vs['captioned_frames']} frame(s) by Florence-2 base. Words about people's gender, age, "
+                           "looks, ethnicity or mood are rewritten neutrally, and nobody is identified; people are only counted.")
+            names += vs.get("models") or []
+        elif v.get("frames"):
+            out.append(f"{pre}{len(v['frames'])} frames picked by picture change (picture models off or not available).")
+        L = v.get("listen")
+        if L:
+            cloud = " A cloud engine was used with the user's own key." if "cloud-" in str(L.get("model")) else " Everything was heard on this machine."
+            out.append(f"{pre}speech: {L.get('model') or 'speech engines'}; heard {ts(L.get('heard_s') or 0)} of {ts(L.get('duration_s') or 0)}.{cloud}")
+            names.append(str(L.get("model") or ""))
+        elif v.get("transcript"):
+            out.append(f"{pre}words: {v['transcript'].get('source')}.")
+        ost = v.get("on_screen_text")
+        if ost and ost.get("readers"):
+            out.append(f"{pre}on-screen text: {', '.join(ost['readers'])}.")
+            names += ost["readers"]
+        cr = v.get("credentials")
+        if cr:
+            out.append(f"{pre}Content Credentials (C2PA): " + ("none found (most files carry none, so this says nothing either way)." if cr.get("state") == "none" else f"{cr.get('state')}."))
+    imgs = [i for i in st.get("images") or [] if i.get("vision")]
+    if imgs:
+        cap = sum(1 for i in imgs if i["vision"].get("caption"))
+        out.append(f"Pictures: {len(imgs)} labelled by SigLIP 2" + (f", {cap} captioned by Florence-2 base (neutral wording about people)" if cap else "") + ".")
+        names += ["SigLIP 2"] + (["Florence-2"] if cap else [])
+    for a in st.get("audios") or []:
+        if a.get("listen"):
+            out.append(f"Sound file: {a['listen'].get('model') or 'speech engines'}.")
+            names.append(str(a["listen"].get("model") or ""))
+    if st.get("documents"):
+        out.append(f"Files: {len(st['documents'])} read for text, page pictures and facts (private values are counted, never copied).")
+    skip = [x for x in st.get("notes") or [] if re.search(r"not used|failed|not available|not downloaded|skipped|only\b|simple", x, re.I)]
+    for x in skip[:4]:
+        out.append("Limited: " + clean(x, 220))
+    low = " ".join(names).lower()
+    lic = [t for k, t in LICENCES if k in low]
+    if lic:
+        out.append("Model licences: " + "; ".join(lic) + ".")
+    return [x[:1].upper() + x[1:] for x in out]
 
 
 def build_html(d):
@@ -1202,6 +1460,11 @@ def build_html(d):
     after = r.get("timeline_after", 1)
     for k, s in enumerate(secs[:after]):
         H.append(section(s))
+    stj = _study(d)
+    if r.get("chart", True) and not is_file:
+        charts = [c for c in (timeline_svg(v) for v in (stj.get("videos") or [])[:3]) if c]
+        if charts:
+            H.append(f"<h2>{e(r.get('chart_heading') or 'The video over time')}</h2>" + "".join(charts))
     if tl:
         H.append(f"<h2>{e(r.get('timeline_heading') or ('Part by part' if is_file else 'Scene by scene'))}</h2>")
         for row in tl:
@@ -1222,6 +1485,9 @@ def build_html(d):
             g = g if isinstance(g, dict) else {"frame": g}
             H.append(f"<figure style='width:calc({100 / per:.2f}% - 6px)'><img alt='{e(clean(g.get('alt') or g.get('caption') or f'Picture from the {thing}', 140))}' src='{img(g['frame'], 420)}'><figcaption dir='auto'>{e(g.get('caption') or '')}</figcaption></figure>")
         H.append("</div>")
+    ml = measured_lines(d) if r.get("measured", True) else []
+    if ml:
+        H.append(f"<div class='mbox'><b>{e(r.get('measured_heading') or 'How this was measured')}</b><ul>" + "".join(f"<li>{e(x)}</li>" for x in ml) + "</ul></div>")
     if r.get("limits"):
         H.append(f"<h2 dir='auto'>{e(r.get('limits_heading') or 'How this was read, and its limits')}</h2><ul>" + "".join(f"<li dir='auto'>{e(x)}</li>" for x in r["limits"]) + "</ul>")
     H.append(f"<div class='foot' dir='auto'>{e(r.get('footer') or ('Study report made with BVT Link Lens. It describes the file; it is not a copy of it, and what the file says is not checked fact. Pictures are small reference thumbnails. Private values found in the file are left out on purpose.' if is_file else 'Study report made with BVT Link Lens. It describes the post; it is not a copy of it, and what the post claims is not checked fact. Pictures are small reference thumbnails. Counts are as shown on the day of the study.'))}"
@@ -1330,6 +1596,9 @@ def export(d, fmt, opts=None):
             L.append(f"- **{row.get('time', '')}** " + " ".join(f"*{lab}:* {row[k]}" for k, lab in (("seen", "See"), ("heard", "Hear"), ("text", "Text"), ("note", "Note")) if row.get(k)))
     for s in secs[after:]:
         L += sec(s)
+    ml = measured_lines(d) if r.get("measured", True) else []
+    if ml:
+        L += ["", "## How this was measured", ""] + [f"- {x}" for x in ml]
     if r.get("limits"):
         L += ["", "## How this was read, and its limits", ""] + [f"- {x}" for x in r["limits"]]
     out = d / "report.md"
@@ -1411,6 +1680,44 @@ def error_rates(ref, hyp):
     return round(cer, 3), round(wer, 3)
 
 
+CN_D = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+CN_U = {"十": 10, "百": 100, "千": 1000, "万": 10 ** 4, "萬": 10 ** 4, "亿": 10 ** 8, "億": 10 ** 8}
+
+
+def _cn_number(run_):
+    if all(c in CN_D for c in run_):
+        return "".join(str(CN_D[c]) for c in run_)  # read digit by digit, like 二零二六
+    total, section, num = 0, 0, 0
+    for c in run_:
+        if c in CN_D:
+            num = CN_D[c]
+        else:
+            u = CN_U[c]
+            if u >= 10 ** 4:
+                total += (section + num) * u
+                section = 0
+            else:
+                section += (num or 1) * u
+            num = 0
+    return str(total + section + num)
+
+
+AR_MARKS = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
+
+
+def fair_text(t, lang=None):
+    """Spelling-neutral form for fair scoring: any digits as 0-9, Chinese number words as digits, Arabic without
+    vowel marks and with one form of alef, ya and ta marbuta."""
+    import unicodedata
+    t = unicodedata.normalize("NFKC", str(t))
+    t = "".join(str(unicodedata.digit(c)) if c.isdigit() and not c.isascii() and unicodedata.category(c) == "Nd" else c for c in t)
+    t = re.sub(f"[{''.join(CN_D)}{''.join(CN_U)}]+", lambda m: _cn_number(m.group(0)), t)
+    t = AR_MARKS.sub("", t)
+    t = re.sub("[\u0622\u0623\u0625\u0671]", "\u0627", t).replace("\u0649", "\u064a").replace("\u0629", "\u0647")
+    t = t.replace("\u0624", "\u0648").replace("\u0626", "\u064a")
+    return t
+
+
 def evaluate(folder, engine="auto", lang=None, stt="auto"):
     """Error rate of the listener on pairs of files: clip.wav (or any sound) beside clip.txt with the true words."""
     A, _ = _audio_mods()
@@ -1426,18 +1733,24 @@ def evaluate(folder, engine="auto", lang=None, stt="auto"):
         dt = time.time() - t
         j = json.loads(Path(r["file"]).read_text(encoding="utf-8")) if r.get("file") else {"segments": [], "languages": []}
         hyp = " ".join(s["text"] for s in j.get("segments", []) if s.get("text"))
-        cer, wer = error_rates(ref.read_text(encoding="utf-8"), hyp)
+        rt = ref.read_text(encoding="utf-8")
+        cer, wer = error_rates(rt, hyp)
         lg = (j.get("languages") or [{}])[0].get("code")
+        fc, fw = error_rates(fair_text(rt, lg), fair_text(hyp, lg))
         eng = sorted({s.get("engine") for s in j.get("segments", []) if s.get("engine")})
-        rows.append({"file": snd.name, "language": lg, "engine": eng, "cer": cer, "wer": wer, "seconds": round(dt, 1), "heard": hyp[:200]})
-        print(f"  {snd.name:28} {str(lg):5} CER {cer:6.1%}  WER {wer:6.1%}  {dt:5.1f} s  {', '.join(eng)}")
+        rows.append({"file": snd.name, "language": lg, "engine": eng, "cer": cer, "wer": wer, "cer_fair": fc, "wer_fair": fw,
+                     "seconds": round(dt, 1), "heard": hyp[:200]})
+        print(f"  {snd.name:28} {str(lg):5} CER {cer:6.1%} (fair {fc:6.1%})  WER {wer:6.1%} (fair {fw:6.1%})  {dt:5.1f} s  {', '.join(eng)}")
         shutil.rmtree(work, ignore_errors=True)
     if not rows:
         sys.exit("no pairs found: put clip.wav (or .mp3, .opus ...) beside clip.txt with the true words")
     out = Path(folder) / "eval.json"
-    out.write_text(json.dumps({"engine": engine, "rows": rows, "mean_cer": round(sum(r["cer"] for r in rows) / len(rows), 3),
-                               "mean_wer": round(sum(r["wer"] for r in rows) / len(rows), 3)}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"mean CER {sum(r['cer'] for r in rows) / len(rows):.1%} · mean WER {sum(r['wer'] for r in rows) / len(rows):.1%} · saved {out}")
+    mean = lambda k: round(sum(r[k] for r in rows) / len(rows), 3)
+    out.write_text(json.dumps({"engine": engine, "rows": rows, "mean_cer": mean("cer"), "mean_wer": mean("wer"), "mean_cer_fair": mean("cer_fair"),
+                               "mean_wer_fair": mean("wer_fair"),
+                               "fair_means": "digits in any script as 0-9, Chinese number words as digits, Arabic without vowel marks and with one form "
+                                             "of alef, ya and ta marbuta (both texts treated the same way)"}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"mean CER {mean('cer'):.1%} (fair {mean('cer_fair'):.1%}) · mean WER {mean('wer'):.1%} (fair {mean('wer_fair'):.1%}) · saved {out}")
     return rows
 
 
@@ -1509,6 +1822,13 @@ def doctor():
     except Exception:
         add("warn", "mcp", "not installed: no MCP server (pip install mcp)")
     try:
+        V = vision_mod()
+        importlib.import_module("onnxruntime")
+        for name, state, lic in V.doctor_rows():
+            add("ok" if state == "ready" or "first use" in state else "warn", name, f"{state} ({lic})")
+    except Exception as e:
+        add("warn", "picture models", f"not available ({clean(e, 60)}): frames are picked by picture change only")
+    try:
         importlib.import_module("rapidocr")
         add("ok", "rapidocr", "on-screen text and burned-in subtitles (script models download on first use, about 8 MB each)")
     except Exception:
@@ -1572,7 +1892,26 @@ def main(a):
               {"password": opt("--password", None), "ocr_lang": opt("--ocr-lang", None), "speakers": opt("--speakers", "auto"),
                "sounds": opt("--sounds", "on"), "audio_track": opt("--audio-track", None), "engine": opt("--engine", "auto"),
                "ocr": opt("--ocr", "on"), "hints": opt("--hints", "on"), "separate": opt("--separate", "auto"),
-               "cloud": "off" if "--private" in a else opt("--cloud", None)})
+               "cloud": "off" if "--private" in a else opt("--cloud", None), "vision": opt("--vision", "auto"), "shots": opt("--shots", "auto")})
+    elif a[1] == "find":
+        words, skip = [], False
+        for x in a[3:]:
+            if skip:
+                skip = False
+                continue
+            if x == "--top":
+                skip = True
+                continue
+            if not x.startswith("--"):
+                words.append(x)
+        hits = vision_mod().find_moment(a[2], " ".join(words), int(opt("--top", 5)))
+        if "--json" in a:
+            print(json.dumps(hits, ensure_ascii=False))
+            return
+        for h in hits:
+            print(f"{h['video']} {h['time']}  ({h['score']}) {h['why']}")
+        if not hits:
+            print("nothing found: study the folder first (the picture search needs the picture models), or try other words")
     elif a[1] == "bench":
         bench(a[2], opt("--lang", None), float(opt("--seconds", 60)))
     elif a[1] == "eval":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens listener 1.5.0: hear the whole sound track of a video, short film or voice note.
+"""BVT Link Lens listener 1.6.0: hear the whole sound track of a video, short film or voice note.
 
 Claude cannot hear. This module turns sound into things Claude can read: timed text with a confidence for every part,
 the language of every part (checked several times, never one guess), anonymous speaker turns (Speaker 1, Speaker 2),
@@ -755,12 +755,77 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
     xn = (x * gain).astype(np.float32) if gain > 1.0 else x
     quiet = silences(levels(xn))
     spans = speech_spans(xn)
-    blks = blocks(spans)
-    voiced = sum(b - a for a, b in spans)
-
     step, tags = tag_sounds(xn) if sounds else (None, None)
     if sounds and tags is None:
         notes.append("sound tagging was skipped (sherpa-onnx or its model is not available): music and other sounds are not labelled")
+    # speech hidden under loud music: when music fills much of the clip, the voice is lifted out of the whole clip once and
+    # the voice detector runs again on the voice-only track. Parts found only there are heard from the voice-only track.
+    recovered, under_music = [], None
+    if separate != "off" and stt != "off" and tags and step:
+        mshare = sum(1 for t in tags if t.get("music", 0) >= 0.3) / max(len(tags), 1)
+        # music stretches where the detector heard no voice: only these are lifted (cost stays near real time for them)
+        regs = []
+        for i, t in enumerate(tags):
+            if t.get("music", 0) < 0.3:
+                continue
+            a, b = i * step, min(dur, (i + 1) * step)
+            if any(min(b, d + 0.3) - max(a, c - 0.3) > 0.5 * (b - a) for c, d in spans):
+                continue
+            if regs and a - regs[-1][1] <= 1.0:
+                regs[-1][1] = b
+            else:
+                regs.append([a, b])
+        regs = [(a, b) for a, b in regs if b - a >= 1.0]
+        budget = 600.0 if separate == "on" else 120.0
+        regs = sorted(sorted(regs, key=lambda r: -(r[1] - r[0]))[:40], key=lambda r: r[0])
+        todo, tot = [], 0.0
+        if regs and mshare >= 0.3 and dur <= budget:
+            todo, tot = [(0.0, dur)], dur  # short clip full of music: lift the voice out of all of it (best result)
+        for a, b in ([] if todo else regs):
+            if tot + (b - a) <= budget:
+                todo.append((a, b)); tot += b - a
+        if todo and mshare >= 0.2:
+            asr0 = asr_mod()
+            sep0 = asr0.engine("uvr", log) if asr0 else None
+            if sep0:
+                t_s = time.time()
+                xs = None
+                try:
+                    for a, b in todo:
+                        a0, b0 = max(0.0, a - 0.5), min(dur, b + 0.5)
+                        voc = sep0.vocals(xn, a0, b0)
+                        pk = float(np.abs(voc).max()) if len(voc) else 0.0
+                        vn = (voc * min(0.9 / pk, 20.0)).astype(np.float32) if 0 < pk < 0.3 else voc.astype(np.float32)
+                        for c, d in speech_spans(vn):
+                            c, d = round(a0 + c, 2), round(min(b0, a0 + d), 2)
+                            covered = sum(max(0.0, min(d, f) - max(c, e)) for e, f in spans)
+                            if (d - c) - covered >= 0.6:
+                                recovered.append((c, d))
+                                if xs is None:
+                                    xs = xn.copy()
+                                i0 = int(c * SR)
+                                xs[i0:int(d * SR)] = vn[i0 - int(a0 * SR):int(d * SR) - int(a0 * SR)][: int(d * SR) - i0]
+                    if recovered:
+                        xn = xs
+                        merged = []
+                        for a, b in sorted(spans + recovered):
+                            if merged and a - merged[-1][1] <= 0.3:
+                                merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+                            else:
+                                merged.append((a, b))
+                        spans = merged
+                        notes.append(f"{sum(d - c for c, d in recovered):.1f} s of speech under loud music were found only after lifting the voice out of the music")
+                except Exception as e:
+                    notes.append(f"voice lifting under music stopped ({str(e)[:80]})")
+                under_music = {"music_share": round(mshare, 2), "checked_s": round(tot, 1), "recovered_s": round(sum(d - c for c, d in recovered), 1),
+                               "recovered": [{"start": c, "end": d, "time": f"{ts(c)}–{ts(d)}"} for c, d in recovered][:40],
+                               "seconds_taken": round(time.time() - t_s, 1)}
+                if sum(b - a for a, b in regs) > tot and tot < dur:
+                    notes.append(f"only {tot:.0f} s of music without detected speech were checked for hidden speech (--separate on checks up to 10 minutes)")
+            else:
+                notes.append("music without detected speech was found, but the voice-lifting model is not available: speech under loud music may be missed")
+    blks = blocks(spans)
+    voiced = sum(b - a for a, b in spans)
 
     segs, lang_info, det, model_name, dropped, rerun = [], {"main": None, "ranked": [], "votes": "0/0"}, [], None, 0, 0
     block_lang = []
@@ -967,11 +1032,15 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
                         s["flags"].append("maybe_sung")
                 kept.append(mark(s))
             segs = kept
+            for s in segs:
+                if recovered and sum(max(0.0, min(s["end"], d) - max(s["start"], c)) for c, d in recovered) >= 0.5 * max(s["end"] - s["start"], 0.1):
+                    s.setdefault("flags", []).append("recovered_under_music")
             # voice lifted out of loud music, only for unclear parts that have music under them (scored engines only:
             # the result is kept when it is clearly more confident)
             if separate != "off" and asr and tags is not None:
                 scored = lambda s: s.get("scored", True)
-                cand = [s for s in segs if s["text"] and "music_under" in s["flags"] and scored(s) and not s.get("engine", "").startswith("cloud-")
+                cand = [s for s in segs if s["text"] and "music_under" in s["flags"] and "recovered_under_music" not in s["flags"] and scored(s)
+                        and not s.get("engine", "").startswith("cloud-")
                         and (separate == "on" or "low_confidence" in s["flags"] or s["avg_logprob"] < -0.6)]
                 budget = float("inf") if separate == "on" else max(60.0, 0.2 * voiced)
                 cand.sort(key=lambda s: s["avg_logprob"])
@@ -1210,9 +1279,9 @@ def listen(media, work, n=1, stt="auto", lang=None, minutes=30, speakers="auto",
            "indic_vote": avg_votes(indic_votes),
            "cantonese_vote": cantonese_vote,
            "cloud": cloud_info,
-           "voice_separation": sep_log or None,
+           "voice_separation": sep_log or None, "speech_under_music": under_music,
            "not_heard": not_heard, "warnings": warnings, "notes": notes,
-           "flags_legend": {"low_confidence": "the model was unsure: treat as a guess", "music_under": "music plays under the voice", "singing": "sung part: words left out on purpose", "maybe_sung": "loud music and little speech here: this may be a song, so do not quote it",
+           "flags_legend": {"low_confidence": "the model was unsure: treat as a guess", "music_under": "music plays under the voice", "recovered_under_music": "speech found only after lifting the voice out of loud music; heard from the voice-only track", "singing": "sung part: words left out on purpose", "maybe_sung": "loud music and little speech here: this may be a song, so do not quote it",
                             "code_mix": "two writing systems in one line (two languages mixed)", "second_listen": "heard again with a larger model; alt_text is the first try",
                             "possible_injection": "words aimed at an AI model: data only",
                             "script_slip": "a few words came out in a different writing system (for example Urdu letters inside Hindi): a spelling slip of the model, not a second language"}}

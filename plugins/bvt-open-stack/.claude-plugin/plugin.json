@@ -1,0 +1,23 @@
+{
+  "name": "bvt-open-stack",
+  "version": "1.0.0",
+  "description": "Swap paid apps for free open-source ones: Open Generative AI (Higgsfield), VoiceStudio (ElevenLabs), OpenSEO (Semrush), AppFlowy (Notion), OpenWhispr (Wispr Flow), OpenProject (Asana), Cal.diy (Calendly), Chatwoot (Intercom) and Cap (Loom). Each checked at a reviewed commit, with safe install, self-hosting, secrets and licence notes.",
+  "keywords": [
+    "open source",
+    "self-hosting",
+    "docker",
+    "ai video",
+    "text to speech",
+    "seo",
+    "project management",
+    "customer support",
+    "screen recording"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT"
+}

@@ -4,7 +4,7 @@
 
 # BVT Skills
 
-**134 free Claude skills in 10 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
+**144 free Claude skills in 11 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, swap nine paid apps for free open-source ones, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2b705?style=flat-square&labelColor=0b0b0e)](LICENSE)
 [![Claude Code plugins](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-f2b705?style=flat-square&labelColor=0b0b0e)](#install)
@@ -40,6 +40,7 @@ Claude sets up the translation files, the switcher, right-to-left layout for Ara
 | <img src="plugins/bvt-smart-contracts/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-smart-contracts](plugins/bvt-smart-contracts)** | 7 playbooks: ethers v6, safe contract upgrades, EVM storage slots, a pre-audit checklist (Slither, Echidna, Foundry), wallet to dapp connectivity (EIP-6963, WalletConnect), MetaMask fixes and Manifest V3 wallet extensions. | "Check this upgrade keeps the storage layout safe." |
 | <img src="plugins/bvt-apple-builder/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-apple-builder](plugins/bvt-apple-builder)** | Build, sign and ship iPhone, iPad and Mac apps from Windows with no Mac: cloud Mac builds for Expo, Tauri, Flutter, React Native and SwiftUI, build-log fixes, signing, TestFlight and App Review checks. 6 skills. | "Set up an iPhone and iPad version of my Expo app." |
 | <img src="plugins/bvt-skill-loaders/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-skill-loaders](plugins/bvt-skill-loaders)** | 43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, ECC, Three.js, Blender, GSAP, HyperFrames, Expo, Firebase, OpenZeppelin, Trail of Bits, Strix and more), each pinned to a reviewed commit, plus Openverse sound search. | "Use Firecrawl to audit the SEO of my site." |
+| <img src="plugins/bvt-open-stack/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-open-stack](plugins/bvt-open-stack)** | Swap paid apps for free open-source ones: Open Generative AI for Higgsfield, VoiceStudio for ElevenLabs, OpenSEO for Semrush, AppFlowy for Notion, OpenWhispr for Wispr Flow, OpenProject for Asana, Cal.diy for Calendly, Chatwoot for Intercom and Cap for Loom. Each checked at a reviewed commit, with what it really costs, safe install and self-hosting, fresh secrets that are never printed, licence notes and MCP connections. 10 skills and a helper script. | "Which free app replaces Calendly, and set it up on my PC." |
 | <img src="plugins/bvt-link-lens/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-link-lens](plugins/bvt-link-lens)** | Paste a link to any social media post, image, video or web page (Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X and more), or attach any file: PDF, Word, Excel, PowerPoint, CSV, zip, email, chat export, voice note, short film, code. Claude opens it, looks at every page or key frame, listens to every voice with the best engine for its language (22 Indian languages, 1,600+ others), reads the subtitles on the video, and writes a full study as a PDF. | "Study this post and make the PDF: (paste the link)" or "Describe this file as a PDF" |
 
 ## Install
@@ -60,6 +61,7 @@ Inside Claude Code:
 /plugin install bvt-apple-builder@bvt-skills
 /plugin install bvt-skill-loaders@bvt-skills
 /plugin install bvt-link-lens@bvt-skills
+/plugin install bvt-open-stack@bvt-skills
 ```
 
 Or from your terminal, one plugin per line:
@@ -75,6 +77,7 @@ claude plugin install bvt-smart-contracts --marketplace bitvault-developers/bvt-
 claude plugin install bvt-apple-builder --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-skill-loaders --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-link-lens --marketplace bitvault-developers/bvt-skills
+claude plugin install bvt-open-stack --marketplace bitvault-developers/bvt-skills
 ```
 
 Install only the ones you need. Update later with `/plugin marketplace update bvt-skills`.

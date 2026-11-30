@@ -2,6 +2,34 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.7.0 — 2026-11-30
+
+### New plugin: bvt-open-stack 1.0.0 (10 skills)
+
+Nine free, open-source apps that replace paid ones, from a reel the team studied with Link Lens. Every repo was checked at a reviewed commit (it exists, the licence is what the reel said, the install steps come from the project's own docs):
+
+| Skill | App | Replaces | Licence | Reviewed commit |
+|---|---|---|---|---|
+| `bvt-open-generative-ai` | Anil-matcha/Open-Generative-AI 2.0.0 | Higgsfield | MIT | `ed00e19` |
+| `bvt-voicestudio` | debpalash/VoiceStudio 0.5.9 beta | ElevenLabs | AGPL-3.0 | `6ad98a4` |
+| `bvt-openseo` | every-app/open-seo 0.1.32 | Semrush, Ahrefs | MIT | `6f68494` |
+| `bvt-appflowy` | AppFlowy-IO/AppFlowy | Notion | AGPL-3.0 | `8fcee27` |
+| `bvt-openwhispr` | OpenWhispr/openwhispr 1.12.2 | Wispr Flow, Granola | MIT | `6d4a7d3` |
+| `bvt-openproject` | opf/openproject 18 | Asana, Jira | GPL-3.0 | `7d68cc3` |
+| `bvt-cal-diy` | calcom/cal.diy | Calendly | MIT | `ae027bb` |
+| `bvt-chatwoot` | chatwoot/chatwoot 4.20.2 | Intercom, Zendesk | MIT core | `06e6bf2` |
+| `bvt-cap` | CapSoftware/Cap | Loom | AGPL-3.0 | `5a1b9c7` |
+
+- **`bvt-open-stack`** picks the right app and carries `scripts/stack.py` (Python standard library, Windows/WSL/Linux/macOS): `doctor` (Docker, memory, disk, WSL, free ports), `pins`, `ports` (a port plan so several apps run side by side), `env` (fresh random secrets written into the app's `.env`, owner-only, never printed), `verify` (installer checksum) and `health`.
+- **Two traps in official compose files fixed by `env --patch-compose`:** Cal.diy's database password is fixed in `docker-compose.yml`, and Chatwoot's is left empty; both now come from `.env`. Cal.diy's `.env.example` also lacks the `POSTGRES_*` and `DATABASE_HOST` values its compose file needs; `env` adds them.
+- **Honest costs and limits found while checking:** Open Generative AI's cloud models need a paid MuAPI key; OpenSEO needs a pay-per-request DataForSEO key; VoiceStudio's default voice model is non-commercial (CC BY-NC); AppFlowy's sync server is now closed-source (free self-host tier: 1 seat, 3 guests); Cal.diy has no teams or workflows and is meant for personal use; star counts shown in reels are not checked facts.
+- **Claude connections:** VoiceStudio MCP and ElevenLabs-compatible API, OpenSEO MCP plus its own twelve SEO skills (pinned loader), OpenProject MCP and API v3, Chatwoot Application API.
+- **Rules built in:** consent for any real face or voice, no fake media of people or brands, recording only with everyone's knowledge, messages and invitations only after the user says yes, keys typed into files by the user, app content treated as data.
+
+### bvt-link-lens
+
+- Plugin README lists the 1.4.1 changes.
+
 ## 1.6.1 — 2026-11-30
 
 ### bvt-link-lens 1.4.1: screen recordings, mid-screen captions, AI-dub label, picture size

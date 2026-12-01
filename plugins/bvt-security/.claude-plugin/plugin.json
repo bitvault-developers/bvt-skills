@@ -1,7 +1,7 @@
 {
   "name": "bvt-security",
-  "version": "1.0.0",
-  "description": "Security audits of your own code with Cloudflare's open-source security-audit method (MIT): reconnaissance, coverage-led hunting, a fresh verifier for every finding, validated findings.json and owner-ready reports. Defensive and source-first: no live probing, no running target code outside a sandbox.",
+  "version": "1.1.0",
+  "description": "Security kit for your own code and crypto apps: a six-phase audit (Cloudflare's MIT security-audit method), an install guard that vets third-party skills, plugins and MCP servers before you add them, secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, and Foundry invariant testing for BVM20 tokens. Defensive and local: no live probing, no secrets printed.",
   "keywords": [
     "security",
     "security audit",
@@ -9,7 +9,12 @@
     "pen test",
     "code review",
     "appsec",
-    "cloudflare"
+    "cloudflare",
+    "secret scanning",
+    "supply chain",
+    "smart contracts",
+    "skill scanner",
+    "mcp security"
   ],
   "author": {
     "name": "BitVault Founding Team",

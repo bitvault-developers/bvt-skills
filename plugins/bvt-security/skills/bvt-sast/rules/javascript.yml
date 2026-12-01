@@ -1,0 +1,127 @@
+# BitVault starter rules for Opengrep / Semgrep CE. MIT, BitVault Founding Team. Own code only.
+rules:
+  - id: bvt-js-eval-dynamic
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "eval() / new Function() on a value built at run time can run attacker code. Parse data with JSON.parse or a real parser instead."
+    metadata: {cwe: "CWE-95", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: new Function(..., $X)
+      - pattern-not: eval("...")
+      - pattern-not: new Function("...")
+  - id: bvt-js-child-process-shell
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "A shell command built from variables: an attacker-controlled value can add its own commands. Use execFile/spawn with an argument array and no shell."
+    metadata: {cwe: "CWE-78", category: security}
+    pattern-either:
+      - pattern: $CP.exec(`...${$X}...`, ...)
+      - pattern: $CP.execSync(`...${$X}...`, ...)
+      - pattern: $CP.exec($A + $B, ...)
+      - pattern: $CP.execSync($A + $B, ...)
+      - pattern: exec(`...${$X}...`, ...)
+      - pattern: execSync(`...${$X}...`, ...)
+      - pattern: '$CP.spawn($C, $ARGS, {..., shell: true, ...})'
+  - id: bvt-js-html-injection
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Writing HTML from a variable can run injected script (XSS). In a wallet or exchange this can steal keys or sign transactions. Use textContent, or sanitize with DOMPurify."
+    metadata: {cwe: "CWE-79", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = $X
+          - pattern: $EL.outerHTML = $X
+          - pattern: $EL.insertAdjacentHTML($POS, $X)
+          - pattern: document.write($X)
+          - pattern: '<$TAG dangerouslySetInnerHTML={{__html: $X}} />'
+      - pattern-not: $EL.innerHTML = "..."
+      - pattern-not: $EL.innerHTML = ''
+      - pattern-not: '<$TAG dangerouslySetInnerHTML={{__html: "..."}} />'
+  - id: bvt-js-weak-random-secret
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Math.random() is predictable. Never use it for keys, seeds, nonces, tokens, salts or codes: use crypto.getRandomValues() or crypto.randomBytes()."
+    metadata: {cwe: "CWE-338", category: security}
+    patterns:
+      - pattern: $V = <... Math.random() ...>
+      - metavariable-regex: {metavariable: $V, regex: '(?i).*(token|secret|key|seed|mnemonic|nonce|salt|passw|otp|pin|code|iv)$'}
+  - id: bvt-js-tls-check-off
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "TLS certificate checks are switched off: anyone on the network can read or change the traffic (API keys, orders, balances)."
+    metadata: {cwe: "CWE-295", category: security}
+    pattern-either:
+      - pattern: "{..., rejectUnauthorized: false, ...}"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+      - pattern: process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0"
+  - id: bvt-js-jwt-verify-no-algorithms
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "jwt.verify without an algorithms list: pin the algorithms you issue (for example ['HS256'] or ['RS256']) so a token cannot pick a weaker one."
+    metadata: {cwe: "CWE-347", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: $JWT.verify($T, $K)
+          - pattern: $JWT.verify($T, $K, $CB)
+      - pattern-not: '$JWT.verify($T, $K, {..., algorithms: $A, ...}, ...)'
+      - metavariable-regex: {metavariable: $JWT, regex: '(?i)^(jwt|jsonwebtoken)$'}
+  - id: bvt-js-wallet-secret-in-web-storage
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "A seed phrase, private key or secret saved in localStorage/sessionStorage can be read by any script on the page (XSS, extensions). Keep it encrypted in the OS keystore or an encrypted vault, and only in memory while unlocked."
+    metadata: {cwe: "CWE-922", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: localStorage.setItem($K, $V)
+          - pattern: sessionStorage.setItem($K, $V)
+          - pattern: window.localStorage.setItem($K, $V)
+      - metavariable-regex: {metavariable: $K, regex: '(?i).*(mnemonic|seed|private|priv_?key|secret|keystore|password).*'}
+  - id: bvt-js-postmessage-any-origin
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "postMessage to '*' lets any page that embeds or opens this one read the message. Name the exact target origin."
+    metadata: {cwe: "CWE-345", category: security}
+    pattern: $W.postMessage($M, "*")
+  - id: bvt-js-message-listener-no-origin-check
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "A 'message' listener that never checks event.origin accepts commands from any page. Check event.origin against an allowlist first."
+    metadata: {cwe: "CWE-346", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: window.addEventListener("message", ($E) => { ... })
+          - pattern: window.addEventListener("message", function ($E) { ... })
+      - pattern-not: |
+          window.addEventListener("message", ($E) => { ... <... $E.origin ...>; ... })
+      - pattern-not: |
+          window.addEventListener("message", function ($E) { ... <... $E.origin ...>; ... })
+  - id: bvt-electron-unsafe-webpreferences
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Unsafe Electron window setting: any script in the page could reach Node.js or bypass web security. Keep nodeIntegration false, contextIsolation true, sandbox true and webSecurity true; expose only narrow functions through a preload contextBridge."
+    metadata: {cwe: "CWE-94", category: security}
+    pattern-either:
+      - pattern: "{..., nodeIntegration: true, ...}"
+      - pattern: "{..., nodeIntegrationInWorker: true, ...}"
+      - pattern: "{..., contextIsolation: false, ...}"
+      - pattern: "{..., webSecurity: false, ...}"
+      - pattern: "{..., sandbox: false, ...}"
+      - pattern: "{..., allowRunningInsecureContent: true, ...}"
+  - id: bvt-electron-open-external-unchecked
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "shell.openExternal with a value from the page can launch any program or file URL. Allow only https:// links on an allowlist."
+    metadata: {cwe: "CWE-939", category: security}
+    patterns:
+      - pattern: $SHELL.openExternal($URL, ...)
+      - pattern-not: $SHELL.openExternal("...", ...)
+  - id: bvt-chrome-external-messages
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "This extension accepts messages from other extensions or web pages. Check sender.id / sender.origin against an allowlist before acting, and never sign or reveal keys on such a message without a user prompt."
+    metadata: {cwe: "CWE-346", category: security}
+    pattern-either:
+      - pattern: chrome.runtime.onMessageExternal.addListener(...)
+      - pattern: chrome.runtime.onConnectExternal.addListener(...)

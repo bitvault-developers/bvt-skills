@@ -19,6 +19,8 @@
 - Content: Markdown guidance for a six-phase defensive audit, one JSON schema, two validators and their tests.
 - The validators load only Node's built-in `fs`, `path` and `util`, read the one file passed to them, write nothing and make no network calls. The tests spawn Node and `mkfifo` against temporary files.
 - No install scripts, no downloads, no links other than the Cloudflare blog, the repo itself and skills.sh.
+- Upstream checked again on 1 Dec 2026: still no commits after `c1c8a8c`, so the pin stays.
+- Windows: the validators refuse to run on native Windows (issue #53, no `O_NOFOLLOW`/`O_NONBLOCK` there); the BVT notes say to run them in WSL. A community fork claims a fix; it is not used (look-alike forks are how the 2026 fake-skill campaigns spread).
 - Known upstream gaps (open issues at review time): #148 (the audited repo can try to steer the auditor through its own files and report rendering) and #129 (fail closed when the sandbox is not really isolated). The BVT notes cover both. Upstream had no merges after September 2026.
 
 ## Re-check and re-pin

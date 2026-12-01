@@ -2,6 +2,34 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.11.0 — 2026-12-01
+
+Both directions picked after the 1.10 reels: grow the new security kit and the video director, and start Link Lens 1.7. 151 skills in 12 plugins.
+
+### bvt-security 1.1.0: from one audit skill to a security kit (5 new skills)
+
+- **`bvt-skill-install-guard`** (new, Python standard library only): checks a skill or plugin folder, or a GitHub repo at a pinned 40-character commit, before you install it. Verdict ALLOW, REVIEW or BLOCK, with exit codes for scripts. It looks for hidden programs and archives (by file type and by magic bytes), the 2026 fake-skill patterns (FakeGit/SmartLoader LuaJIT loaders, the TrojanPony/MopsStealer `GUP.exe` + `gup.xml` + `libcurl.dll` side-load, Defender exclusions, RuntimeBroker in ProgramData, scheduled tasks and Run keys), download-and-run lines, webhooks and paste sites, stealer paths (browser logins, wallets, SSH keys), tunnels, raw internet IPs, obfuscation, hidden Unicode and HTML comments, install scripts and hooks, and prompt-injection lines ("ignore previous instructions", "don't tell the user", auto-approve). Docs, tests, CI files and official installers are weighed down so real projects are not blocked: the Trail of Bits, OpenZeppelin, Cloudflare, open video director and Strix skill repos all come out REVIEW. Optional second opinion: Cisco's skill-scanner (Apache 2.0).
+- **`bvt-secrets-scan`** (new): Betterleaks 1.10.1 (MIT; Gitleaks 8.30.1 as a fallback), downloaded from the official releases and checked by SHA-256. Scans the working tree or the whole history with `--redact`; the report drops the secret, the matched line, the fingerprint and the author email, and says to rotate first, then clean history. Live checking against providers stays off.
+- **`bvt-deps-supplychain`** (new): OSV-Scanner 2.7.1 (Apache 2.0, SHA-256 pinned) for known holes, plus a standard-library checker for npm, pip and pyproject: packages from outside the registry, open version ranges, lookalike names of popular packages (typosquats, with swapped letters counted), install scripts, missing lock-file integrity, extra package indexes. zizmor `--offline` for GitHub Actions.
+- **`bvt-sast`** (new): BVT rule packs for JavaScript/TypeScript, Python and Solidity (MIT, written for BVT; 24 of 24 rule tests pass), run with Semgrep CE 1.187.0 or Opengrep 1.33.1 (signature-checked install). The Semgrep registry rules are not copied (their licence forbids it), and CodeQL is not used on private commercial code (it is not free there).
+- **`bvt-contracts-bvm20`** (new): a Foundry template for BVM20 tokens with an invariant handler (supply never changes, balances add up to the supply, no balance above the supply) and unit tests; compiled with solc 0.8.28, forge-std 1.17.0 and OpenZeppelin 5.4.0. Slither, Echidna, Medusa and Halmos are AGPL: local use only. Aderyn is retired (and GPL-3.0), so it is not used.
+- **`bvt-security-audit`**: upstream re-checked (no new commits since `c1c8a8c`); the validators fail on native Windows (upstream issue #53), so run them in WSL.
+- Tests: 17 (guard and tools).
+
+### bvt-open-stack 1.1.1: cheaper video, safe models
+
+- **`bvt-open-video-director`**: a cost table for a 20-30 second reel. A rented RTX 4090 on Vast.ai (from about $0.27 an hour, about $0.40-$1.25 a reel) is the new default, then RunPod, Comfy Cloud, paid Colab and Kaggle (free, draft tier only). Colab's free tier forbids web UIs and tunnels; an AMD RX 580 cannot run these video models (stills only, through stable-diffusion.cpp Vulkan).
+- Rented GPUs are reached through an SSH tunnel (ComfyUI stays on 127.0.0.1), weights live on a network volume and are pinned by SHA-256, and the pod is stopped after the reel.
+- A commercial-safe model list: FLUX.2 Klein 4B, Wan, Qwen-Image-Edit, Chatterbox, ACE-Step, BiRefNet and FILM are fine; LTX-2 only while the group's yearly revenue is under $10M and within its licence; FLUX.2 Klein 9B and dev, FLUX 3 Klein (terms unread), HuMo and MiniMax H3 are out. Comfy Cloud needs an `X-API-Key` header that the pack does not send yet.
+
+### bvt-link-lens 1.7.0 (first pass)
+
+- **8-bit shot finder:** the first time, Link Lens makes an 8-bit copy of TransNetV2 on the user's machine (static quantization tuned on ffmpeg's own test pictures, about 20 seconds) and checks it against the full model on different test pictures before using it. About 2.5 times faster (0.20 s against 0.51 s per 100-frame window here) with the same cuts on the test videos, so the AI shot finder now covers clips up to 7.5 minutes (25 with `deep`). Needs `onnx`; `LENS_TRANSNET=full` turns it off.
+- **PP-OCRv6 text on screen:** the PP-OCRv6 small text finder for every script and its reader for Latin, Chinese and Japanese (RapidOCR 3.10); PP-OCRv5 readers stay for Devanagari, Tamil, Telugu, Arabic, Cyrillic, Korean, Thai and Greek. On reel-like test frames in eight scripts the share of letters read right went from 0.84 to 0.96. English lines next to Hindi or Tamil ones are re-read by the Latin reader. RapidOCR 3.10 needs python-bidi for Arabic, now installed and checked by `doctor`. `LENS_OCR=fast` keeps the 1.6 models.
+- **MCP Registry ready:** `dist/bvt-link-lens-mcp-1.7.0.mcpb` (MCPB 0.4, "uv" server; built byte-for-byte the same every time by `plugins/bvt-link-lens/mcpb/build_mcpb.py`) and `server.json` for `io.github.bitvault-developers/link-lens`, checked against the official schemas. Publishing needs the owner's GitHub login: the steps are in the listening guide.
+- Not in this pass: offline translation (IndicTrans2 needs its own text toolkit and a model conversion with PyTorch; Claude translates in the chat meanwhile). Tamil and Telugu on-screen text already used the PP-OCRv5 readers.
+- Tests: 77.
+
 ## 1.10.0 — 2026-12-01
 
 Three tools from Instagram reels, checked against their real repos before adding (the reels' claims were checked too).

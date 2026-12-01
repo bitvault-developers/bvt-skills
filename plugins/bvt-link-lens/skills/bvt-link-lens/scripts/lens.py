@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.6.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.7.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
@@ -36,7 +36,7 @@ lens_mcp.py (same folder) runs Link Lens as an MCP server for Claude Desktop, Cl
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.6)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.7)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
@@ -1830,9 +1830,18 @@ def doctor():
         add("warn", "picture models", f"not available ({clean(e, 60)}): frames are picked by picture change only")
     try:
         importlib.import_module("rapidocr")
-        add("ok", "rapidocr", "on-screen text and burned-in subtitles (script models download on first use, about 8 MB each)")
+        import lens_ocr as O
+        v6 = O.have_v6()
+        add("ok" if v6 or os.environ.get("LENS_OCR", "").lower() == "fast" else "warn", "rapidocr",
+            "on-screen text: PP-OCRv6 small text finder and Latin/Chinese/Japanese reader, PP-OCRv5 readers for other scripts (about 8 MB each, on first use)"
+            if v6 else "older than 3.10 or LENS_OCR=fast: the PP-OCRv5 models are used (pip install -U \"rapidocr>=3.10\" for the more exact PP-OCRv6 ones)")
+        try:
+            importlib.import_module("bidi")
+            add("ok", "python-bidi", "Arabic and other right-to-left text on screen")
+        except Exception:
+            add("warn", "python-bidi", "not installed: Arabic text on screen cannot be read (pip install python-bidi)")
     except Exception:
-        add("warn", "rapidocr", "not installed: on-screen text is read by Claude from the frames only (pip install rapidocr onnxruntime)")
+        add("warn", "rapidocr", "not installed: on-screen text is read by Claude from the frames only (pip install \"rapidocr>=3.10\" onnxruntime python-bidi)")
     add("ok" if shutil.which("deno") else "warn", "deno", "found: yt-dlp can solve YouTube's JavaScript" if shutil.which("deno") else
         "not installed: on the user's own computer, YouTube downloads need Deno (https://deno.com) and yt-dlp-ejs")
     lo = shutil.which("soffice") or shutil.which("libreoffice")

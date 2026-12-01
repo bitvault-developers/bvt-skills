@@ -169,3 +169,12 @@ The small models for voices and sound labels (about 75 MB) download once from th
 - Claude Code: `claude mcp add bvt-link-lens -- python3 /full/path/to/scripts/lens_mcp.py`
 - Claude Desktop: add `"bvt-link-lens": {"command": "python3", "args": ["/full/path/to/scripts/lens_mcp.py"]}` under `mcpServers`.
 - Local files are read only from allowed folders (`LENS_MCP_ROOTS`, default the folder the server starts in and `~/LinkLens/in`); results go to `~/LinkLens/out/<job>`. Links must be http or https. Cloud engines stay off unless the call asks and the key is set. Needs `pip install mcp` (1.x or 2.x).
+- One-click install (1.7): `dist/bvt-link-lens-mcp-<version>.mcpb` is an MCP Bundle (MCPB 0.4, "uv" server). Open it with Claude Desktop (or another MCPB app): it asks for the folder files may be read from and the folder for reports, then installs the Python packages with uv. ffmpeg must be on the PATH. Rebuild it after changing any script: `python3 plugins/bvt-link-lens/mcpb/build_mcpb.py` (the same files always give the same SHA-256; `--check` tells whether `dist/` and `server.json` are up to date).
+
+### Listing it in the official MCP Registry (owner steps, once per version)
+
+The registry lists `io.github.bitvault-developers/link-lens` from `plugins/bvt-link-lens/mcpb/server.json`, which points at the bundle in a GitHub release and carries its SHA-256. Only a GitHub account that belongs to the bitvault-developers organisation can publish under that name (make the membership public if the publish is refused). Claude never publishes for the user.
+
+1. Create the release and attach the bundle: `gh release create link-lens-v1.7.0 dist/bvt-link-lens-mcp-1.7.0.mcpb --repo bitvault-developers/bvt-skills --title "BVT Link Lens 1.7.0 (MCPB)" --notes "MCP Bundle for BVT Link Lens 1.7.0"` (or upload it on the GitHub releases page with the tag `link-lens-v1.7.0`). The file name must keep "mcp" in it.
+2. Install the publisher from the official releases (github.com/modelcontextprotocol/registry, `mcp-publisher`), then in `plugins/bvt-link-lens/mcpb`: `mcp-publisher validate`, `mcp-publisher login github` (a device code in the browser), `mcp-publisher publish`.
+3. Check: `curl "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.bitvault-developers/link-lens"`.

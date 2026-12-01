@@ -1,0 +1,31 @@
+[project]
+name = "bvt-link-lens-mcp"
+version = "1.7.0"
+description = "BVT Link Lens as an MCP server: study a post, link or file and build a PDF report."
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "mcp>=1.2",
+    "numpy",
+    "pillow",
+    "onnxruntime",
+    "onnx",
+    "sherpa-onnx",
+    "faster-whisper",
+    "rapidocr>=3.10",
+    "python-bidi",
+    "opencv-python-headless",
+    "tokenizers",
+    "c2pa-python",
+    "pypdfium2",
+    "segno",
+    "openpyxl",
+    "chardet",
+    "defusedxml",
+    "yt-dlp[default]",
+    "yt-dlp-ejs",
+    "gallery-dl",
+]
+
+[tool.uv]
+package = false

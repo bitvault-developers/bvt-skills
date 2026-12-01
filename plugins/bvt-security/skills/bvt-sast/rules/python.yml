@@ -1,0 +1,73 @@
+# BitVault starter rules for Opengrep / Semgrep CE. MIT, BitVault Founding Team. Own code only.
+rules:
+  - id: bvt-py-shell-command
+    languages: [python]
+    severity: ERROR
+    message: "A shell command built from variables, or shell=True: an attacker-controlled value can add its own commands. Pass an argument list with shell=False."
+    metadata: {cwe: "CWE-78", category: security}
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - patterns:
+          - pattern: os.system($X)
+          - pattern-not: os.system("...")
+      - patterns:
+          - pattern: os.popen($X, ...)
+          - pattern-not: os.popen("...", ...)
+  - id: bvt-py-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: "eval()/exec() on a value built at run time can run attacker code. Use json.loads, ast.literal_eval or a real parser."
+    metadata: {cwe: "CWE-95", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: eval($X, ...)
+          - pattern: exec($X, ...)
+      - pattern-not: eval("...", ...)
+      - pattern-not: exec("...", ...)
+  - id: bvt-py-unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: "pickle, marshal, shelve and unsafe YAML loading run code hidden in the data. Never load them from users, the network or downloads; use JSON or yaml.safe_load."
+    metadata: {cwe: "CWE-502", category: security}
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: marshal.loads(...)
+      - pattern: shelve.open(...)
+      - pattern: yaml.load($X)
+      - pattern: yaml.load(..., Loader=yaml.Loader, ...)
+      - pattern: yaml.load(..., Loader=yaml.UnsafeLoader, ...)
+      - pattern: yaml.unsafe_load(...)
+  - id: bvt-py-tls-check-off
+    languages: [python]
+    severity: ERROR
+    message: "TLS certificate checks are switched off: anyone on the network can read or change the traffic (API keys, orders, balances)."
+    metadata: {cwe: "CWE-295", category: security}
+    pattern-either:
+      - pattern: requests.$M(..., verify=False, ...)
+      - pattern: httpx.$M(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context(...)
+      - pattern: $CTX.check_hostname = False
+  - id: bvt-py-weak-random-secret
+    languages: [python]
+    severity: ERROR
+    message: "The random module is predictable. Never use it for keys, seeds, nonces, tokens, salts or codes: use secrets.token_bytes / secrets.token_hex / secrets.choice."
+    metadata: {cwe: "CWE-338", category: security}
+    patterns:
+      - pattern: $V = <... random.$F(...) ...>
+      - metavariable-regex: {metavariable: $V, regex: '(?i).*(token|secret|key|seed|mnemonic|nonce|salt|passw|otp|pin|code|iv)$'}
+  - id: bvt-py-flask-debug
+    languages: [python]
+    severity: WARNING
+    message: "Flask debug mode gives anyone who reaches the server a Python console. Never run debug=True outside your own machine."
+    metadata: {cwe: "CWE-489", category: security}
+    pattern: $APP.run(..., debug=True, ...)
+  - id: bvt-py-bind-all-interfaces
+    languages: [python]
+    severity: INFO
+    message: "Listening on 0.0.0.0 opens this service to the whole network. For admin panels, RPC and stratum control ports, bind 127.0.0.1 and put a proxy with authentication in front."
+    metadata: {cwe: "CWE-1327", category: security}
+    pattern-either:
+      - pattern: $APP.run(..., host="0.0.0.0", ...)
+      - pattern: uvicorn.run(..., host="0.0.0.0", ...)
+      - pattern: $SOCK.bind(("0.0.0.0", $PORT))

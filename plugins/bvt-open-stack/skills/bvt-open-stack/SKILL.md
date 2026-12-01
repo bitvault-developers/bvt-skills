@@ -10,7 +10,7 @@ Ten free, open-source tools that replace paid ones (nine apps checked on 30 Nov 
 | Job | Paid app | Free app | Skill | Runs as |
 |---|---|---|---|---|
 | AI images, video, lip sync | Higgsfield | Open Generative AI (MIT) | `bvt-open-generative-ai` | desktop app or Docker |
-| A short film from one line (story, shots, video, voice, music, captions) | Higgsfield | Open video director (MIT, community skill pack) | `bvt-open-video-director` | Claude + ComfyUI on your own GPU or Google Colab |
+| A short film from one line (story, shots, video, voice, music, captions) | Higgsfield | Open video director (MIT, community skill pack) | `bvt-open-video-director` | Claude + ComfyUI on a rented 24 GB GPU (about $0.40-$2 a reel), your own NVIDIA GPU or paid Colab |
 | Voices, dubbing, speech to text | ElevenLabs | VoiceStudio (AGPL-3.0) | `bvt-voicestudio` | desktop app |
 | Keywords, ranks, backlinks, site audits | Semrush, Ahrefs | OpenSEO (MIT) | `bvt-openseo` | Docker, Cloudflare or hosted |
 | Notes, docs, wiki, databases | Notion | AppFlowy (AGPL-3.0) | `bvt-appflowy` | desktop and phone apps |

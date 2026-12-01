@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens MCP server 1.6.0: use Link Lens from Claude Desktop, Claude Code, Cursor or any MCP client.
+"""BVT Link Lens MCP server 1.7.0: use Link Lens from Claude Desktop, Claude Code, Cursor or any MCP client.
 
   python3 lens_mcp.py            runs over stdio (what desktop clients expect)
 

@@ -1,5 +1,5 @@
 """Offline tests for the BVT Link Lens engine. Run: python3 -m unittest discover -s tests -v"""
-import importlib.util, json, sys, tempfile, unittest
+import importlib.util, json, re, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -857,6 +857,104 @@ class Vision(unittest.TestCase):
         self.assertEqual(self.V.mode({"vision": "light"}, "deep"), "light")
         self.assertEqual(self.V.mode({}, "standard"), "full")
         self.assertTrue(callable(self.M.find_moment))
+
+
+class Release17(unittest.TestCase):
+    """1.7: PP-OCRv6 text finder and readers, the 8-bit shot finder, the MCPB bundle and registry entry."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "skills" / "bvt-link-lens" / "scripts"))
+        import lens_vision, lens_ocr
+        cls.V, cls.O = lens_vision, lens_ocr
+
+    def test_ocr_models_by_script(self):
+        p, name = self.O.ocr_params("latin", True)
+        self.assertEqual((p["Det.ocr_version"], p["Det.model_type"], p["Rec.ocr_version"], p["Rec.lang_type"]), ("PP-OCRv6", "small", "PP-OCRv6", "en"))
+        p, name = self.O.ocr_params("ta", True)
+        self.assertEqual((p["Det.ocr_version"], p["Rec.ocr_version"], p["Rec.model_type"], p["Rec.lang_type"]), ("PP-OCRv6", "PP-OCRv5", "mobile", "ta"))
+        self.assertIn("PP-OCRv5 mobile reader (ta)", name)
+        p, _ = self.O.ocr_params("japan", False)  # RapidOCR older than 3.10: the 1.6 models
+        self.assertEqual((p["Det.ocr_version"], p["Rec.lang_type"]), ("PP-OCRv5", "ch"))
+        for rec in set(self.O.OCR_FOR_SCRIPT.values()):
+            self.assertTrue(self.O.ocr_params(rec, True)[0]["Rec.lang_type"])
+
+    def test_one_reader_for_latin_chinese_japanese(self):
+        self.assertEqual(self.O.pick_readers(["Han"], True), ["ch"])
+        self.assertEqual(self.O.pick_readers(["Kana", "Han"], True), ["japan"])
+        self.assertEqual(self.O.pick_readers(["Han"], False), ["ch", "latin"])
+        self.assertEqual(self.O.pick_readers(["Devanagari", "Tamil"], True), ["devanagari", "ta", "latin"])
+
+    def test_fast_switch_uses_old_models(self):
+        import os
+        old = os.environ.get("LENS_OCR")
+        os.environ["LENS_OCR"] = "fast"
+        try:
+            self.assertFalse(self.O.have_v6())
+        finally:
+            os.environ.pop("LENS_OCR") if old is None else os.environ.__setitem__("LENS_OCR", old)
+
+    def test_latin_lines_swapped_only_when_surer(self):
+        hindi = [{"text": "हर महीने बजट", "score": 0.95, "y": 100, "h": 40}, {"text": "saved me mone", "score": 0.9, "y": 200, "h": 40}]
+        latin = [{"text": "saved me money", "score": 0.97, "y": 202, "h": 40}, {"text": "xx", "score": 0.99, "y": 100, "h": 40}]
+        out = self.O.better_latin(hindi, latin)
+        self.assertEqual([o["text"] for o in out], ["हर महीने बजट", "saved me money"])
+        unsure = [{"text": "saved me money", "score": 0.5, "y": 200, "h": 40}]
+        self.assertEqual(self.O.better_latin(hindi, unsure)[1]["text"], "saved me mone")
+        self.assertGreater(self.O.latin_share("Follow for part two"), 0.9)
+        self.assertEqual(self.O.latin_share("தினமும்"), 0.0)
+
+    def test_int8_shot_finder_limits_and_switch(self):
+        import os
+        self.assertGreater(self.V.SHOTS_AI_MAX_S_INT8["standard"], self.V.SHOTS_AI_MAX_S["standard"])
+        self.assertGreater(self.V.SHOTS_AI_MAX_S_INT8["deep"], self.V.SHOTS_AI_MAX_S["deep"])
+        self.assertTrue(set(self.V.CAL_SOURCES).isdisjoint(self.V.CHECK_SOURCES))  # checked on pictures it was not tuned on
+        os.environ["LENS_TRANSNET"] = "full"
+        try:
+            self.assertIsNone(self.V.transnet_int8(log=lambda *a: None))
+        finally:
+            os.environ.pop("LENS_TRANSNET")
+
+    def test_test_windows_have_a_cut_and_a_fade(self):
+        import shutil
+        if not shutil.which("ffmpeg"):
+            self.skipTest("no ffmpeg")
+        w = self.V.test_windows(self.V.CHECK_SOURCES[:2])
+        self.assertEqual(len(w), 4)
+        self.assertEqual(w[0].shape, (100, 27, 48, 3))
+        import numpy as np
+        jump = np.abs(np.diff(w[0].astype(np.float32), axis=0)).mean(axis=(1, 2, 3))
+        self.assertEqual(int(jump.argmax()), 49)  # the hard cut sits between frames 49 and 50
+
+    def test_mcpb_bundle_and_registry_entry(self):
+        import hashlib, zipfile
+        mc = ROOT / "mcpb"
+        man = json.loads((mc / "manifest.json").read_text())
+        sj = json.loads((mc / "server.json").read_text())
+        plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
+        self.assertEqual(man["version"], plugin["version"])
+        self.assertEqual(sj["version"], plugin["version"])
+        self.assertEqual(man["server"]["type"], "uv")
+        self.assertTrue(sj["name"].startswith("io.github.bitvault-developers/"))
+        self.assertLessEqual(len(sj["description"]), 100)
+        pkg = sj["packages"][0]
+        self.assertEqual(pkg["registryType"], "mcpb")
+        self.assertIn("mcp", pkg["identifier"].rsplit("/", 1)[-1])  # the registry needs "mcp" in the file's address
+        self.assertTrue(pkg["identifier"].startswith("https://github.com/bitvault-developers/bvt-skills/releases/download/"))
+        self.assertRegex(pkg["fileSha256"], r"^[a-f0-9]{64}$")
+        tools = {t["name"] for t in man["tools"]}
+        src = (ROOT / "skills" / "bvt-link-lens" / "scripts" / "lens_mcp.py").read_text()
+        self.assertEqual(tools, set(re.findall(r"def (lens_[a-z_]+)\(", src)))
+        bundle = ROOT.parents[1] / "dist" / f"bvt-link-lens-mcp-{man['version']}.mcpb"
+        if bundle.exists():
+            self.assertEqual(hashlib.sha256(bundle.read_bytes()).hexdigest(), pkg["fileSha256"])
+            names = zipfile.ZipFile(bundle).namelist()
+            self.assertIn("manifest.json", names)
+            self.assertIn("src/lens_mcp.py", names)
+            self.assertFalse([n for n in names if n.endswith((".env", ".pem", ".key")) or "__pycache__" in n])
+        deps = (mc / "pyproject.toml").read_text()
+        for gpl_or_paid in ("extract-msg", "weasyprint", "playwright"):
+            self.assertNotIn(gpl_or_paid, deps)  # optional extras stay optional
 
 
 if __name__ == "__main__":

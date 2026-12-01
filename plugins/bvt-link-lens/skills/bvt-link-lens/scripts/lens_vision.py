@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""BVT Link Lens picture engine 1.6.0: finds the cuts, picks the frames worth looking at, and describes them.
+"""BVT Link Lens picture engine 1.7.0: finds the cuts, picks the frames worth looking at, and describes them.
 
-- TransNetV2 (Soucek and Lokoc, MIT): an AI shot-cut finder, used on clips up to 3 minutes (10 with --detail deep).
+- TransNetV2 (Soucek and Lokoc, MIT): an AI shot-cut finder. The first time, an 8-bit copy is made on this machine from
+  the pinned model (about 20 seconds; needs the onnx package): about 2.5 times faster with the same cuts on the tests.
+  Used on clips up to 7.5 minutes (25 with --detail deep); without the 8-bit copy, 3 and 10 minutes.
   Longer clips use the simple picture-change count, which is faster and less exact.
 - SigLIP 2 base (Google, Apache 2.0): turns each candidate frame into a "meaning" vector. Frames are picked for
   coverage (one per shot), difference from what is already picked, and sharpness; near copies are dropped.
@@ -40,7 +42,14 @@ MODELS = {
                             "tokenizer.json": None}},
 }
 LABEL = {"transnet": "TransNetV2", "siglip2": "SigLIP 2 base", "florence2": "Florence-2 base"}
-SHOTS_AI_MAX_S = {"standard": 180, "deep": 600}
+SHOTS_AI_MAX_S = {"standard": 180, "deep": 600}  # the full-size shot finder
+SHOTS_AI_MAX_S_INT8 = {"standard": 450, "deep": 1500}  # the 8-bit copy: the same time budget
+INT8 = ROOT / "transnet" / "transnetv2-int8.onnx"
+# Moving test pictures made by ffmpeg itself (the same on every machine): what the 8-bit copy is tuned and checked on.
+CAL_SOURCES = ["mandelbrot=s=96x54:r=25", "testsrc2=s=96x54:r=25", "cellauto=s=96x54:r=25:rule=110", "gradients=s=96x54:r=25:speed=0.05:seed=7",
+               "life=s=96x54:r=25:mold=10:ratio=0.2:seed=3", "smptehdbars=s=96x54:r=25", "rgbtestsrc=s=96x54:r=25", "sierpinski=s=96x54:r=25:seed=5"]
+CHECK_SOURCES = ["mandelbrot=s=96x54:r=25:start_scale=1.5", "cellauto=s=96x54:r=25:rule=30", "life=s=96x54:r=25:ratio=0.4:seed=11",
+                 "gradients=s=96x54:r=25:speed=0.1:seed=21", "testsrc=s=96x54:r=25"]
 CANDIDATES = {"standard": (72, 120), "deep": (160, 240)}  # (clips up to 2 min, longer clips)
 CAPTIONS = {"standard": 8, "deep": 24}
 
@@ -112,10 +121,107 @@ def decode(video, work, cand_fps, shot_fps, limit_s=None):
 
 # ---------------------------------------------------------------- cuts
 
-def cuts_ai(small, thr=0.5):
+def _lav(src, sec):
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", src, "-t", str(sec), "-vf", "scale=48:27", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True, timeout=60).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, 27, 48, 3)
+
+
+def test_windows(sources):
+    """100-frame windows from ffmpeg test pictures: each pair joined once by a hard cut and once by a 20-frame fade."""
+    import numpy as np
+    clips = []
+    for s in sources:
+        try:
+            c = _lav(s, 3)
+            if len(c) >= 70:
+                clips.append(c)
+        except Exception:
+            pass
+    wins = []
+    for i in range(len(clips)):
+        a, b = clips[i], clips[(i + 1) % len(clips)]
+        wins.append(np.concatenate([a[:50], b[:50]]))
+        w = np.linspace(0, 1, 20)[:, None, None, None]
+        wins.append(np.concatenate([a[:40], (a[50:70] * (1 - w) + b[:20] * w).astype(np.uint8), b[20:60]]))
+    return wins
+
+
+def _probs(sess, win):
+    import numpy as np
+    p = sess.run(None, {"input": win[None].astype(np.float32)})[0][0, :, 0]
+    return 1 / (1 + np.exp(-p)) if (p.max() > 1 or p.min() < 0) else p
+
+
+def transnet_int8(log=print):
+    """Path to an 8-bit TransNetV2 made on this machine from the pinned model and checked against it, or None (use the full one)."""
+    if os.environ.get("LENS_TRANSNET", "").lower() in ("fp32", "full"):
+        return None
+    ok = INT8.with_suffix(".ok")
+    try:
+        if INT8.exists() and ok.exists() and ok.read_text().split()[0] == _sha(INT8):
+            return INT8
+    except Exception:
+        pass
+    src = ROOT / "transnet" / "transnetv2.onnx"
+    if not src.exists():
+        return None
+    try:
+        import numpy as np
+        import onnx  # noqa: F401  (needed by the quantizer)
+        from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
+    except Exception:
+        return None
+    log("  making a faster 8-bit copy of the shot finder (once, about 20 seconds) ...")
+    tmp = INT8.with_suffix(".part.onnx")
+    try:
+        cal = test_windows(CAL_SOURCES)
+        if len(cal) < 8:
+            raise RuntimeError("ffmpeg test pictures not available")
+
+        class Reader(CalibrationDataReader):
+            def __init__(self):
+                self.it = iter([{"input": w[None].astype(np.float32)} for w in cal])
+
+            def get_next(self):
+                return next(self.it, None)
+
+        quantize_static(str(src), str(tmp), Reader(), quant_format=QuantFormat.QDQ, activation_type=QuantType.QUInt8,
+                        weight_type=QuantType.QInt8, per_channel=True)
+        full, small = _sess(src), _sess(tmp)
+        worst, agree = 0.0, True
+        for w in test_windows(CHECK_SOURCES):
+            a, b = _probs(full, w), _probs(small, w)
+            worst = max(worst, float(np.abs(a - b).max()))
+            agree = agree and bool(((a > 0.5) == (b > 0.5)).all())
+        del full, small
+        gc.collect()
+        if worst > 0.15 or not agree:
+            tmp.unlink(missing_ok=True)
+            log(f"  note: the 8-bit shot finder did not match the full one closely enough (largest gap {worst:.2f}); using the full one")
+            return None
+        tmp.replace(INT8)
+        ok.write_text(f"{_sha(INT8)} largest_gap={worst:.3f}\n")
+        return INT8
+    except Exception as e:
+        tmp.unlink(missing_ok=True)
+        log(f"  note: could not make the 8-bit shot finder ({str(e)[:100]}); using the full one")
+        return None
+
+
+def _sha(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def cuts_ai(small, thr=0.5, model=None):
     """TransNetV2 over 25 fps frames: windows of 100, keep the middle 50."""
     import numpy as np
-    sess = _sess(ROOT / "transnet" / "transnetv2.onnx")
+    sess = _sess(model or ROOT / "transnet" / "transnetv2.onnx")
     n = len(small)
     pad_e = 25 + (50 - n % 50) % 50
     x = np.concatenate([np.repeat(small[:1], 25, 0), small, np.repeat(small[-1:], pad_e, 0)])
@@ -643,9 +749,14 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
         return None
     opts = opts or {}
     shots_opt = str(opts.get("shots") or "auto").lower()
-    use_ai = shots_opt == "ai" or (shots_opt == "auto" and dur <= SHOTS_AI_MAX_S.get(detail, 180))
+    q = None
+    use_ai = shots_opt == "ai" or (shots_opt == "auto" and dur <= SHOTS_AI_MAX_S_INT8.get(detail, 450))
     if use_ai and not fetch("transnet", log):
         use_ai = False
+    if use_ai:
+        q = transnet_int8(log)
+        use_ai = shots_opt == "ai" or dur <= (SHOTS_AI_MAX_S_INT8 if q else SHOTS_AI_MAX_S).get(detail, 180)
+    limit = (SHOTS_AI_MAX_S_INT8 if q else SHOTS_AI_MAX_S).get(detail, 180)
     lo, hi = CANDIDATES.get(detail, CANDIDATES["standard"])
     max_c = lo if dur <= 120 else hi
     cand_fps = min(2.0, max_c / dur)
@@ -654,7 +765,7 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
     small, cand = decode(video, work, cand_fps, shot_fps)
     times = np.array([min(k / cand_fps, max(dur - 0.05, 0)) for k in range(len(cand))], np.float32)
     t1 = time.time()
-    cuts, curve = (cuts_ai(small) if use_ai else cuts_simple(small, shot_fps))
+    cuts, curve = (cuts_ai(small, model=q) if use_ai else cuts_simple(small, shot_fps))
     cuts, shots = shots_from(cuts, dur)
     t2 = time.time()
     sg = Siglip()
@@ -708,7 +819,8 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
     for c in cuts:
         per_bin[min(bins - 1, int(c["t"] / dur * bins))] += 1
     people = [f["people"] for f in frames if f.get("people") is not None]
-    vision = {"version": "1.6.0", "mode": vm, "duration": dur,
+    vision = {"version": "1.7.0", "mode": vm, "duration": dur,
+              "shot_finder": ("TransNetV2, 8-bit copy" if q else "TransNetV2") if use_ai else "simple picture-change count",
               "models": [LABEL["siglip2"]] + ([LABEL["transnet"]] if use_ai else []) + ([LABEL["florence2"]] if caps_n else []),
               "shots_method": pace["method"], "cuts": cuts, "shots": shots, "cuts_per_bin": per_bin, "bin_s": round(dur / bins, 2),
               "candidates": len(cand), "picked": len(frames), "captioned": caps_n,
@@ -718,7 +830,7 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
                           "captions": round(t5 - t4, 1), "total": round(time.time() - t0, 1)},
               "frames": frames}
     if not use_ai and shots_opt == "auto":
-        vision["note"] = f"the AI shot finder is used on clips up to {SHOTS_AI_MAX_S.get(detail, 180) // 60} minutes; this one used the simple picture-change count"
+        vision["note"] = f"the AI shot finder is used on clips up to {limit / 60:g} minutes; this one used the simple picture-change count"
     np.savez_compressed(Path(outdir) / "vision_index.npz", vectors=E.astype(np.float16), times=times)
     (Path(outdir) / "vision.json").write_text(json.dumps(vision, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil_rm(work)
@@ -818,6 +930,12 @@ def doctor_rows():
     rows = []
     for k, m in MODELS.items():
         rows.append((LABEL[k], "ready" if have(k) else f"downloads on first use, about {m['mb']} MB", m["licence"]))
+    try:
+        import onnx  # noqa: F401
+        q8 = "ready" if INT8.exists() else "made on first use from the TransNetV2 model (about 20 seconds)"
+    except Exception:
+        q8 = "not available: pip install onnx (the full-size shot finder is used, on clips up to 3 minutes)"
+    rows.append(("TransNetV2 8-bit copy (2.5 times faster)", q8, "MIT, same as TransNetV2; made on this machine"))
     try:
         import c2pa  # noqa: F401
         rows.append(("Content Credentials reader (c2pa-python)", "ready", "MIT or Apache 2.0 (Content Authenticity Initiative)"))

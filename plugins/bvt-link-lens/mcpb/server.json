@@ -15,7 +15,7 @@
       "registryType": "mcpb",
       "identifier": "https://github.com/bitvault-developers/bvt-skills/releases/download/link-lens-v1.9.0/bvt-link-lens-mcp-1.9.0.mcpb",
       "version": "1.9.0",
-      "fileSha256": "f0ac4d49eaad9dce534b113f05fba789b0d1fded881917509ef4afd09b365a9b",
+      "fileSha256": "0abd951c4c56d23336b2acad4f20b287f863787da037d8dd94b2730eb7a4b533",
       "transport": {
         "type": "stdio"
       }

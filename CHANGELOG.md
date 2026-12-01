@@ -20,6 +20,10 @@ Every BVT skill in the BitVault account is now public. 155 skills in 13 plugins.
 
 - New `release` workflow: a `v*` tag makes a GitHub release with every skill's `.zip` and that version's notes, after checking that `dist/` has exactly one zip per skill.
 
+### bvt-link-lens MCP bundle
+
+- `bvt-link-lens-mcp-1.9.0.mcpb` rebuilt so it matches the sources again after the `gitleaks:allow` marks (same version, not yet released; new SHA-256 in `server.json`). Smoke test: 8 tools.
+
 ### Secret scan
 
 - Betterleaks over every commit: no real keys. The six alerts were false alarms: a fake Stripe-style value in a test (now built from parts) and public SHA-256 fingerprints of model files (marked `gitleaks:allow`; old commits listed in `.betterleaksignore` / `.gitleaksignore`).

@@ -728,7 +728,7 @@ class Vision(unittest.TestCase):
         import re
         for k, m in self.V.MODELS.items():
             self.assertRegex(m["rev"], r"^[0-9a-f]{40}$")
-            onnx = [f for f in m["files"] if f.endswith(".onnx")]
+            onnx = [f for f in m["files"] if f.endswith((".onnx", ".gguf"))]
             self.assertTrue(onnx)
             for f in onnx:
                 self.assertRegex(m["files"][f], r"^[0-9a-f]{64}$")
@@ -1038,6 +1038,59 @@ class Translate18(unittest.TestCase):
         self.assertRegex(m["rev"], r"^[0-9a-f]{40}$")
         self.assertTrue(all(len(v) == 64 for v in m["files"].values()))
         self.assertIn("Apache-2.0", m["licence"])
+
+
+class Rich19(unittest.TestCase):
+    """1.9: SmolVLM2 rich frame descriptions (opt-in) stay neutral."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "skills" / "bvt-link-lens" / "scripts"))
+        import lens_vision
+        cls.V = lens_vision
+
+    def test_rich_mode_switch(self):
+        self.assertEqual(self.V.mode({"vision": "rich"}, "standard"), "rich")
+        self.assertEqual(self.V.mode({"vision": "rich"}, "quick"), "off")
+        self.assertEqual(self.V.RICH["standard"], 6)
+
+    def test_descriptions_say_nothing_about_who_people_are(self):
+        V = self.V
+        out = V.rich_text("A young woman is holding a smartphone and is having fun. She looks happy. The man is a famous actor named Ravi.")
+        low = out.lower()
+        for word in ("woman", "young", "she", "fun", "happy", "actor", "ravi", "famous", " man "):
+            self.assertNotIn(word, " " + low + " ")
+        self.assertIn("person", low)
+        self.assertIn("smartphone", low)
+        self.assertEqual(V.rich_text("A laptop shows the text 'Save money'."), "A laptop shows the text 'Save money'.")
+
+    def test_model_pin(self):
+        m = self.V.MODELS["smolvlm2"]
+        self.assertRegex(m["rev"], r"^[0-9a-f]{40}$")
+        self.assertEqual(len(m["files"]), 2)
+        self.assertTrue(all(len(v) == 64 for v in m["files"].values()))
+        self.assertIn("Apache 2.0", m["licence"])
+        self.assertIn("identity", self.V.RICH_PROMPT)
+
+
+class WindowsSetup19(unittest.TestCase):
+    """1.9: the Windows one-click setup uses the same pins as the docs and the bundle."""
+
+    def test_setup_pins_and_files(self):
+        import re
+        ps1 = (ROOT / "setup" / "install-linklens.ps1").read_text()
+        guide = (ROOT / "skills" / "bvt-link-lens" / "references" / "listening-guide.md").read_text()
+        for f, sha in re.findall(r'file = "([^"]+)";\s*sha = "([0-9a-f]{64})"', ps1):
+            self.assertIn(f, guide)
+            self.assertIn(sha, guide)                                         # same SHA-256 as the documented table
+        self.assertEqual(len(re.findall(r'sha = "[0-9a-f]{64}"', ps1)), 2)
+        for rel in ("mcpb\\pyproject.toml", "mcpb\\uv.lock", "skills\\bvt-link-lens\\scripts\\*.py"):
+            self.assertIn(rel.replace("\\\\", "\\"), ps1)
+        self.assertTrue((ROOT / "mcpb" / "uv.lock").exists())
+        self.assertIn("--frozen", ps1)
+        self.assertIn("Get-FileHash", ps1)
+        self.assertNotRegex(ps1, r"\|\s*iex\b|Invoke-Expression")          # no download-and-run
+        self.assertIn('%~dp0.', ps1)                                           # no trailing backslash before a quote
 
 
 if __name__ == "__main__":

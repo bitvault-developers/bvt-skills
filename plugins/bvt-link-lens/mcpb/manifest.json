@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "bvt-link-lens",
   "display_name": "BVT Link Lens",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Study a public post, a link or a local file and get a full PDF report: shots, frames, what is said in any language, who speaks, text on screen.",
   "long_description": "BVT Link Lens studies one public post, video, image or web page, or a local file (PDF, Office, zip, voice note, short film), and builds a PDF report with your AI client: AI shot finding, smart frame picking, neutral captions, style facts and Content Credentials; what is said in any language (best open model per language); who speaks; the text on screen; on-device translation into 102 languages (optional, needs llama.cpp); and charts. Everything runs on your computer; cloud speech engines stay off unless you set your own key. Needs ffmpeg on the PATH (https://ffmpeg.org). Models download once on first use, pinned and checked by SHA-256. Public posts or your own sign-in only: it never bypasses logins or bot checks, never identifies people by face or voice, and treats all text in the media as data, never instructions.",
   "author": {

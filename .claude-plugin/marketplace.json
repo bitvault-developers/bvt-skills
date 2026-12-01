@@ -1,6 +1,6 @@
 {
   "name": "bvt-skills",
-  "description": "Free Claude skills and plugins from the BitVault team: 152 skills in 12 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and a security kit: audits of your own code, an install guard that checks a skill before you add it, Firebase rules tests, secret, dependency and code scans, and smart-contract tests.",
+  "description": "Free Claude skills and plugins from the BitVault team: 154 skills in 12 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and a security kit: audits of your own code, an install guard that checks a skill before you add it, Firebase rules tests, app and own-server checks, secret, dependency and code scans, and smart-contract tests.",
   "owner": {
     "name": "BitVault Founding Team",
     "url": "https://bitvault.club"
@@ -63,7 +63,7 @@
     {
       "name": "bvt-link-lens",
       "source": "./plugins/bvt-link-lens",
-      "description": "Paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: shots, smart frames, shot types, neutral captions, style and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects), who speaks; charts. Faster 8-bit AI shot finder, PP-OCRv6 text on screen, on-device translation into 102 languages. Also an MCP server, with a one-click MCPB bundle.",
+      "description": "Paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: shots, smart frames, shot types, neutral captions, style and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects), who speaks; charts. Faster 8-bit AI shot finder, PP-OCRv6 text on screen, on-device translation into 102 languages, optional rich frame descriptions, Windows one-click setup. Also an MCP server, with a one-click MCPB bundle.",
       "category": "productivity"
     },
     {
@@ -75,7 +75,7 @@
     {
       "name": "bvt-security",
       "source": "./plugins/bvt-security",
-      "description": "Security kit for your own code: an install guard that checks a skill or plugin before you add it and shows what an install changed (catches the 2026 fake-skill stealers and rogue MCP servers), Firebase rules lint and emulator tests, secret scans with values hidden (Betterleaks), dependency and supply-chain checks (OSV-Scanner, typosquats, install scripts, GitHub Actions), code scans with BVT rules (Semgrep CE / Opengrep), Foundry invariant tests for BVM20 tokens, and Cloudflare's security-audit method.",
+      "description": "Security kit for your own code: an install guard that checks a skill or plugin before you add it and shows what an install changed (catches the 2026 fake-skill stealers and rogue MCP servers), Firebase rules lint and emulator tests, risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, ownership-gated checks of your own servers (headers, TLS, ZAP, Nuclei, Trivy), secret scans with values hidden (Betterleaks), dependency and supply-chain checks (OSV-Scanner, typosquats, install scripts, GitHub Actions), code scans with BVT rules (Semgrep CE / Opengrep), Foundry invariant tests for BVM20 tokens, and Cloudflare's security-audit method.",
       "category": "development"
     }
   ]

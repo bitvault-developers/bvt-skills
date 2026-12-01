@@ -5,6 +5,8 @@ A Claude plugin that studies a post, a link or a file for you. Paste the link to
 ## What it does
 - **Works with many platforms:** Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X, Threads, LinkedIn, Reddit, Pinterest, Snapchat, Telegram and more.
 - **Watches the video:** picks the key frames, lays them out with their times, and looks at each one.
+- **Richer frame descriptions (new in 1.9):** `--vision rich` adds two or three sentences per key frame from SmolVLM2 500M (Apache-2.0, on your computer, about 4.5 seconds a frame on 2 CPU cores), with the same neutral wording rules: nobody's identity, age, gender or mood.
+- **Windows one-click setup (new in 1.9):** double-click `setup/install-linklens.cmd` (add `-Translate`, and `-Gpu` for AMD cards such as the RX 580). It installs uv and ffmpeg with winget, the exact tested Python packages, a `linklens` command, and optionally llama.cpp checked by SHA-256.
 - **Translates on your computer (new in 1.8):** `lens.py translate` turns what was said and written into your language with Tencent's Hy-MT3 1.8B (Apache-2.0, 102 languages, including 15 of India's 22 scheduled languages, Arabic dialects, Chinese and Cantonese), through llama.cpp. On 2 CPU cores it averaged 1.5 seconds a line in tests. Languages it does not know are left for Claude to translate. Also a `lens_translate` MCP tool.
 - **MCP Registry listing by tag (new in 1.8):** the bundle now carries a lock file, and a GitHub workflow tests it on Linux, Windows and macOS and lists it in the official MCP Registry when a `link-lens-v*` tag is pushed.
 - **Faster shot finder (new in 1.7):** the first time, Link Lens makes an 8-bit copy of TransNetV2 on your machine (about 20 seconds) and checks it against the full model. It is about 2.5 times faster with the same cuts on the tests, so the AI shot finder now covers clips up to 7.5 minutes (25 with `deep`) instead of 3 (10).
@@ -36,6 +38,8 @@ A Claude plugin that studies a post, a link or a file for you. Paste the link to
 ```
 
 Or download `bvt-link-lens.zip` from the [`dist`](../../dist) folder and upload it where you add skills in Claude's settings.
+
+To run the engine on a Windows PC by itself (or for the MCP server): `setup\install-linklens.cmd` in this plugin folder. It needs winget (App Installer) and installs everything under `%LOCALAPPDATA%\BVT\LinkLens`.
 
 ## How to use it
 Paste a link and ask:

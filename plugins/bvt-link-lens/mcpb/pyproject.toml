@@ -1,6 +1,6 @@
 [project]
 name = "bvt-link-lens-mcp"
-version = "1.8.0"
+version = "1.9.0"
 description = "BVT Link Lens as an MCP server: study a post, link or file and build a PDF report."
 requires-python = ">=3.10"
 license = "MIT"

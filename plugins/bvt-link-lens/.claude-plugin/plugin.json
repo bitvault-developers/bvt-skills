@@ -1,7 +1,7 @@
 {
   "name": "bvt-link-lens",
-  "version": "1.8.0",
-  "description": "BVT Link Lens: paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: AI shot finding (8-bit, for clips up to 25 minutes), smart frame picking, shot types, neutral captions, style facts and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects, speech under loud music; optional cloud engines with your own keys), who speaks, the text on screen (PP-OCRv6), on-device translation (Hy-MT3, 102 languages), and charts. Also runs as an MCP server, with a one-click MCPB bundle for the MCP Registry.",
+  "version": "1.9.0",
+  "description": "BVT Link Lens: paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: AI shot finding (8-bit, for clips up to 25 minutes), optional rich frame descriptions (SmolVLM2), smart frame picking, shot types, neutral captions, style facts and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects, speech under loud music; optional cloud engines with your own keys), who speaks, the text on screen (PP-OCRv6), on-device translation (Hy-MT3, 102 languages), and charts. Also runs as an MCP server, with a one-click MCPB bundle for the MCP Registry.",
   "keywords": [
     "social media",
     "instagram",

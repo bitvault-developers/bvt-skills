@@ -2,6 +2,22 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.13.0 — 2026-12-02
+
+The rest of the 1.12 research list. 154 skills in 12 plugins.
+
+### bvt-security 1.3.0 (2 new skills, 47 tests)
+
+- **`bvt-app-checks`** (new, standard library): reads the user's own app folders or a built APK and flags risky settings. Tauri 2: capabilities that run programs, file access to `$HOME/**`, HTTP to any address, remote pages with app access, `windows: ["*"]`, no CSP, open asset protocol, `withGlobalTauri`, devtools, updater without a signing key. Electron: `nodeIntegration`, `contextIsolation: false`, `sandbox: false`, `webSecurity: false`, insecure content, `@electron/remote`, `webviewTag`, plain-http pages, unchecked `shell.openExternal`, no navigation guard, no CSP (Electronegativity's useful checks, rewritten; it is archived). Chrome MV3: MV2, all-sites access, risky permissions, outside messaging, weak CSP, exposed files, off-store updates, `eval` and remote `importScripts`. Expo / React Native: secrets in `app.json` / `app.config` and `EXPO_PUBLIC_`-style variables (values never printed), tokens in `AsyncStorage`, unsigned OTA updates, cleartext. Android: debuggable, allowBackup, cleartext, exported components without a permission; APKs through androguard 4.1.4 (optional). jadx 1.5.7 and apkleaks 2.6.3 documented with pins; MobSF and APKiD (GPL-3.0) left for the user to install.
+- **`bvt-server-scan`** (new, standard library): network checks only after the host is proven to be the user's (localhost or private address, a DNS TXT `_bvt-verify.<host>` token read over DNS-over-HTTPS, or `/.well-known/bvt-verify.txt`; valid 24 hours). `check` makes at most 3 requests and reports HSTS, CSP quality, clickjacking, nosniff, Referrer-Policy, Permissions-Policy, version leaks, CORS `*` with credentials, session-cookie flags, missing https redirect, old TLS and soon-expiring certificates; it never follows a redirect to another host. `plan` prints pinned commands: OWASP ZAP baseline (passive, image by digest) and Nuclei 3.11.1 with templates v10.5.3 and no intrusive, fuzz, DoS or brute-force templates, for verified hosts only; Trivy 0.77.0, Syft 1.57.2 and Grype 0.122.1 for the user's own files and images. `install` downloads those four and checks their SHA-256. Trivy 0.69.4-0.69.6 (hijacked, March 2026) are refused.
+- **`bvt-contracts-bvm20`**: adds solhint 6.2.5 (MIT), Wake 5.0.0 (ISC) and Mythril 0.24.8 (MIT, optional); Certora Prover (GPL-3.0) noted as a user install; 4naly3er skipped (licence unclear).
+
+### bvt-link-lens 1.9.0 (85 tests)
+
+- **`--vision rich`**: two or three sentences per key frame from SmolVLM2 500M (Apache-2.0, 8-bit GGUF + projector, about 545 MB once, pinned at `ccd7aae5` and checked by SHA-256) through llama-cpp-python's multimodal handler. Frames are shrunk to one 384-pixel tile (about 4.5 seconds a frame on 2 CPU cores, down from about 18). The neutral-wording filter runs on every sentence, plus a new filter for "having fun"-style mood phrases and any sentence that names or ranks a person. The model can guess wrong, so descriptions are a draft to check against the frames. Descriptions also reach the MCP result as untrusted content.
+- **Windows one-click setup**: `setup/install-linklens.cmd` runs `install-linklens.ps1`: uv and ffmpeg through winget, Python 3.13 with exactly the packages in `mcpb/uv.lock`, the scripts, a `linklens` command on the user PATH, and with `-Translate` the official llama.cpp b12900 build (CPU, or Vulkan with `-Gpu` for AMD cards such as the RX 580) checked by SHA-256 before unpacking. No download-and-run lines. Written without a Windows machine to test on: run it once and paste the output if anything fails.
+- MCPB bundle 1.9.0 (lock refreshed); smoke-tested here again (8 tools).
+
 ## 1.12.0 — 2026-12-01
 
 Built from the 1.12 research, with one change: Tencent released Hy-MT3 (102 languages, Apache-2.0) on 17 Nov 2026, so one model now covers what the research planned to split between Hy-MT2 and IndicTrans2. 152 skills in 12 plugins.

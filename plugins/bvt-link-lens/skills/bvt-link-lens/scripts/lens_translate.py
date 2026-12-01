@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens translator 1.8.0: translate what was heard and read into the user's language, on this computer.
+"""BVT Link Lens translator 1.9.0: translate what was heard and read into the user's language, on this computer.
 
 Model: Tencent Hy-MT3 1.8B (Apache-2.0, released 17 Nov 2026), 4-bit GGUF, about 1.35 GB, downloaded once at a pinned version
 and checked by SHA-256. It covers 102 languages, among them Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Urdu, Punjabi,
@@ -21,7 +21,7 @@ The original line is always kept next to the translation.
 import json, os, re, shutil, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 ROOT = Path(os.environ.get("LENS_MODELS") or Path.home() / ".cache" / "bvt-link-lens" / "models") / "translate"
 MODELS = {"hymt3": {"repo": "tencent/Hy-MT3-1.8B-GGUF", "rev": "02969629feae5b30a9c084179517a5de188f8862", "mb": 1349,
                     "name": "Hy-MT3 1.8B translation model (Tencent), 4-bit GGUF",

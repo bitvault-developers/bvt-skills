@@ -268,7 +268,7 @@ wheels = [
 
 [[package]]
 name = "bvt-link-lens-mcp"
-version = "1.8.0"
+version = "1.9.0"
 source = { virtual = "." }
 dependencies = [
     { name = "c2pa-python" },

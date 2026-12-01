@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.8.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.9.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
@@ -9,7 +9,7 @@
                       [--engine auto|whisper|indic|omni|qwen|cohere] [--lang hi] [--stt-minutes 30] [--speakers auto|off|N]
                       [--sounds on|off] [--ocr on|off] [--hints on|off] [--audio-track N] [--password X] [--ocr-lang eng]
                       [--separate auto|on|off] [--cloud off|auto|groq|sarvam|elevenlabs] [--private]
-                      [--vision auto|light|off] [--shots auto|ai|simple]
+                      [--vision auto|light|rich|off] [--shots auto|ai|simple]
                                           videos and sound: shots and the best frames (AI picture models), shot types,
                                           captions, look and movement, Content Credentials, the words heard (best engine
                                           for each language), the language of every part, speakers, sounds, on-screen text.
@@ -40,7 +40,7 @@ lens_mcp.py (same folder) runs Link Lens as an MCP server for Claude Desktop, Cl
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.8)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.9)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}

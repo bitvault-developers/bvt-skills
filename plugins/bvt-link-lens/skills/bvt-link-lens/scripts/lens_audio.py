@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens listener 1.8.0: hear the whole sound track of a video, short film or voice note.
+"""BVT Link Lens listener 1.9.0: hear the whole sound track of a video, short film or voice note.
 
 Claude cannot hear. This module turns sound into things Claude can read: timed text with a confidence for every part,
 the language of every part (checked several times, never one guess), anonymous speaker turns (Speaker 1, Speaker 2),

@@ -1,7 +1,7 @@
 {
   "name": "bvt-security",
-  "version": "1.2.0",
-  "description": "Security kit for your own code and crypto apps: an install guard that vets third-party skills, plugins and MCP servers before you add them (2026 attack indicators, writes to AI assistant settings) and shows what an install changed, Firebase security-rules lint and emulator tests, secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, Foundry invariant testing for BVM20 tokens, and a six-phase audit (Cloudflare's MIT method). Defensive and local: no live probing, no secrets printed.",
+  "version": "1.3.0",
+  "description": "Security kit for your own code and crypto apps: an install guard that vets third-party skills, plugins and MCP servers before you add them (2026 attack indicators, writes to AI assistant settings) and shows what an install changed, Firebase security-rules lint and emulator tests, risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, ownership-gated checks of your own servers (headers, TLS, ZAP baseline, Nuclei, Trivy, Syft, Grype), secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, Foundry invariant testing for BVM20 tokens, and a six-phase audit (Cloudflare's MIT method). Defensive and local: no live probing, no secrets printed.",
   "keywords": [
     "security",
     "security audit",
@@ -16,7 +16,13 @@
     "skill scanner",
     "mcp security",
     "firebase",
-    "firestore rules"
+    "firestore rules",
+    "electron",
+    "tauri",
+    "chrome extension",
+    "android",
+    "security headers",
+    "trivy"
   ],
   "author": {
     "name": "BitVault Founding Team",

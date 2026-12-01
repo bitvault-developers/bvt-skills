@@ -11,10 +11,14 @@ A runnable pipeline for the user's own Solidity contracts, from fastest to deepe
 |---|---|---|---|
 | 1. Build and unit tests | Foundry 1.10.1 (`forge`) | MIT / Apache-2.0 | compile errors, broken behaviour |
 | 2. Invariant fuzzing | Foundry, template in `templates/` | MIT | supply changes, balances that do not add up, allowance bugs, missing reverts, over thousands of random call sequences |
-| 3. Lint | `forge lint` | MIT / Apache-2.0 | style and common-risk patterns (unchecked transfers, unsafe casts, naming) |
+| 3. Lint | `forge lint`, solhint 6.2.5 | MIT / Apache-2.0; solhint MIT | style and common-risk patterns (unchecked transfers, unsafe casts, `tx.origin`, low-level calls, naming) |
+| 4a. Detectors and Python fuzzing | Wake 5.0.0 (Ackee Blockchain) | ISC | reentrancy, unchecked returns, unsafe delegatecall and more; fuzz tests written in Python |
 | 4. Static analysis | Slither 0.11.6 | AGPL-3.0 | 100+ detectors: reentrancy, unprotected functions, shadowing, unchecked calls, wrong ERC-20 interfaces |
 | 5. Property fuzzing | Echidna 2.4.0, Medusa 1.5.1 | AGPL-3.0 | properties you write (`echidna_*` functions) broken by deep sequences |
 | 6. Symbolic checks | Halmos 0.3.3 | AGPL-3.0 | proves a Foundry `check_*` test for all inputs, or gives a counterexample |
+| 6a. Symbolic execution (optional, heavy) | Mythril 0.24.8 | MIT | paths to stolen ether, self-destruct, unchecked calls on one contract |
+
+Certora Prover is open source under GPL-3.0 now: fine to run on your own contracts, not bundled here. 4naly3er is skipped (licence unclear).
 
 **AGPL:** running Slither, Echidna, Medusa and Halmos on your own contracts creates no obligation. Do not copy their code into an app or this repo, and do not offer them to others as a hosted scanning service.
 
@@ -55,6 +59,8 @@ Add invariants for the token's own rules: max supply and who may mint, fees addi
 
 ```bash
 forge lint
+npx --yes solhint@6.2.5 --init && npx --yes solhint@6.2.5 'src/**/*.sol'
+pip install eth-wake==5.0.0 && wake detect all     # ISC; not the unrelated "Wake JIT" product
 slither . --exclude-dependencies --filter-paths "lib|test" --checklist > slither.md
 echidna test/Properties.sol --contract Properties --config echidna.yaml
 medusa fuzz

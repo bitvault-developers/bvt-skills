@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens picture engine 1.8.0: finds the cuts, picks the frames worth looking at, and describes them.
+"""BVT Link Lens picture engine 1.9.0: finds the cuts, picks the frames worth looking at, and describes them.
 
 - TransNetV2 (Soucek and Lokoc, MIT): an AI shot-cut finder. The first time, an 8-bit copy is made on this machine from
   the pinned model (about 20 seconds; needs the onnx package): about 2.5 times faster with the same cuts on the tests.
@@ -10,6 +10,8 @@
   The same vectors give neutral shot labels (close-up, screen recording, text card ...) and a picture search
   ("find the moment where ...").
 - Florence-2 base (Microsoft, MIT): a short machine caption and an object list for a few picked frames.
+- SmolVLM2 500M (Hugging Face, Apache-2.0), only with --vision rich: two or three sentences per key frame (setting, objects,
+  action, readable text), through llama-cpp-python. The same neutral-wording filter is applied.
   Words about people's gender, age, looks, ethnicity or mood are rewritten neutrally ("a person"), and nobody is
   identified. People are only counted, from the object boxes.
 - Style facts in plain numbers: brightness, contrast, colour, palette, and camera movement (still, pan, zoom).
@@ -41,7 +43,16 @@ MODELS = {
                             "onnx/decoder_model_merged_int8.onnx": "f22f52f980c33df0efa15932c2f3db6d9d3595ce6387eca938b8cfe23dc4c641",
                             "tokenizer.json": None}},
 }
-LABEL = {"transnet": "TransNetV2", "siglip2": "SigLIP 2 base", "florence2": "Florence-2 base"}
+MODELS["smolvlm2"] = {"repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF", "rev": "ccd7aae53bcb1997355c2f094959e72b3642ce17", "mb": 545,
+                      "name": "SmolVLM2 500M (Hugging Face), 8-bit GGUF + picture projector",
+                      "licence": "Apache 2.0. Model by Hugging Face; GGUF by ggml-org",
+                      "files": {"SmolVLM2-500M-Video-Instruct-Q8_0.gguf": "6f67b8036b2469fcd71728702720c6b51aebd759b78137a8120733b4d66438bc",
+                                "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf": "921dc7e259f308e5b027111fa185efcbf33db13f6e35749ddf7f5cdb60ef520b"}}
+LABEL = {"transnet": "TransNetV2", "siglip2": "SigLIP 2 base", "florence2": "Florence-2 base", "smolvlm2": "SmolVLM2 500M"}
+RICH = {"standard": 6, "deep": 16}
+RICH_PROMPT = ("Describe this video frame in two or three short sentences: the setting, the objects, what is happening, and any text you can read. "
+               "Refer to people only as 'a person' or 'people'. Do not guess anyone's identity, age, gender, ethnicity or emotions.")
+IDENTITY = re.compile(r"\b(named|called|known as|celebrity|famous|actor|actress|singer|rapper|politician|president|prime minister|influencer|youtuber)\b", re.I)
 SHOTS_AI_MAX_S = {"standard": 180, "deep": 600}  # the full-size shot finder
 SHOTS_AI_MAX_S_INT8 = {"standard": 450, "deep": 1500}  # the 8-bit copy: the same time budget
 INT8 = ROOT / "transnet" / "transnetv2-int8.onnx"
@@ -80,6 +91,8 @@ def mode(opts=None, detail="standard"):
     m = str((opts or {}).get("vision") or os.environ.get("LENS_VISION") or "auto").lower()
     if detail == "quick" or m in ("off", "no", "0", "none"):
         return "off"
+    if m in ("rich", "describe", "vlm"):
+        return "rich"
     return "light" if m in ("light", "lite", "shots") else "full"
 
 
@@ -638,6 +651,70 @@ class Florence:
                 "people": people, "faces": objs.get("face", 0)}
 
 
+class _Quiet:
+    """Silence the C library's own prints (llama.cpp writes straight to the terminal)."""
+
+    def __enter__(self):
+        sys.stdout.flush(); sys.stderr.flush()
+        self.saved = (os.dup(1), os.dup(2))
+        self.null = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(self.null, 1); os.dup2(self.null, 2)
+
+    def __exit__(self, *a):
+        os.dup2(self.saved[0], 1); os.dup2(self.saved[1], 2)
+        for fd in (self.null, *self.saved):
+            os.close(fd)
+
+
+def rich_text(text):
+    """A SmolVLM2 answer made neutral: no gender, age, looks or mood words, and no sentence that names or ranks a person."""
+    t = re.sub(r"\s*,?\s*(?:and\s+)?(?:(?:is|are|seems?|appears?|looks?)\s+(?:to\s+be\s+)?)?(?:having\s+(?:fun|a\s+(?:good|great|nice)\s+time)|"
+               r"enjoying\s+(?:it|themselves|himself|herself|the\s+\w+))", "", re.sub(r"\s+", " ", str(text or "")).strip(), flags=re.I)
+    t = neutral(t)
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", t) if s and not IDENTITY.search(s)).strip()
+
+
+def rich_describe(paths, log=print):
+    """Two or three neutral sentences per picture file with SmolVLM2 500M. Returns {name: text} and the seconds taken."""
+    t0 = time.time()
+    try:
+        from llama_cpp import Llama
+        from llama_cpp.llama_chat_format import MTMDChatHandler
+    except ImportError:
+        log("  note: rich descriptions need llama-cpp-python (pip install llama-cpp-python); using the short captions only")
+        return {}, 0
+    d = fetch("smolvlm2", log) if paths else None
+    if not d:
+        return {}, 0
+    import base64
+    files = list(MODELS["smolvlm2"]["files"])
+    out = {}
+    with _Quiet():
+        h = MTMDChatHandler(clip_model_path=str(d / files[1]), verbose=False, use_gpu=bool(os.environ.get("LENS_LLAMA_GPU")))
+        llm = Llama(model_path=str(d / files[0]), chat_handler=h, n_ctx=4096, n_threads=max(1, min(8, os.cpu_count() or 2)), verbose=False, seed=42,
+                    n_gpu_layers=99 if os.environ.get("LENS_LLAMA_GPU") else 0)
+        for p in paths:
+            try:
+                from PIL import Image
+                import io
+                im = Image.open(p).convert("RGB")
+                im.thumbnail((384, 384))  # one image tile: about 2.5 times faster than letting the model cut the frame into tiles
+                buf = io.BytesIO()
+                im.save(buf, "JPEG", quality=90)
+                uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+                r = llm.create_chat_completion(messages=[{"role": "user", "content": [{"type": "image_url", "image_url": {"url": uri}},
+                                                                                     {"type": "text", "text": RICH_PROMPT}]}],
+                                               max_tokens=120, temperature=0.0)
+                txt = rich_text(r["choices"][0]["message"]["content"])
+                if txt:
+                    out[Path(p).name] = txt
+            except Exception as e:
+                out[Path(p).name + ".error"] = str(e)[:120]
+        del llm, h
+    gc.collect()
+    return out, round(time.time() - t0, 1)
+
+
 def describe(paths, log=print):
     """Captions and object lists for picture files. Returns {name: {...}} and the seconds taken."""
     from PIL import Image
@@ -796,7 +873,7 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
     st = style(cand[chosen]) if chosen else {}
     caps_n = 0
     t4 = time.time()
-    if vm == "full" and frames:
+    if vm in ("full", "rich") and frames:
         ranked = [next(f for f in frames if f["_i"] == i) for i in order if any(f["_i"] == i for f in frames)]
         # screens, slides and documents are read by the text reader; captions go to camera-like frames first
         cam = [f for f in ranked if f["kind"] not in NOT_CAMERA]
@@ -808,6 +885,16 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
                 f.update({"caption": g["caption"], "objects": g["objects"], "people": g["people"]})
                 caps_n += 1
     t5 = time.time()
+    rich_n = 0
+    if vm == "rich" and frames:
+        ranked = [next(f for f in frames if f["_i"] == i) for i in order if any(f["_i"] == i for f in frames)]
+        todo = ranked[:RICH.get(detail, 6)]   # screens too: the model reads short text
+        got, _ = rich_describe([Path(outdir) / f["file"] for f in todo], log)
+        for f in todo:
+            if got.get(f["file"]):
+                f["description"] = got[f["file"]]
+                rich_n += 1
+    t6 = time.time()
     for f in frames:
         f.pop("_i", None)
     n_cuts = len(cuts)
@@ -819,15 +906,15 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
     for c in cuts:
         per_bin[min(bins - 1, int(c["t"] / dur * bins))] += 1
     people = [f["people"] for f in frames if f.get("people") is not None]
-    vision = {"version": "1.8.0", "mode": vm, "duration": dur,
+    vision = {"version": "1.9.0", "mode": vm, "duration": dur,
               "shot_finder": ("TransNetV2, 8-bit copy" if q else "TransNetV2") if use_ai else "simple picture-change count",
-              "models": [LABEL["siglip2"]] + ([LABEL["transnet"]] if use_ai else []) + ([LABEL["florence2"]] if caps_n else []),
+              "models": [LABEL["siglip2"]] + ([LABEL["transnet"]] if use_ai else []) + ([LABEL["florence2"]] if caps_n else []) + ([LABEL["smolvlm2"]] if rich_n else []),
               "shots_method": pace["method"], "cuts": cuts, "shots": shots, "cuts_per_bin": per_bin, "bin_s": round(dur / bins, 2),
-              "candidates": len(cand), "picked": len(frames), "captioned": caps_n,
+              "candidates": len(cand), "picked": len(frames), "captioned": caps_n, "described": rich_n,
               "kind": shares(rows, "kind"), "framing": shares(rows, "framing"), "setting": shares(rows, "setting"),
               "style": st, "movement": mv, "people_max": max(people) if people else None,
               "seconds": {"decode": round(t1 - t0, 1), "cuts": round(t2 - t1, 1), "picture_model": round(t3 - t2, 1),
-                          "captions": round(t5 - t4, 1), "total": round(time.time() - t0, 1)},
+                          "captions": round(t5 - t4, 1), "descriptions": round(t6 - t5, 1), "total": round(time.time() - t0, 1)},
               "frames": frames}
     if not use_ai and shots_opt == "auto":
         vision["note"] = f"the AI shot finder is used on clips up to {limit / 60:g} minutes; this one used the simple picture-change count"
@@ -875,7 +962,7 @@ def look_images(paths, detail="standard", opts=None, log=print):
             out["_style"] = style(arr)
         except Exception:
             pass
-    if vm == "full":
+    if vm in ("full", "rich"):
         got, _ = describe(paths[:CAPTIONS.get(detail, 8)], log)
         for k, v in got.items():
             if v.get("caption"):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens MCP server 1.8.0: use Link Lens from Claude Desktop, Claude Code, Cursor or any MCP client.
+"""BVT Link Lens MCP server 1.9.0: use Link Lens from Claude Desktop, Claude Code, Cursor or any MCP client.
 
   python3 lens_mcp.py            runs over stdio (what desktop clients expect)
 
@@ -158,6 +158,8 @@ def result(jid, max_chars=6000):
         for f in v.get("frames") or []:
             if f.get("caption"):
                 caps.append(f"[video {n} {f.get('time')}] {f['caption']}" + (f" | objects: {', '.join(o['label'] for o in f.get('objects') or [])}" if f.get("objects") else ""))
+            if f.get("description"):
+                caps.append(f"[video {n} {f.get('time')} described] {f['description']}")
         if v.get("credentials"):
             creds.append({"video": n, **{k: v["credentials"].get(k) for k in ("state", "wording")}})
     for i in st.get("images") or []:

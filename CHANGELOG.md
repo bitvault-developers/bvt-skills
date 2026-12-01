@@ -23,6 +23,7 @@ Every BVT skill in the BitVault account is now public. 155 skills in 13 plugins.
 ### bvt-link-lens MCP bundle
 
 - `bvt-link-lens-mcp-1.9.0.mcpb` rebuilt so it matches the sources again after the `gitleaks:allow` marks (same version, not yet released; new SHA-256 in `server.json`). Smoke test: 8 tools.
+- `build_mcpb.py --check` now compares the files inside the bundle instead of its compressed bytes (Windows, macOS and uv's Python compress the same files differently), and `.gitattributes` keeps LF line ends on every system.
 
 ### Secret scan
 

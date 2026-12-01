@@ -2,7 +2,7 @@
 """Build the BVT Link Lens MCPB bundle and its MCP Registry entry (server.json).
 
   python3 plugins/bvt-link-lens/mcpb/build_mcpb.py            build dist/bvt-link-lens-mcp-<version>.mcpb and write server.json
-  python3 plugins/bvt-link-lens/mcpb/build_mcpb.py --check    rebuild in memory and check that dist/ and server.json still match
+  python3 plugins/bvt-link-lens/mcpb/build_mcpb.py --check    check that the files in dist/ match the sources and server.json has its SHA-256
 
 The bundle is a plain zip with fixed dates and sorted names, so the same files always give the same SHA-256.
 It holds manifest.json (MCPB 0.4, "uv" server: the client installs the Python packages listed in pyproject.toml, exactly as
@@ -75,6 +75,25 @@ def server_json(v, sha):
                           "transport": {"type": "stdio"}}]}
 
 
+def check(out, sj, v):
+    if not out.exists():
+        return [f"{out.name} is missing: run build_mcpb.py"]
+    want, problems = members(v), []
+    with zipfile.ZipFile(out) as z:
+        infos = {i.filename: i for i in z.infolist()}
+        if sorted(infos) != sorted(want):
+            problems.append(f"files differ: missing {sorted(set(want) - set(infos))}, extra {sorted(set(infos) - set(want))}")
+        for name in sorted(set(infos) & set(want)):
+            if z.read(name) != want[name]:
+                problems.append(f"{name} differs from the source (run build_mcpb.py; on Windows check for CRLF line ends)")
+            if infos[name].date_time != (1980, 1, 1, 0, 0, 0) or infos[name].external_attr != 0o644 << 16:
+                problems.append(f"{name} has a non-fixed date or mode")
+    sha = hashlib.sha256(out.read_bytes()).hexdigest()
+    if not sj.exists() or sj.read_text() != json.dumps(server_json(v, sha), indent=2) + "\n":
+        problems.append(f"server.json does not carry {out.name}'s SHA-256 {sha}")
+    return problems
+
+
 def main():
     v = versions()
     data = build_bytes(v)
@@ -83,9 +102,11 @@ def main():
     sj = HERE / "server.json"
     want = json.dumps(server_json(v, sha), indent=2) + "\n"
     if "--check" in sys.argv:
-        ok = out.exists() and hashlib.sha256(out.read_bytes()).hexdigest() == sha and sj.exists() and sj.read_text() == want
-        print(("ok: " if ok else "out of date: ") + f"{out.name} {sha}")
-        sys.exit(0 if ok else 1)
+        # Compare what is inside the zip, not its compressed bytes: other zlib builds (uv's Python, Windows, macOS)
+        # compress the same files to different bytes. server.json must carry the SHA-256 of the committed file.
+        problems = check(out, sj, v)
+        print(("ok: " if not problems else "out of date: ") + out.name + "".join(f"\n  - {x}" for x in problems))
+        sys.exit(1 if problems else 0)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(data)
     sj.write_text(want)

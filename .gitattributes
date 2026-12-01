@@ -1,0 +1,7 @@
+# Same bytes on every system: text files always check out with LF line ends (Windows included),
+# so the MCP bundle check and the zips match on Linux, macOS and Windows.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.zip binary
+*.mcpb binary

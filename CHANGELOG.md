@@ -24,6 +24,7 @@ Every BVT skill in the BitVault account is now public. 155 skills in 13 plugins.
 
 - `bvt-link-lens-mcp-1.9.0.mcpb` rebuilt so it matches the sources again after the `gitleaks:allow` marks (same version, not yet released; new SHA-256 in `server.json`). Smoke test: 8 tools.
 - `build_mcpb.py --check` now compares the files inside the bundle instead of its compressed bytes (Windows, macOS and uv's Python compress the same files differently), and `.gitattributes` keeps LF line ends on every system.
+- The bundle's Python range is now 3.10 to 3.14 (`requires-python = ">=3.10,<3.15"`): onnxruntime 1.32 has no Python 3.15 wheels yet, so on a computer whose default Python is 3.15 (macOS with Homebrew, for one) uv now picks or downloads a 3.14-or-older Python instead of failing.
 
 ### Secret scan
 

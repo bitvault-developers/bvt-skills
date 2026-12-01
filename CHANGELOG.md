@@ -16,6 +16,10 @@ Every BVT skill in the BitVault account is now public. 155 skills in 13 plugins.
 - All 134 of the account's own skills were compared with this repo: 129 were already here as public copies, `bvt-shield` was added, and three need no copy: `token-saver` is `bvt-save-token`, and `ponytail-review` / `ponytail-audit` come with the `ponytail` loader.
 - Not added: `reverse-engineering` (a third-party skill whose original source could not be found, so it cannot be pinned or credited; `reverse-engineer-anything` covers the same need), Anthropic's built-in skills, and skills from other companies' plugins.
 
+### Releases
+
+- New `release` workflow: a `v*` tag makes a GitHub release with every skill's `.zip` and that version's notes, after checking that `dist/` has exactly one zip per skill.
+
 ### Secret scan
 
 - Betterleaks over every commit: no real keys. The six alerts were false alarms: a fake Stripe-style value in a test (now built from parts) and public SHA-256 fingerprints of model files (marked `gitleaks:allow`; old commits listed in `.betterleaksignore` / `.gitleaksignore`).

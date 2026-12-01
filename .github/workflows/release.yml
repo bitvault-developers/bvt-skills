@@ -1,0 +1,42 @@
+# BVT Skills release: on a v* tag, check the repo, then make a GitHub release with every skill's .zip from dist/
+# and that version's notes from CHANGELOG.md. No secrets; the release uses this run's own GitHub token. Actions are pinned to commit SHAs.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # create the release and attach the zips
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: tag matches CHANGELOG, one zip per skill
+        id: v
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          python3 - "$V" <<'PY'
+          import sys, re, pathlib
+          v = sys.argv[1]; s = pathlib.Path("CHANGELOG.md").read_text()
+          m = re.search(rf"^## {re.escape(v)} .*?$(.*?)(?=^## |\Z)", s, re.M | re.S)
+          if not m: sys.exit(f"CHANGELOG.md has no entry for {v}")
+          skills = sorted(p.parent.name for p in pathlib.Path("plugins").glob("*/skills/*/SKILL.md"))
+          zips = sorted(p.stem for p in pathlib.Path("dist").glob("*.zip"))
+          if skills != zips: sys.exit(f"dist/ does not match the skills: missing {sorted(set(skills)-set(zips))}, extra {sorted(set(zips)-set(skills))}")
+          head = (f"**{len(skills)} free Claude skills.** Download a skill's `.zip` below and upload it where you add skills in Claude's settings, "
+                  "or install a whole plugin:\n\n```text\n/plugin marketplace add bitvault-developers/bvt-skills\n```\n\n")
+          pathlib.Path("/tmp/notes.md").write_text(head + m.group(1).strip() + "\n\nFull history: CHANGELOG.md\n")
+          PY
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: release with the zips (skipped if it already exists)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" dist/*.zip --verify-tag --latest \
+            --title "BVT Skills $V" --notes-file /tmp/notes.md

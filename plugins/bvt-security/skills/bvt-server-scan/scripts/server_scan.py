@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""BVT server scan 1.0.0: check your OWN websites and servers, and only after proving they are yours.
+"""BVT server scan 1.1.0: check your OWN websites and servers, and only after proving they are yours.
 
-  server_scan.py token <host>          make a proof token and say where to put it (DNS TXT or a file on the site)
+  server_scan.py token <host> [--subdomains]
+                                       make a proof token and say where to put it (DNS TXT or a file on the site);
+                                       --subdomains: one DNS TXT record on the domain covers every name under it
   server_scan.py verify <host>         check the proof (good for 24 hours); localhost and private addresses need none
+  server_scan.py hosts <domain>        list the domain's public names (certificate logs) that answer in DNS (verified only)
+  server_scan.py check-all <domain> [...] [--out folder]
+                                       the light check on every live name of verified domains, one after another, with a
+                                       summary table (Markdown and JSON)
+  server_scan.py plan-all <domain> [...] [--out deep-scan.sh]
+                                       one script with the ZAP baseline and safe Nuclei commands for every live name
   server_scan.py check <https://host/path>
                                        passive check, at most 3 requests: security headers, cookies, CORS, version leaks,
                                        http->https redirect, TLS version and certificate expiry
@@ -19,11 +27,11 @@ Python 3.9+, standard library only (DNS TXT is read over HTTPS from dns.google, 
 import datetime, hashlib, ipaddress, json, os, re, secrets, socket, ssl, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 STATE = Path(os.environ.get("BVT_SECURITY_HOME") or Path.home() / ".bvt-security")
 BIN = Path(os.environ.get("BVT_SECURITY_TOOLS") or Path.home() / ".local" / "share" / "bvt-security" / "bin")
 VALID_S = 24 * 3600
-UA = "bvt-server-scan/1.0 (owner check)"
+UA = "bvt-server-scan/1.1 (owner check)"
 ZAP_IMAGE = "ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c"  # "stable" on 2 Dec 2026
 TEMPLATES = {"tag": "v10.5.3", "commit": "06e2a782a9a17331248f1d5b970e155b825213df"}
 TOOLS = {
@@ -86,7 +94,7 @@ def _save(st):
     (STATE / "verified.json").write_text(json.dumps(st, indent=1), encoding="utf-8")
 
 
-def make_token(host):
+def make_token(host, subdomains=False):
     host = host_of(host)
     d = STATE / "tokens"
     d.mkdir(parents=True, exist_ok=True)
@@ -125,15 +133,17 @@ def _get_text(url, limit=2048):
 
 
 def verify(host, txt=None, get_text=None, now=None):
-    """(True/False, how). Saves a good result for 24 hours."""
+    """(True/False, how). Saves a good result for 24 hours. A DNS TXT value with "subdomains" in it covers every name below."""
     host = host_of(host)
     if is_local(host):
         return True, "localhost or a private address"
     token = make_token(host)
     got = (txt or txt_records)(f"_bvt-verify.{host}")
-    how = None
-    if token in got:
-        how = f"DNS TXT _bvt-verify.{host}"
+    how, sub = None, False
+    match = [v for v in got if token in v]
+    if match:
+        sub = any(re.search(r"\bsubdomains\b", v) for v in match)
+        how = f"DNS TXT _bvt-verify.{host}" + (" (covers its subdomains)" if sub else "")
     else:
         try:
             body = (get_text or _get_text)(f"https://{host}/.well-known/bvt-verify.txt")
@@ -144,7 +154,7 @@ def verify(host, txt=None, get_text=None, now=None):
     if not how:
         return False, "token not found in DNS or at /.well-known/bvt-verify.txt"
     st = _state()
-    st[host] = {"how": how, "at": now or time.time()}
+    st[host] = {"how": how, "at": now or time.time(), "subdomains": sub}
     _save(st)
     return True, how
 
@@ -153,9 +163,16 @@ def owned(host, now=None):
     host = host_of(host)
     if is_local(host):
         return True, "localhost or a private address"
-    e = _state().get(host)
-    if e and (now or time.time()) - e["at"] < VALID_S:
+    st, t = _state(), (now or time.time())
+    e = st.get(host)
+    if e and t - e["at"] < VALID_S:
         return True, e["how"]
+    parts = host.split(".")
+    for i in range(1, len(parts) - 1):
+        parent = ".".join(parts[i:])
+        e = st.get(parent)
+        if e and e.get("subdomains") and t - e["at"] < VALID_S:
+            return True, f"{e['how']} for {parent}"
     return False, f"not verified in the last 24 hours: run token {host}, put the token in DNS or on the site, then verify {host}"
 
 
@@ -276,6 +293,97 @@ def check(url):
     return {"url": final, "status": status, "owner_proof": how, "tls": tls, "findings": analyse(final, status, headers, cookies, tls, redir)}
 
 
+# ---------------------------------------------------------------- every name of a verified domain
+
+def ct_names(domain, fetch=None):
+    """Names seen in public certificate logs for a domain (Cert Spotter, then crt.sh)."""
+    fetch = fetch or _get_json
+    names = set()
+    try:
+        for e in fetch(f"https://api.certspotter.com/v1/issuances?domain={domain}&include_subdomains=true&expand=dns_names"):
+            names.update(e.get("dns_names") or [])
+    except Exception:
+        try:
+            for e in fetch(f"https://crt.sh/?q=%25.{domain}&output=json"):
+                names.update(str(e.get("name_value", "")).split("\n"))
+        except Exception:
+            pass
+    names = {n.lower().strip().rstrip(".") for n in names}
+    return sorted(n for n in names if n and "*" not in n and (n == domain or n.endswith("." + domain)))
+
+
+def resolves(name, fetch=None):
+    """True when DNS (over HTTPS) gives the name an address or an alias."""
+    fetch = fetch or _get_json
+    for t in ("A", "AAAA", "CNAME"):
+        try:
+            d = fetch(f"https://dns.google/resolve?name={urllib.parse.quote(name)}&type={t}")
+        except Exception:
+            continue
+        if any(a.get("type") in (1, 28, 5) for a in d.get("Answer", [])):
+            return True
+    return False
+
+
+def live_hosts(domain, fetch=None):
+    ok, how = owned(domain)
+    if not ok:
+        raise PermissionError(how)
+    names = ct_names(domain, fetch) or [domain]
+    if domain not in names:
+        names.insert(0, domain)
+    return [n for n in names if owned(n)[0] and resolves(n, fetch)]
+
+
+def check_all(domains, out=None, pause=1.0, checker=None, lister=None):
+    """Light check of every live name; returns rows and writes check-all.md / check-all.json when out is given."""
+    checker, lister = checker or check, lister or live_hosts
+    rows = []
+    for dom in domains:
+        for h in lister(host_of(dom)):
+            try:
+                r = checker("https://" + h + "/")
+                f = r["findings"]
+                rows.append({"host": h, "status": r["status"], "tls": (r.get("tls") or {}).get("version"), "days_left": (r.get("tls") or {}).get("days_left"),
+                             "high": sum(x["severity"] == "high" for x in f), "medium": sum(x["severity"] == "medium" for x in f),
+                             "low": sum(x["severity"] == "low" for x in f), "findings": f})
+            except Exception as e:
+                rows.append({"host": h, "error": str(e)[:160], "findings": []})
+            time.sleep(pause)
+    if out:
+        o = Path(out)
+        o.mkdir(parents=True, exist_ok=True)
+        (o / "check-all.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+        md = [f"# BVT server scan {VERSION}: light check of {len(rows)} name(s)", "", "| Host | HTTP | TLS | Cert days | High | Medium | Low |", "|---|---|---|---|---|---|---|"]
+        for r in rows:
+            md.append(f"| {r['host']} | {r.get('status', r.get('error', ''))} | {r.get('tls') or ''} | {r.get('days_left') if r.get('days_left') is not None else ''} | "
+                      f"{r.get('high', '')} | {r.get('medium', '')} | {r.get('low', '')} |")
+        common = {}
+        for r in rows:
+            for x in r["findings"]:
+                common.setdefault((x["severity"], x["check"], x["fix"]), []).append(r["host"])
+        md += ["", "## What to fix (most hosts first)", ""]
+        for (sev, chk, fix), hs in sorted(common.items(), key=lambda kv: ({"high": 0, "medium": 1, "low": 2}[kv[0][0]], -len(kv[1]))):
+            md.append(f"- **{sev}** `{chk}` on {len(hs)} host(s): {fix} ({', '.join(hs[:8])}{' ...' if len(hs) > 8 else ''})")
+        (o / "check-all.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    return rows
+
+
+def plan_all(domains, lister=None):
+    lister = lister or live_hosts
+    hosts = [h for d in domains for h in lister(host_of(d))]
+    lines = ["#!/usr/bin/env bash", f"# BVT server scan {VERSION}: deep scans for {len(hosts)} verified name(s). Run in WSL or Linux with Docker and nuclei installed.",
+             "# Look-only settings: ZAP baseline (1 minute of crawling, no attacks) and Nuclei without intrusive, fuzz, DoS or brute-force templates.",
+             "set -u", 'mkdir -p deep-scan && cd deep-scan', f"nuclei -update-templates -ut {TEMPLATES['tag']} 2>/dev/null || true"]
+    for h in hosts:
+        lines += [f'echo "== {h}"',
+                  f'docker run --rm -v "$PWD:/zap/wrk" -t {ZAP_IMAGE} zap-baseline.py -t https://{h}/ -m 1 -r zap-{h}.html -J zap-{h}.json || true',
+                  f"nuclei -u https://{h}/ -severity info,low,medium,high,critical -etags intrusive,fuzz,dos,brute-force,bruteforce -rl 10 -c 5 -timeout 10 -jsonl -o nuclei-{h}.jsonl || true",
+                  "sleep 5"]
+    lines += ['echo "done: reports are in $PWD"']
+    return "\n".join(lines) + "\n"
+
+
 # ---------------------------------------------------------------- deeper scans (commands only) and installs
 
 def plan(target, image=None, path="."):
@@ -352,8 +460,28 @@ def main(a):
     try:
         if cmd == "token":
             tok, h = make_token(tgt), host_of(tgt)
+            if "--subdomains" in a:
+                print(f"Proof token for {h} and every name under it: {tok}\nAdd this DNS TXT record, then run: server_scan.py verify {h}\n"
+                      f"  name: _bvt-verify.{h}   value: {tok} subdomains")
+                return 0
             print(f"Proof token for {h}: {tok}\nPut it in ONE of these places, then run: server_scan.py verify {h}\n"
                   f"  DNS TXT record   name: _bvt-verify.{h}   value: {tok}\n  or a file at     https://{h}/.well-known/bvt-verify.txt   holding: {tok}")
+            return 0
+        if cmd == "hosts":
+            for h in live_hosts(host_of(tgt)):
+                print(h)
+            return 0
+        if cmd == "check-all":
+            doms = [x for x in a[2:] if not x.startswith("--") and x != (a[a.index("--out") + 1] if "--out" in a else None)]
+            rows = check_all(doms, a[a.index("--out") + 1] if "--out" in a else "server-check-all")
+            for r in rows:
+                print(f"  {r['host']:40} " + (f"HTTP {r['status']}  high {r['high']}  medium {r['medium']}  low {r['low']}" if "error" not in r else f"error: {r['error']}"))
+            return 2 if any(r.get("high") for r in rows) else 1 if any(r.get("medium") for r in rows) else 0
+        if cmd == "plan-all":
+            doms = [x for x in a[2:] if not x.startswith("--") and x != (a[a.index("--out") + 1] if "--out" in a else None)]
+            out = Path(a[a.index("--out") + 1] if "--out" in a else "deep-scan.sh")
+            out.write_text(plan_all(doms), encoding="utf-8")
+            print(f"wrote {out}: run it with bash on a machine with Docker and nuclei")
             return 0
         if cmd == "verify":
             ok, how = verify(tgt)

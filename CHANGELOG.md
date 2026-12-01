@@ -2,6 +2,16 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.13.1 — 2026-12-02
+
+### bvt-security 1.3.1: bvt-server-scan 1.1.0, "for all"
+
+- `token <domain> --subdomains`: one DNS TXT record (`bvt-verify=<token> subdomains`) proves a whole domain, so every name under it can be checked without a record each. A record without `subdomains` still covers only its own name.
+- `hosts <domain>`: the domain's names from public certificate logs (Cert Spotter, then crt.sh) that answer in DNS, for verified domains only.
+- `check-all <domain> [...]`: the light check on every live name, one after another, with `check-all.md` (per-host table, fixes ordered by severity and by how many hosts they help) and `check-all.json`.
+- `plan-all <domain> [...]`: one script with the ZAP baseline and safe Nuclei commands for every live name.
+- Tests: 51.
+
 ## 1.13.0 — 2026-12-02
 
 The rest of the 1.12 research list. 154 skills in 12 plugins.

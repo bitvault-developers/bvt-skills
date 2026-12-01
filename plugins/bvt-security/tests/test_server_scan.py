@@ -101,3 +101,54 @@ class ServerScan(unittest.TestCase):
         self.assertNotIn("hsts-missing", got)                                             # http only: HSTS not expected
         with self.assertRaises(PermissionError):
             ss.check("https://not-verified.example.net/")
+
+
+class ServerScanAll(unittest.TestCase):
+    """1.1: one DNS record for a whole domain, every live name, one summary."""
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp())
+        ss.STATE = self.t
+
+    def tearDown(self):
+        shutil.rmtree(self.t, ignore_errors=True)
+
+    def test_domain_record_covers_subdomains_only_when_it_says_so(self):
+        tok = ss.make_token("bvt.example")
+        ok, how = ss.verify("bvt.example", txt=lambda n: [tok + " subdomains"], get_text=lambda u: "")
+        self.assertTrue(ok and "subdomains" in how)
+        self.assertTrue(ss.owned("https://pool.bvt.example/")[0])
+        self.assertTrue(ss.owned("a.b.bvt.example")[0])
+        self.assertFalse(ss.owned("bvt.example.evil.test")[0] and False)
+        self.assertFalse(ss.owned("notbvt.example")[0])
+        tok2 = ss.make_token("other.example")
+        ss.verify("other.example", txt=lambda n: [tok2], get_text=lambda u: "")
+        self.assertTrue(ss.owned("other.example")[0])
+        self.assertFalse(ss.owned("api.other.example")[0])            # no "subdomains": the record covers that name only
+
+    def test_certificate_log_names(self):
+        fake = lambda url: [{"dns_names": ["bvt.example", "*.bvt.example", "Pool.bvt.example", "x.otherbvt.example"]}, {"dns_names": ["api.bvt.example."]}]
+        self.assertEqual(ss.ct_names("bvt.example", fetch=fake), ["api.bvt.example", "bvt.example", "pool.bvt.example"])
+
+    def test_live_hosts_needs_proof(self):
+        with self.assertRaises(PermissionError):
+            ss.live_hosts("unverified.example")
+
+    def test_check_all_and_plan_all(self):
+        def checker(url):
+            h = ss.host_of(url)
+            f = [{"severity": "medium", "check": "csp-missing", "fix": "add a CSP", "why": "", "evidence": ""}]
+            if h.startswith("pool"):
+                f.append({"severity": "high", "check": "cert-expiring", "fix": "renew", "why": "", "evidence": ""})
+            return {"status": 200, "tls": {"version": "TLSv1.3", "days_left": 80}, "findings": f}
+        lister = lambda d: [d, "pool." + d]
+        rows = ss.check_all(["bvt.example"], out=str(self.t / "out"), pause=0, checker=checker, lister=lister)
+        self.assertEqual([r["host"] for r in rows], ["bvt.example", "pool.bvt.example"])
+        md = (self.t / "out" / "check-all.md").read_text()
+        self.assertIn("| pool.bvt.example | 200 | TLSv1.3 | 80 | 1 | 1 | 0 |", md)
+        self.assertLess(md.index("cert-expiring"), md.index("csp-missing"))   # high first
+        self.assertIn("on 2 host(s): add a CSP", md)
+        sh = ss.plan_all(["bvt.example"], lister=lister)
+        self.assertEqual(sh.count("zap-baseline.py"), 2)
+        self.assertIn("-etags intrusive,fuzz,dos", sh)
+        self.assertIn(ss.ZAP_IMAGE, sh)

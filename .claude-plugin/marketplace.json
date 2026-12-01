@@ -1,6 +1,6 @@
 {
   "name": "bvt-skills",
-  "description": "Free Claude skills and plugins from the BitVault team: 144 skills in 11 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, and Open Stack: nine free open-source apps that replace paid ones.",
+  "description": "Free Claude skills and plugins from the BitVault team: 146 skills in 12 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and security audits of your own code.",
   "owner": {
     "name": "BitVault Founding Team",
     "url": "https://bitvault.club"
@@ -69,8 +69,14 @@
     {
       "name": "bvt-open-stack",
       "source": "./plugins/bvt-open-stack",
-      "description": "Swap paid apps for free open-source ones: Open Generative AI (Higgsfield), VoiceStudio (ElevenLabs), OpenSEO (Semrush), AppFlowy (Notion), OpenWhispr (Wispr Flow), OpenProject (Asana), Cal.diy (Calendly), Chatwoot (Intercom) and Cap (Loom), each checked at a reviewed commit.",
+      "description": "Swap paid apps for free open-source ones: Open Generative AI and the open video director (Higgsfield), VoiceStudio (ElevenLabs), OpenSEO (Semrush), AppFlowy (Notion), OpenWhispr (Wispr Flow), OpenProject (Asana), Cal.diy (Calendly), Chatwoot (Intercom) and Cap (Loom), each checked at a reviewed commit.",
       "category": "productivity"
+    },
+    {
+      "name": "bvt-security",
+      "source": "./plugins/bvt-security",
+      "description": "Security audits of your own code with Cloudflare's open-source security-audit method (MIT): trust-boundary map, coverage-led hunting, a fresh verifier for every finding, validated findings.json and owner-ready reports.",
+      "category": "development"
     }
   ]
 }

@@ -5,13 +5,13 @@ description: "Lemo-Opuscar (the OPUSCAR 98 reel): 99 code-made film styles. Dire
 
 # Opuscar (Lemo-Opuscar film styles)
 
-The style library, guides and render tools live on GitHub at lemomo-ai/lemo-opuscar (code MIT; guides CC BY-NC 4.0; films you make are yours, commercial use included). It is pinned to commit `3a7132b996be0241c1ea0ab180d519f06e6f10b6`, which was reviewed before install. This file fetches that version and hands over to the library's own skill.
+The style library, guides and render tools live on GitHub at lemomo-ai/lemo-opuscar (code MIT; guides CC BY-NC 4.0; films you make are yours, commercial use included). It is pinned to commit `439b98af08b04400f8fd8a8dd19cd773c0c96532`, which was reviewed before install. This file fetches that version and hands over to the library's own skill.
 
 ## 1. Fetch the library (once per session, about 18 MB)
 
 ```bash
-L="$HOME/lemo-opuscar"; SHA=3a7132b996be0241c1ea0ab180d519f06e6f10b6
-[ -f "$L/AGENTS.md" ] || { rm -rf "$L" && git init -q "$L" && git -C "$L" remote add origin https://github.com/lemomo-ai/lemo-opuscar.git && git -C "$L" config remote.origin.promisor true && git -C "$L" config remote.origin.partialclonefilter blob:none && git -C "$L" sparse-checkout set --no-cone '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg' && git -C "$L" fetch -q --depth 1 --filter=blob:none origin "$SHA" && git -C "$L" -c advice.detachedHead=false checkout -q FETCH_HEAD; }
+L="$HOME/lemo-opuscar"; SHA=439b98af08b04400f8fd8a8dd19cd773c0c96532
+[ "$(git -C "$L" rev-parse HEAD 2>/dev/null)" = "$SHA" ] && [ -f "$L/AGENTS.md" ] || { rm -rf "$L" && git init -q "$L" && git -C "$L" remote add origin https://github.com/lemomo-ai/lemo-opuscar.git && git -C "$L" config remote.origin.promisor true && git -C "$L" config remote.origin.partialclonefilter blob:none && git -C "$L" sparse-checkout set --no-cone '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg' && git -C "$L" fetch -q --depth 1 --filter=blob:none origin "$SHA" && git -C "$L" -c advice.detachedHead=false checkout -q FETCH_HEAD; }
 git -C "$L" rev-parse HEAD
 ```
 

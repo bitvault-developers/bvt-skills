@@ -1,7 +1,7 @@
 {
   "name": "bvt-open-stack",
-  "version": "1.0.1",
-  "description": "Swap paid apps for free open-source ones: Open Generative AI (Higgsfield), VoiceStudio (ElevenLabs), OpenSEO (Semrush), AppFlowy (Notion), OpenWhispr (Wispr Flow), OpenProject (Asana), Cal.diy (Calendly), Chatwoot (Intercom) and Cap (Loom). Each checked at a reviewed commit, with safe install, self-hosting, secrets and licence notes.",
+  "version": "1.1.0",
+  "description": "Swap paid apps for free open-source ones: Open Generative AI and the open video director (Higgsfield), VoiceStudio (ElevenLabs), OpenSEO (Semrush), AppFlowy (Notion), OpenWhispr (Wispr Flow), OpenProject (Asana), Cal.diy (Calendly), Chatwoot (Intercom) and Cap (Loom). Each checked at a reviewed commit, with safe install, self-hosting, secrets and licence notes.",
   "keywords": [
     "open source",
     "self-hosting",
@@ -11,7 +11,9 @@
     "seo",
     "project management",
     "customer support",
-    "screen recording"
+    "screen recording",
+    "comfyui",
+    "ai film"
   ],
   "author": {
     "name": "BitVault Founding Team",

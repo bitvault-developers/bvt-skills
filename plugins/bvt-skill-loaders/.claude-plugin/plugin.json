@@ -1,6 +1,6 @@
 {
   "name": "bvt-skill-loaders",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, Three.js, Blender, GSAP, Expo, Firebase, OpenZeppelin, Trail of Bits and more), each pinned to a reviewed commit, plus Openverse sound search.",
   "keywords": [
     "skills",

@@ -2,7 +2,7 @@
 """BVT Open Stack helper 1.0.1: check a machine, plan ports, write fresh secrets, check a download, check a running app.
 
   stack.py doctor                      Docker, Compose, memory, disk, WSL and which planned ports are free
-  stack.py pins                        the nine tools: repo, licence, reviewed commit, what they replace, how they run
+  stack.py pins                        the ten tools: repo, licence, reviewed commit, what they replace, how they run
   stack.py ports                       one port for each self-hosted tool so they can run side by side
   stack.py env <tool> [--file F] [--url URL] [--force] [--patch-compose]
                                        put fresh random secrets into the tool's .env file (values are never printed)
@@ -16,12 +16,14 @@ Secrets are written to files with owner-only permissions and are never printed. 
 import hashlib, json, os, platform, re, secrets, shutil, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
 
-VERSION = "1.0.1"
-REVIEWED = "2026-11-30"
+VERSION = "1.1.0"
+REVIEWED = "2026-11-30 (open-video-director: 2026-12-01)"
 
 TOOLS = {
     "open-generative-ai": {"repo": "Anil-matcha/Open-Generative-AI", "commit": "ed00e19c19c7439b2b04f04f83065ce32875ae7a", "licence": "MIT",
                            "replaces": "Higgsfield (AI images and video)", "runs": "desktop app, or Docker web app", "port": 3004},
+    "open-video-director": {"repo": "mojomast/open-higgsfield-skills", "commit": "5a1a2d492540d349a2d84d413e4b71f88aa94519", "licence": "MIT (skills and workflows); model weights have their own licences (LTX-2 Community License, some non-commercial)",
+                            "replaces": "Higgsfield (a short film from one line, open weights)", "runs": "Claude skills + ComfyUI on a 16 GB+ NVIDIA GPU or Google Colab", "port": 8188},
     "voicestudio": {"repo": "debpalash/VoiceStudio", "commit": "6ad98a4acc60b0c990c711a504a2dfd85f841077", "licence": "AGPL-3.0 (app); each voice model has its own licence",
                     "replaces": "ElevenLabs (voices, dubbing, speech to text)", "runs": "desktop app (local API on 3900)", "port": 3900},
     "openseo": {"repo": "every-app/open-seo", "commit": "6f68494e92a695db17f4b22da25e84b9bf1e582c", "licence": "MIT",

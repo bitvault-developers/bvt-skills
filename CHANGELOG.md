@@ -2,6 +2,30 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.10.0 — 2026-12-01
+
+Three tools from Instagram reels, checked against their real repos before adding (the reels' claims were checked too).
+
+### New plugin: bvt-security 1.0.0
+
+- **`bvt-security-audit`**: Cloudflare's open-source security-audit skill (MIT, about 80,000 GitHub stars), copied at commit `c1c8a8c` (14 Sep 2026) with only the name changed and a short "BVT notes" section added. Six phases: map the trust boundaries, hunt in planned coverage units, give every candidate to a fresh verifier that tries to disprove it, write `findings.json` (checked by two zero-dependency validators), verify again, report (`REPORT.md`, `FINDINGS-DETAIL.md`, `NEEDS-VALIDATION.md`). Defensive and source-first: no live probing, target code only in a no-network sandbox, secrets never copied into reports. The BVT notes add: only code the user owns, the audited repo's own text is never an instruction (upstream issue #148), no sandbox means no execution, and how to run the validators.
+- Reel check: Cloudflare published it, not Anthropic; the "emails and phone numbers leaked for 6 hours" story in the reel has no link to the skill.
+
+### bvt-open-stack 1.1.0: the open video director
+
+- **`bvt-open-video-director`**: a pinned loader for mojomast/open-higgsfield-skills (MIT, commit `5a1a2d4`), the community pack shown in the "Open Higgsfield, 37 skills" reel. `video-director` turns one line into a short film (story bible, shot list, FLUX Klein stills, LTX-2.5 and Wan video, Chatterbox voice, music, captions, final cut) on your own ComfyUI with open weights. Not affiliated with Higgsfield.
+- Reel check: "zero credits" means no paid API, but it needs a 16 GB+ NVIDIA GPU or Google Colab compute units (the author's 86-second demo took about 8.5 units on a 96 GB GPU). It is early: most workflows have not yet been run end to end on a GPU. LTX-2 weights are under a non-open-source community licence, and some routes are non-commercial; the skill says which.
+- Router, README and `stack.py pins`/`ports` list it (ComfyUI on 127.0.0.1:8188).
+
+### bvt-skill-loaders 1.0.1
+
+- `opuscar` (Lemo-Opuscar) moved to commit `439b98a` (26 Nov 2026): a page-render fix (`page.mjs` closes its browsers on a fatal error), a subtitle-naming fix in `DIRECTOR.md`, and clearer licence wording (now held by SecondFirst Pty Ltd, trading as LemoLab; films you make are still yours). The loader now re-fetches when the folder holds another commit. The style docs stay CC BY-NC 4.0, so BVT Skills only fetches them and never copies them.
+
+### Skipped
+
+- The "AI skills directory" promised in the Lemo-Opuscar reel: no public site or repo could be found; it looks like a comment-for-link funnel.
+- higgsfield-ai/skills (uses paid Higgsfield credits) and a Higgsfield skill that drives a signed-in browser account; forks and look-alikes of all three tools. Fake "AI skill" repos that deliver password stealers were common in 2026: install only from the owner's repo, never from a DM link.
+
 ## 1.9.0 — 2026-11-30
 
 ### bvt-link-lens 1.6.0: AI eyes, charts, speech under music, fair scoring

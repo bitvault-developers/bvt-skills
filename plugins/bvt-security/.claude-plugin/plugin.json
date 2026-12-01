@@ -1,0 +1,21 @@
+{
+  "name": "bvt-security",
+  "version": "1.0.0",
+  "description": "Security audits of your own code with Cloudflare's open-source security-audit method (MIT): reconnaissance, coverage-led hunting, a fresh verifier for every finding, validated findings.json and owner-ready reports. Defensive and source-first: no live probing, no running target code outside a sandbox.",
+  "keywords": [
+    "security",
+    "security audit",
+    "vulnerability",
+    "pen test",
+    "code review",
+    "appsec",
+    "cloudflare"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT"
+}

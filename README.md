@@ -4,7 +4,7 @@
 
 # BVT Skills
 
-**144 free Claude skills in 11 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, swap nine paid apps for free open-source ones, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
+**146 free Claude skills in 12 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, swap paid apps for ten free open-source tools, audit your own code for security holes, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2b705?style=flat-square&labelColor=0b0b0e)](LICENSE)
 [![Claude Code plugins](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-f2b705?style=flat-square&labelColor=0b0b0e)](#install)
@@ -40,8 +40,9 @@ Claude sets up the translation files, the switcher, right-to-left layout for Ara
 | <img src="plugins/bvt-smart-contracts/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-smart-contracts](plugins/bvt-smart-contracts)** | 7 playbooks: ethers v6, safe contract upgrades, EVM storage slots, a pre-audit checklist (Slither, Echidna, Foundry), wallet to dapp connectivity (EIP-6963, WalletConnect), MetaMask fixes and Manifest V3 wallet extensions. | "Check this upgrade keeps the storage layout safe." |
 | <img src="plugins/bvt-apple-builder/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-apple-builder](plugins/bvt-apple-builder)** | Build, sign and ship iPhone, iPad and Mac apps from Windows with no Mac: cloud Mac builds for Expo, Tauri, Flutter, React Native and SwiftUI, build-log fixes, signing, TestFlight and App Review checks. 6 skills. | "Set up an iPhone and iPad version of my Expo app." |
 | <img src="plugins/bvt-skill-loaders/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-skill-loaders](plugins/bvt-skill-loaders)** | 43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, ECC, Three.js, Blender, GSAP, HyperFrames, Expo, Firebase, OpenZeppelin, Trail of Bits, Strix and more), each pinned to a reviewed commit, plus Openverse sound search. | "Use Firecrawl to audit the SEO of my site." |
-| <img src="plugins/bvt-open-stack/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-open-stack](plugins/bvt-open-stack)** | Swap paid apps for free open-source ones: Open Generative AI for Higgsfield, VoiceStudio for ElevenLabs, OpenSEO for Semrush, AppFlowy for Notion, OpenWhispr for Wispr Flow, OpenProject for Asana, Cal.diy for Calendly, Chatwoot for Intercom and Cap for Loom. Each checked at a reviewed commit, with what it really costs, safe install and self-hosting, fresh secrets that are never printed, licence notes and MCP connections. 10 skills and a helper script. | "Which free app replaces Calendly, and set it up on my PC." |
+| <img src="plugins/bvt-open-stack/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-open-stack](plugins/bvt-open-stack)** | Swap paid apps for free open-source ones: Open Generative AI and the open video director (a 37-skill film crew on your own GPU or Google Colab) for Higgsfield, VoiceStudio for ElevenLabs, OpenSEO for Semrush, AppFlowy for Notion, OpenWhispr for Wispr Flow, OpenProject for Asana, Cal.diy for Calendly, Chatwoot for Intercom and Cap for Loom. Each checked at a reviewed commit, with what it really costs, safe install and self-hosting, fresh secrets that are never printed, licence notes and MCP connections. 11 skills and a helper script. | "Which free app replaces Calendly, and set it up on my PC." |
 | <img src="plugins/bvt-link-lens/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-link-lens](plugins/bvt-link-lens)** | Paste a link to any social media post, image, video or web page (Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X and more), or attach any file: PDF, Word, Excel, PowerPoint, CSV, zip, email, chat export, voice note, short film, code. Claude opens it, looks at every page or key frame, finds every cut and picks the frames worth looking at with AI picture models, listens to every voice with the best engine for its language (22 Indian languages, Chinese and Cantonese, Arabic dialects, 1,600+ others, even under loud music; your own cloud engines if you want), reads the subtitles and AI labels on the video and any Content Credentials, and writes a full study as a PDF with charts. Also runs as an MCP server. | "Study this post and make the PDF: (paste the link)" or "Describe this file as a PDF" |
+| <img src="plugins/bvt-security/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-security](plugins/bvt-security)** | Security audits of your own code with Cloudflare's open-source security-audit method (MIT): map the trust boundaries, hunt in planned units, give every candidate to a fresh verifier that tries to disprove it, and write a validated findings.json plus reports for the owner. Defensive and source-first: no live probing, and target code runs only in a sandbox. | "Run a quick security audit of this repo." |
 
 ## Install
 
@@ -62,6 +63,7 @@ Inside Claude Code:
 /plugin install bvt-skill-loaders@bvt-skills
 /plugin install bvt-link-lens@bvt-skills
 /plugin install bvt-open-stack@bvt-skills
+/plugin install bvt-security@bvt-skills
 ```
 
 Or from your terminal, one plugin per line:
@@ -78,6 +80,7 @@ claude plugin install bvt-apple-builder --marketplace bitvault-developers/bvt-sk
 claude plugin install bvt-skill-loaders --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-link-lens --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-open-stack --marketplace bitvault-developers/bvt-skills
+claude plugin install bvt-security --marketplace bitvault-developers/bvt-skills
 ```
 
 Install only the ones you need. Update later with `/plugin marketplace update bvt-skills`.
@@ -105,7 +108,8 @@ or copy a folder from `plugins/<plugin>/skills/` into your agent's skills folder
 - **Your keys stay yours.** Translation API keys are read from environment variables, never written into code or files.
 - **Link Lens only looks.** bvt-link-lens studies public posts, or posts you can open with your own sign-in. It never likes, follows or comments, never works out who someone is from a face, and deletes the downloaded file when the PDF is done. It never identifies anyone from their voice and never writes out song lyrics. With files it never runs anything inside them (no macros, scripts or programs) and never copies passwords, keys, card or ID numbers into a report: it says what kind it found and where. Follow each platform's terms when you use it.
 - **Loaders, not copies.** bvt-skill-loaders fetches each upstream project at a pinned, reviewed commit and follows that project's own instructions. The upstream projects keep their own licences and are not affiliated with BitVault.
-- **Guidance, not a guarantee.** The architecture, app and chain playbooks are engineering guidance. They are not a security audit and not legal advice: have a real exchange or wallet audited, and check the law in every country you serve.
+- **Security audits only on your own code.** bvt-security never probes live sites or other people's systems, runs the audited code only inside a sandbox, and never copies secret values into a report. It is a copy of Cloudflare's MIT skill (credited in the plugin); Cloudflare does not endorse BitVault's copy.
+- **Guidance, not a guarantee.** The architecture, app and chain playbooks are engineering guidance. They are not a security audit and not legal advice (bvt-security helps, but it does not replace an independent audit): have a real exchange or wallet audited, and check the law in every country you serve.
 
 ## Contributing
 

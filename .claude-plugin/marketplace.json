@@ -1,6 +1,6 @@
 {
   "name": "bvt-skills",
-  "description": "Free Claude skills and plugins from the BitVault team: 154 skills in 12 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and a security kit: audits of your own code, an install guard that checks a skill before you add it, Firebase rules tests, app and own-server checks, secret, dependency and code scans, and smart-contract tests.",
+  "description": "Free Claude skills and plugins from the BitVault team: 155 skills in 13 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and a security kit: audits of your own code, an install guard that checks a skill before you add it, Firebase rules tests, app and own-server checks, secret, dependency and code scans, and smart-contract tests.",
   "owner": {
     "name": "BitVault Founding Team",
     "url": "https://bitvault.club"
@@ -76,6 +76,12 @@
       "name": "bvt-security",
       "source": "./plugins/bvt-security",
       "description": "Security kit for your own code: an install guard that checks a skill or plugin before you add it and shows what an install changed (catches the 2026 fake-skill stealers and rogue MCP servers), Firebase rules lint and emulator tests, risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, ownership-gated checks of your own servers (headers, TLS, ZAP, Nuclei, Trivy), secret scans with values hidden (Betterleaks), dependency and supply-chain checks (OSV-Scanner, typosquats, install scripts, GitHub Actions), code scans with BVT rules (Semgrep CE / Opengrep), Foundry invariant tests for BVM20 tokens, and Cloudflare's security-audit method.",
+      "category": "development"
+    },
+    {
+      "name": "bvt-shield",
+      "source": "./plugins/bvt-shield",
+      "description": "Make your own apps hard to copy and make copies useless, including against AI reverse-engineering agents: thin shell with the real logic on your server, Clone Guard (device attestation and signed requests, drop-in kit for web, React Native, Tauri and Node), per-build hardening, honeytokens, clone detection, WASM core and watermarking.",
       "category": "development"
     }
   ]

@@ -27,27 +27,27 @@ MODELS = {
     "transnet": {"repo": "edgetools/transnetv2", "rev": "4b2cef0e4f246904228785e9f0a693a2363e0a6b", "mb": 31,
                  "name": "TransNetV2 shot-cut finder, ONNX",
                  "licence": "MIT. Model by Tomas Soucek and Jakub Lokoc (Charles University); ONNX copy by edgetools on Hugging Face",
-                 "files": {"transnetv2.onnx": "c4d54a682bace32f25136ef83ca2c9d403e8f8193775efeb995172a0d95a8e0c"}},
+                 "files": {"transnetv2.onnx": "c4d54a682bace32f25136ef83ca2c9d403e8f8193775efeb995172a0d95a8e0c"}},  # gitleaks:allow (public SHA-256 of a model file)
     "siglip2": {"repo": "onnx-community/siglip2-base-patch16-224-ONNX", "rev": "ba1f3b0843f24bc5417d38e19c37b287d719b2f4", "mb": 690,
                 "name": "SigLIP 2 base 224 (Google), ONNX picture model + 8-bit text model",
                 "licence": "Apache 2.0. Model by Google; ONNX export by onnx-community on Hugging Face",
-                "files": {"onnx/vision_model.onnx": "c0573e3f4140c3a7c4e9cc5912bd6b26a033b46a6a8e8af26cbea262b163bcad",
-                          "onnx/text_model_int8.onnx": "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400",
+                "files": {"onnx/vision_model.onnx": "c0573e3f4140c3a7c4e9cc5912bd6b26a033b46a6a8e8af26cbea262b163bcad",  # gitleaks:allow (public SHA-256 of a model file)
+                          "onnx/text_model_int8.onnx": "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400",  # gitleaks:allow (public SHA-256 of a model file)
                           "tokenizer.json": None}},
     "florence2": {"repo": "onnx-community/Florence-2-base-ft", "rev": "e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f", "mb": 550,
                   "name": "Florence-2 base (Microsoft), ONNX, 8-bit text parts",
                   "licence": "MIT. Model by Microsoft; ONNX export by onnx-community on Hugging Face",
-                  "files": {"onnx/vision_encoder.onnx": "d67258cdfdebfa21285dad9e7bd4bd99725236d0aaef9e474a1b24a6ec471351",
-                            "onnx/embed_tokens_int8.onnx": "6b2258db1c8ee9b160576ccde3cd3814d83a2edaed0dd1c6ca9ff3c38fa62214",
-                            "onnx/encoder_model_int8.onnx": "f4ad7a68f1fb875d3bcf735ea14a7021b7ba7e83baf7cf10289881b4ed6d9b85",
-                            "onnx/decoder_model_merged_int8.onnx": "f22f52f980c33df0efa15932c2f3db6d9d3595ce6387eca938b8cfe23dc4c641",
+                  "files": {"onnx/vision_encoder.onnx": "d67258cdfdebfa21285dad9e7bd4bd99725236d0aaef9e474a1b24a6ec471351",  # gitleaks:allow (public SHA-256 of a model file)
+                            "onnx/embed_tokens_int8.onnx": "6b2258db1c8ee9b160576ccde3cd3814d83a2edaed0dd1c6ca9ff3c38fa62214",  # gitleaks:allow (public SHA-256 of a model file)
+                            "onnx/encoder_model_int8.onnx": "f4ad7a68f1fb875d3bcf735ea14a7021b7ba7e83baf7cf10289881b4ed6d9b85",  # gitleaks:allow (public SHA-256 of a model file)
+                            "onnx/decoder_model_merged_int8.onnx": "f22f52f980c33df0efa15932c2f3db6d9d3595ce6387eca938b8cfe23dc4c641",  # gitleaks:allow (public SHA-256 of a model file)
                             "tokenizer.json": None}},
 }
 MODELS["smolvlm2"] = {"repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF", "rev": "ccd7aae53bcb1997355c2f094959e72b3642ce17", "mb": 545,
                       "name": "SmolVLM2 500M (Hugging Face), 8-bit GGUF + picture projector",
                       "licence": "Apache 2.0. Model by Hugging Face; GGUF by ggml-org",
-                      "files": {"SmolVLM2-500M-Video-Instruct-Q8_0.gguf": "6f67b8036b2469fcd71728702720c6b51aebd759b78137a8120733b4d66438bc",
-                                "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf": "921dc7e259f308e5b027111fa185efcbf33db13f6e35749ddf7f5cdb60ef520b"}}
+                      "files": {"SmolVLM2-500M-Video-Instruct-Q8_0.gguf": "6f67b8036b2469fcd71728702720c6b51aebd759b78137a8120733b4d66438bc",  # gitleaks:allow (public SHA-256 of a model file)
+                                "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf": "921dc7e259f308e5b027111fa185efcbf33db13f6e35749ddf7f5cdb60ef520b"}}  # gitleaks:allow (public SHA-256 of a model file)
 LABEL = {"transnet": "TransNetV2", "siglip2": "SigLIP 2 base", "florence2": "Florence-2 base", "smolvlm2": "SmolVLM2 500M"}
 RICH = {"standard": 6, "deep": 16}
 RICH_PROMPT = ("Describe this video frame in two or three short sentences: the setting, the objects, what is happening, and any text you can read. "

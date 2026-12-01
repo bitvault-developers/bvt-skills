@@ -2,6 +2,24 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.14.0 — 2026-12-02
+
+Every BVT skill in the BitVault account is now public. 155 skills in 13 plugins.
+
+### bvt-shield 1.0.0 (new plugin, 1 skill)
+
+- **`bvt-shield`**: make your own apps hard to copy and make copies useless, written for AI reverse-engineering agents. Thin shell with the real logic on your server, Clone Guard (a key per install in the secure chip, Play Integrity / App Attest, signed requests, replay checks), per-build hardening, anti-AI obfuscation, honeytokens, clone detection from behaviour, WASM core, watermarking, store and legal limits, and a self-test. Includes the Clone Guard drop-in kit: web, React Native / Expo, Tauri (Rust) and Node server code.
+- App ids in the kit are now `com.example.app` placeholders. The kit holds no keys; its honeytoken strings are fake on purpose.
+
+### Account sweep
+
+- All 134 of the account's own skills were compared with this repo: 129 were already here as public copies, `bvt-shield` was added, and three need no copy: `token-saver` is `bvt-save-token`, and `ponytail-review` / `ponytail-audit` come with the `ponytail` loader.
+- Not added: `reverse-engineering` (a third-party skill whose original source could not be found, so it cannot be pinned or credited; `reverse-engineer-anything` covers the same need), Anthropic's built-in skills, and skills from other companies' plugins.
+
+### Secret scan
+
+- Betterleaks over every commit: no real keys. The six alerts were false alarms: a fake Stripe-style value in a test (now built from parts) and public SHA-256 fingerprints of model files (marked `gitleaks:allow`; old commits listed in `.betterleaksignore` / `.gitleaksignore`).
+
 ## 1.13.1 — 2026-12-02
 
 ### bvt-security 1.3.1: bvt-server-scan 1.1.0, "for all"

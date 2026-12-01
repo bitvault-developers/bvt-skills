@@ -1,0 +1,9 @@
+# Confirmed false alarms only (checked 2026-12-02). Nothing here is a real key.
+# Fake Stripe-style test value in an old commit (now built from parts in the test).
+205b1681c9a3cc823f6452d386cc9862faafebd9:plugins/bvt-security/tests/test_app_checks.py:stripe-access-token:72
+# Public SHA-256 fingerprints of downloaded model files, used to check the download.
+205b1681c9a3cc823f6452d386cc9862faafebd9:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:41
+3489eddcee9e247bd04b73480276ad1f637504d4:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:39
+75662a718b498b0358fb993f4558da679429b938:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:39
+40ffac161935c6cb0c07fc725f469eaf9dcef884:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:37
+40ffac161935c6cb0c07fc725f469eaf9dcef884:plugins/bvt-link-lens/skills/bvt-link-lens/scripts/lens_vision.py:generic-api-key:37

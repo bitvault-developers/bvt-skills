@@ -4,7 +4,7 @@
 
 # BVT Skills
 
-**154 free Claude skills in 12 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, swap paid apps for ten free open-source tools, check a skill before you install it and audit your own code for security holes, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
+**155 free Claude skills in 13 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, swap paid apps for ten free open-source tools, check a skill before you install it and audit your own code for security holes, make your apps hard to clone, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2b705?style=flat-square&labelColor=0b0b0e)](LICENSE)
 [![Claude Code plugins](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-f2b705?style=flat-square&labelColor=0b0b0e)](#install)
@@ -43,6 +43,7 @@ Claude sets up the translation files, the switcher, right-to-left layout for Ara
 | <img src="plugins/bvt-open-stack/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-open-stack](plugins/bvt-open-stack)** | Swap paid apps for free open-source ones: Open Generative AI and the open video director (a 37-skill film crew on a rented GPU for about $0.40-$2 a reel, your own NVIDIA GPU or paid Colab) for Higgsfield, VoiceStudio for ElevenLabs, OpenSEO for Semrush, AppFlowy for Notion, OpenWhispr for Wispr Flow, OpenProject for Asana, Cal.diy for Calendly, Chatwoot for Intercom and Cap for Loom. Each checked at a reviewed commit, with what it really costs, safe install and self-hosting, fresh secrets that are never printed, licence notes and MCP connections. 11 skills and a helper script. | "Which free app replaces Calendly, and set it up on my PC." |
 | <img src="plugins/bvt-link-lens/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-link-lens](plugins/bvt-link-lens)** | Paste a link to any social media post, image, video or web page (Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X and more), or attach any file: PDF, Word, Excel, PowerPoint, CSV, zip, email, chat export, voice note, short film, code. Claude opens it, looks at every page or key frame, finds every cut (8-bit AI shot finder, clips up to 25 minutes) and picks the frames worth looking at with AI picture models, listens to every voice with the best engine for its language (22 Indian languages, Chinese and Cantonese, Arabic dialects, 1,600+ others, even under loud music; your own cloud engines if you want), reads the subtitles and AI labels on the video and any Content Credentials, translates it on your computer (102 languages), can describe key frames in plain sentences, and writes a full study as a PDF with charts. Also runs as an MCP server, with a one-click MCPB bundle. | "Study this post and make the PDF: (paste the link)" or "Describe this file as a PDF" |
 | <img src="plugins/bvt-security/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-security](plugins/bvt-security)** | A security kit for your own code. The install guard checks any skill or plugin before you add it (it blocks the hidden programs, stealer paths, Defender exclusions, rogue MCP-server writes and "don't tell the user" prompts used by the 2026 campaigns) and shows what an install changed. Firebase rules lint and emulator tests. Risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, and checks of your own servers once you prove they are yours. Secret scans with the values hidden (Betterleaks), dependency and supply-chain checks (OSV-Scanner, typosquats, install scripts, GitHub Actions), code scans with BVT rules (Semgrep CE or Opengrep), Foundry invariant tests for BVM20 tokens, and Cloudflare's security-audit method for full audits. | "Check this skill repo before I install it." or "Run a quick security audit of this repo." |
+| <img src="plugins/bvt-shield/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-shield](plugins/bvt-shield)** | Makes your own apps hard to copy and makes copies useless, written for AI agents that decompile and rebuild apps. The real logic stays on your server and the app is a thin shell; Clone Guard gives each install a key in the secure chip, proves it is your real app (Play Integrity, App Attest) and signs every request, with a drop-in kit for the web, React Native / Expo, Tauri and Node. Plus per-build hardening, honeytokens, clone detection, a WASM core, watermarks and the store rules. | "Make my Expo app hard to clone." |
 
 ## Install
 
@@ -64,6 +65,7 @@ Inside Claude Code:
 /plugin install bvt-link-lens@bvt-skills
 /plugin install bvt-open-stack@bvt-skills
 /plugin install bvt-security@bvt-skills
+/plugin install bvt-shield@bvt-skills
 ```
 
 Or from your terminal, one plugin per line:
@@ -81,6 +83,7 @@ claude plugin install bvt-skill-loaders --marketplace bitvault-developers/bvt-sk
 claude plugin install bvt-link-lens --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-open-stack --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-security --marketplace bitvault-developers/bvt-skills
+claude plugin install bvt-shield --marketplace bitvault-developers/bvt-skills
 ```
 
 Install only the ones you need. Update later with `/plugin marketplace update bvt-skills`.

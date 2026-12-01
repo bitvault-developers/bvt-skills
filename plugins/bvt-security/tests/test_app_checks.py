@@ -69,7 +69,7 @@ class AppChecks(unittest.TestCase):
         self.assertEqual(self.checks(), set())
 
     def test_expo_and_react_native(self):
-        self.put("app.json", '{"expo": {"name": "a", "extra": {"apiSecret": "sk_live_abcdefghijklmnop"}, "updates": {"url": "https://u.expo.dev/x"}}}')
+        self.put("app.json", '{"expo": {"name": "a", "extra": {"apiSecret": "' + "sk_" + "live_" + 'abcdefghijklmnop"}, "updates": {"url": "https://u.expo.dev/x"}}}')
         self.put(".env", "EXPO_PUBLIC_API_URL=https://api.example.com\nEXPO_PUBLIC_SERVICE_ROLE_KEY=abc\n")
         self.put("src/auth.ts", "await AsyncStorage.setItem('authToken', token);\nawait AsyncStorage.setItem('theme', 'dark');\n")
         got = self.checks()

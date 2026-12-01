@@ -1,7 +1,7 @@
 {
   "name": "bvt-security",
-  "version": "1.1.0",
-  "description": "Security kit for your own code and crypto apps: a six-phase audit (Cloudflare's MIT security-audit method), an install guard that vets third-party skills, plugins and MCP servers before you add them, secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, and Foundry invariant testing for BVM20 tokens. Defensive and local: no live probing, no secrets printed.",
+  "version": "1.2.0",
+  "description": "Security kit for your own code and crypto apps: an install guard that vets third-party skills, plugins and MCP servers before you add them (2026 attack indicators, writes to AI assistant settings) and shows what an install changed, Firebase security-rules lint and emulator tests, secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, Foundry invariant testing for BVM20 tokens, and a six-phase audit (Cloudflare's MIT method). Defensive and local: no live probing, no secrets printed.",
   "keywords": [
     "security",
     "security audit",
@@ -14,7 +14,9 @@
     "supply chain",
     "smart contracts",
     "skill scanner",
-    "mcp security"
+    "mcp security",
+    "firebase",
+    "firestore rules"
   ],
   "author": {
     "name": "BitVault Founding Team",

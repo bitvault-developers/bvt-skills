@@ -4,7 +4,8 @@ A security kit for your own code and crypto apps, as Claude skills. Everything r
 
 | Skill | Use it to | Runs | Licence |
 |---|---|---|---|
-| `bvt-skill-install-guard` | vet a skill, plugin or MCP server **before** installing it: owner and pin, programs and archives, scripts that run, web addresses, hidden prompt-injection text, persistence and antivirus tampering, look-alike names | `scripts/guard.py` (Python, standard library), Cisco skill-scanner 2.3.2 as an optional second opinion | MIT; Cisco Apache-2.0 |
+| `bvt-skill-install-guard` | vet a skill, plugin or MCP server **before** installing it: owner and pin, programs and archives, scripts that run, 2026 attack indicators, writes to AI assistant settings, unpinned GitHub Actions, hidden prompt-injection text, look-alike names, OSV malware records; then `snapshot` / `diff` to see what an install changed (new MCP servers, hooks, SSH keys) | `scripts/guard.py` 1.1.0 (Python, standard library), Cisco skill-scanner 2.3.2 as an optional second opinion | MIT; Cisco Apache-2.0 |
+| `bvt-firebase-rules` | find and prove holes in Firestore, Storage and Realtime Database rules: a lint (open, signed-in-only, test-mode, no validation, roles from documents), emulator tests where four people try every door, and a CI job | `scripts/rules_lint.py` (Python, standard library), `@firebase/rules-unit-testing` 6.0.0, `firebase` 13.4.0, `firebase-tools` 15.37.0 (Java 21) | MIT; Apache-2.0 |
 | `bvt-secrets-scan` | find leaked keys, passwords and tokens in your code and every old commit | Betterleaks 1.10.1 (Gitleaks 8.30.1 fallback), downloaded and SHA-256 checked by `scripts/secrets_scan.py`; live key checks off | MIT |
 | `bvt-deps-supplychain` | find typosquats, git and URL dependencies, install scripts, dependency confusion, known vulnerabilities and unsafe GitHub Actions | `scripts/deps_check.py` (offline), osv-scanner 2.7.1, npm audit, pip-audit 2.10.1, zizmor 1.33.1 | MIT; Apache-2.0 |
 | `bvt-sast` | quick static scan of JS/TS, Electron, Chrome extension, Python and Solidity code | BitVault rules (`rules/`, 24 rule tests) on Semgrep CE 1.187.0 or Opengrep 1.33.1 | rules MIT; engines LGPL-2.1 |
@@ -34,7 +35,7 @@ Run against the repos this collection already pins (1 Dec 2026): Cloudflare secu
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tests          # guard, dependency checker, secrets wrapper (17 tests)
+python3 -m unittest discover -s tests          # guard, Firebase rules lint, dependency checker, secrets wrapper (34 tests)
 semgrep --test skills/bvt-sast/rules/           # 24 rule tests
 ```
 

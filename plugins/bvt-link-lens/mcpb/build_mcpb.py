@@ -5,8 +5,9 @@
   python3 plugins/bvt-link-lens/mcpb/build_mcpb.py --check    rebuild in memory and check that dist/ and server.json still match
 
 The bundle is a plain zip with fixed dates and sorted names, so the same files always give the same SHA-256.
-It holds manifest.json (MCPB 0.4, "uv" server: the client installs the Python packages listed in pyproject.toml),
-pyproject.toml, the icon, the licence and the Link Lens scripts under src/. No model weights and no secrets.
+It holds manifest.json (MCPB 0.4, "uv" server: the client installs the Python packages listed in pyproject.toml, exactly as
+pinned in uv.lock, with its own uv), pyproject.toml, uv.lock, the icon, the licence and the Link Lens scripts under src/.
+No model weights and no secrets. After changing pyproject.toml, run `uv lock` in this folder first.
 """
 import hashlib, io, json, re, sys, zipfile
 from pathlib import Path
@@ -42,6 +43,7 @@ def versions():
 def members(v):
     files = {"manifest.json": (HERE / "manifest.json").read_bytes(),
              "pyproject.toml": (HERE / "pyproject.toml").read_bytes(),
+             "uv.lock": (HERE / "uv.lock").read_bytes(),
              ".mcpbignore": (HERE / ".mcpbignore").read_bytes(),
              "icon.png": (PLUGIN / ".claude-plugin" / "icon.png").read_bytes(),
              "LICENSE": (REPO / "LICENSE").read_bytes(),

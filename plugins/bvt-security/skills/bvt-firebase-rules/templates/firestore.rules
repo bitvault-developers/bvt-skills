@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Example rules for an app with user profiles and posts. Change the collection and field names to yours,
+// then keep the tests in tests/firestore.test.mjs in step with them.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }   // a custom claim set by your server
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // users/{userId}: only the owner (or an admin) reads it; only the owner writes it, with known fields only
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['name', 'bio', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 500));
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // posts/{postId}: everyone reads published posts; the owner writes their own; an admin may delete
+    match /posts/{postId} {
+      allow get, list: if resource.data.published == true || isOwner(resource.data.ownerId) || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerId', 'title', 'body', 'published'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+        && request.resource.data.body is string && request.resource.data.body.size() <= 20000
+        && request.resource.data.published is bool;
+      allow update: if isOwner(resource.data.ownerId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'published'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.body is string && request.resource.data.body.size() <= 20000
+        && request.resource.data.published is bool;
+      allow delete: if isOwner(resource.data.ownerId) || isAdmin();
+    }
+    // Anything not matched above is refused (Firestore denies by default).
+  }
+}

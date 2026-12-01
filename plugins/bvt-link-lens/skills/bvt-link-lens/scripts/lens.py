@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.7.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.8.0: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
@@ -17,6 +17,9 @@
   lens.py find <dir> "words"             find the moment: picture search plus the words heard and read on screen
   lens.py pdf <dir> [--out report.pdf]   build the PDF from <dir>/report.json (adds a timeline chart and
                                           a "How this was measured" box from study.json)
+  lens.py translate <dir> [--to en] [--max 400]
+                                          translate the words heard and the text on screen on this computer
+                                          (Hy-MT3 1.8B, 102 languages, through llama.cpp) into translation-<code>.json
   lens.py export <dir> --format md|csv|srt|vtt|txt [--translation translation-en.json [--only]]
                                           report as Markdown, timeline as CSV, or the words heard (own recordings only)
   lens.py bench <file> [--lang hi] [--seconds 60]
@@ -31,12 +34,13 @@ onnxruntime, Qwen3-ASR (Chinese, Cantonese) and Cohere Transcribe (Arabic) throu
 turns, sound tags and voice-from-music separation; optional cloud engines with your own keys in lens_cloud.py;
 on-screen text by lens_ocr.py (RapidOCR, then tesseract for scripts RapidOCR has no model for); pictures by
 lens_vision.py (TransNetV2 shots, SigLIP 2 frame picking and labels, Florence-2 captions, c2pa-python credentials).
+lens_translate.py translates on this computer (Hy-MT3 1.8B through llama.cpp, optional).
 lens_mcp.py (same folder) runs Link Lens as an MCP server for Claude Desktop, Claude Code and Cursor.
 """
 import base64, csv, html, io, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; LinkLens/1.7)"
+UA = "Mozilla/5.0 (compatible; LinkLens/1.8)"
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".ts", ".flv"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"}
 AUDIO_EXT = {".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".amr", ".aiff", ".aif", ".caf", ".mka", ".weba", ".3ga", ".spx", ".ac3", ".qta", ".awb", ".m4b"}
@@ -1829,6 +1833,12 @@ def doctor():
     except Exception as e:
         add("warn", "picture models", f"not available ({clean(e, 60)}): frames are picked by picture change only")
     try:
+        import lens_translate as T
+        for name, state, lic in T.doctor_rows():
+            add("ok" if state == "ready" or "first use" in state or state.startswith("llama") else "warn", name, f"{state} ({lic})")
+    except Exception as e:
+        add("warn", "translator", f"not available ({clean(e, 60)}): Claude translates in the chat")
+    try:
         importlib.import_module("rapidocr")
         import lens_ocr as O
         v6 = O.have_v6()
@@ -1921,6 +1931,18 @@ def main(a):
             print(f"{h['video']} {h['time']}  ({h['score']}) {h['why']}")
         if not hits:
             print("nothing found: study the folder first (the picture search needs the picture models), or try other words")
+    elif a[1] == "translate":
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import lens_translate as T
+        try:
+            dest, out = T.translate_study(a[2], opt("--to", "en"), int(opt("--max", 400)))
+        except Exception as e:
+            sys.exit(f"translation not done ({clean(e, 160)}): translate in the chat instead")
+        print(f"wrote {dest}: {len(out['lines'])} spoken and {len(out['screen'])} on-screen line(s) translated, "
+              f"{out['already_in_target']} already in that language, {len(out['left_for_claude'])} left for Claude "
+              f"({', '.join(sorted({x['language'] for x in out['left_for_claude']})) or 'none'}), {len(out['could_not_check'])} to check, {out['seconds']} s")
     elif a[1] == "bench":
         bench(a[2], opt("--lang", None), float(opt("--seconds", 60)))
     elif a[1] == "eval":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens on-screen text reader 1.7.0: burned-in subtitles, titles and captions written on the video.
+"""BVT Link Lens on-screen text reader 1.8.0: burned-in subtitles, titles and captions written on the video.
 
 Reels nearly always carry their words on screen, often in a different language from the speech. This reads them with
 RapidOCR on CPU (PaddleOCR models, Apache 2.0): the PP-OCRv6 small text finder for every script, the PP-OCRv6 small

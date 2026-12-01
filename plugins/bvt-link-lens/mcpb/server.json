@@ -3,7 +3,7 @@
   "name": "io.github.bitvault-developers/link-lens",
   "title": "BVT Link Lens",
   "description": "Study a post, link or file (video, PDF, voice note) and build a full PDF report.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "websiteUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-link-lens",
   "repository": {
     "url": "https://github.com/bitvault-developers/bvt-skills",
@@ -13,9 +13,9 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bitvault-developers/bvt-skills/releases/download/link-lens-v1.7.0/bvt-link-lens-mcp-1.7.0.mcpb",
-      "version": "1.7.0",
-      "fileSha256": "432aa77a83976e4ece5265acf69742b39dd422c628a5b4a4fcf525c4b565600d",
+      "identifier": "https://github.com/bitvault-developers/bvt-skills/releases/download/link-lens-v1.8.0/bvt-link-lens-mcp-1.8.0.mcpb",
+      "version": "1.8.0",
+      "fileSha256": "9a1eb7bee8d2982be7d26ae8cce90e60a7efd329c8524f5deed0b788b38ac85f",
       "transport": {
         "type": "stdio"
       }

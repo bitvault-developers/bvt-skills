@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens picture engine 1.7.0: finds the cuts, picks the frames worth looking at, and describes them.
+"""BVT Link Lens picture engine 1.8.0: finds the cuts, picks the frames worth looking at, and describes them.
 
 - TransNetV2 (Soucek and Lokoc, MIT): an AI shot-cut finder. The first time, an 8-bit copy is made on this machine from
   the pinned model (about 20 seconds; needs the onnx package): about 2.5 times faster with the same cuts on the tests.
@@ -819,7 +819,7 @@ def look_video(video, outdir, pr, cap, detail="standard", opts=None, log=print):
     for c in cuts:
         per_bin[min(bins - 1, int(c["t"] / dur * bins))] += 1
     people = [f["people"] for f in frames if f.get("people") is not None]
-    vision = {"version": "1.7.0", "mode": vm, "duration": dur,
+    vision = {"version": "1.8.0", "mode": vm, "duration": dur,
               "shot_finder": ("TransNetV2, 8-bit copy" if q else "TransNetV2") if use_ai else "simple picture-change count",
               "models": [LABEL["siglip2"]] + ([LABEL["transnet"]] if use_ai else []) + ([LABEL["florence2"]] if caps_n else []),
               "shots_method": pace["method"], "cuts": cuts, "shots": shots, "cuts_per_bin": per_bin, "bin_s": round(dur / bins, 2),

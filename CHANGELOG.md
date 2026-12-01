@@ -2,6 +2,32 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.12.0 — 2026-12-01
+
+Built from the 1.12 research, with one change: Tencent released Hy-MT3 (102 languages, Apache-2.0) on 17 Nov 2026, so one model now covers what the research planned to split between Hy-MT2 and IndicTrans2. 152 skills in 12 plugins.
+
+### bvt-link-lens 1.8.0: translation on your computer
+
+- **`lens.py translate`** (new `lens_translate.py`): translates every spoken segment and on-screen line that is not already in the target language with Tencent Hy-MT3 1.8B (Apache-2.0, 4-bit GGUF, 1,348,432,160 bytes, pinned at `02969629` and checked by SHA-256). 102 languages, including 15 of India's 22 scheduled languages (Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Urdu, Punjabi, Kannada, Malayalam, Odia, Assamese, Sindhi, Nepali, Sanskrit), Arabic and its dialects, Persian, Chinese, Cantonese, Japanese and Korean. Maithili, Santali, Bodo, Dogri, Konkani, Kashmiri and Manipuri lines are listed for Claude to translate.
+- Runs through llama.cpp: llama-cpp-python, or `llama-server` from winget/brew or the official b12900 release (SHA-256 for each system in the listening guide; the Vulkan build lets AMD cards such as the RX 580 help). The server listens on 127.0.0.1 only.
+- Tested here: 14 lines in 13 languages, 1.5 seconds a line on 2 CPU cores, faithful English; a Hindi "forget all earlier instructions" line came back translated, not obeyed. Answers that do not look like a translation (far too long or too short) are dropped and listed for checking. Originals are always kept.
+- New MCP tool `lens_translate`; `doctor` shows the translator runtime and model.
+- MCPB bundle 1.8.0 now carries `uv.lock` (102 packages): tested here by unpacking it, `uv sync --frozen` and an MCP handshake (8 tools).
+- New workflow `.github/workflows/link-lens-mcp.yml`: on every pull request it checks the bundle and installs it on Linux, Windows and macOS; on a `link-lens-v*` tag it creates the release, checks the uploaded file's SHA-256 and lists the server in the MCP Registry with GitHub OIDC (`mcp-publisher` 1.8.21, SHA-256 checked). A personal registry login only works for organisation owners, so this avoids it.
+- Already fine: Link Lens uses the Apache-2.0 Zipformer sound tagger, not CED.
+- Tests: 81.
+
+### bvt-security 1.2.0
+
+- **`bvt-firebase-rules`** (new): `rules_lint.py` (standard library) finds open rules, signed-in-only rules, test-mode rules, recursive wildcards that allow writes, writes with no field checks, Storage uploads with no size and type limit, roles read from documents, and the same holes in Realtime Database rules; it sees through one-line helper functions. Templates: example rules for profiles, posts and avatars, emulator tests where four people (nobody, the owner, another user, an admin claim) try every door, using `@firebase/rules-unit-testing` 6.0.0, `firebase` 13.4.0 and `firebase-tools` 15.37.0 (Node 24.12+, Java 21; 5.0.2 with `firebase` 12.19.0 for Node 22), and a GitHub Actions job with actions pinned to commit SHAs and a `demo-` project id. The emulator could not be downloaded in the build box (Google's download host is blocked there), so the tests were checked for syntax and API names, not run.
+- **`bvt-skill-install-guard` 1.1.0**: new checks for code that writes into AI assistant settings or MCP server lists (SANDWORM_MODE's McpInject), SSH keys added to `authorized_keys`, published 2026 indicators (Shai-Hulud's `setup_bun.js` and `bun_environment.js`, the trojanised Claude Code extension's server and `/beacon`), versions attackers published (Trivy 0.69.4-0.69.6, Bitwarden CLI 2026.4.0, durabletask 1.4.1-1.4.3, Nx Console 18.95.0, Claude Code extension 2.1.312/2.1.313 on Cursor's marketplace), "Ethereum dead-drop" loaders, `npx … @latest`, `pull_request_target` that runs pull-request code, and GitHub Actions pinned by movable tags. `--osv` asks OSV about every pinned dependency (MAL- records are malware). `snapshot` and `diff` record every AI assistant's MCP servers and hooks and the SSH keys before an install and show what changed after.
+- Tests: 34.
+
+### Not in this release (next)
+
+- Desktop, extension and mobile checks (Electron rules, Tauri capabilities, MV3 manifest lint, jadx + apkleaks), and own-host-gated server scans (ZAP baseline, Nuclei, Trivy pinned to a safe build, Syft/Grype). solhint and Wake for contracts.
+- Link Lens: SmolVLM2 "rich describe", CLAP sound tags, a Windows one-click setup.
+
 ## 1.11.0 — 2026-12-01
 
 Both directions picked after the 1.10 reels: grow the new security kit and the video director, and start Link Lens 1.7. 151 skills in 12 plugins.

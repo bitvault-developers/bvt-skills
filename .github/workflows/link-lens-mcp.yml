@@ -58,7 +58,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.v.outputs.version }}
         run: |
-          gh release view "link-lens-v$V" >/dev/null 2>&1 || gh release create "link-lens-v$V" "dist/bvt-link-lens-mcp-$V.mcpb" \
+          gh release view "link-lens-v$V" >/dev/null 2>&1 || gh release create "link-lens-v$V" "dist/bvt-link-lens-mcp-$V.mcpb" --latest=false \
             --title "BVT Link Lens $V (MCP bundle)" --notes "One-click MCP bundle for BVT Link Lens $V. SHA-256 is in plugins/bvt-link-lens/mcpb/server.json."
           curl -sSLf -o /tmp/b.mcpb "https://github.com/${GITHUB_REPOSITORY}/releases/download/link-lens-v$V/bvt-link-lens-mcp-$V.mcpb"
           python3 -c "import hashlib,json,sys;s=json.load(open('plugins/bvt-link-lens/mcpb/server.json'))['packages'][0]['fileSha256'];h=hashlib.sha256(open('/tmp/b.mcpb','rb').read()).hexdigest();print(h);sys.exit(h!=s)"

@@ -2,6 +2,14 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.14.2 — 2026-12-05
+
+### Claude account sync
+
+- New `tools/claude-sync/claude_sync.py`: compares the skills and plugins in the BitVault Claude account with this repo and writes `sync/claude-account.json`, which the BVT DEVELOPER CHECKLIST dashboard reads. Statuses: new, GitHub newer, Claude newer, old name, alias, private, in sync. Loader skills are checked by their pinned commit, so an outdated loader is caught exactly.
+- New `sync/name-map.json` (aliases, replaced names, private skills with the reason) and `sync/README.md`.
+- Read-only: it never changes skills, plugins or settings, and names only the account's own skills.
+
 ## 1.14.1 — 2026-12-05
 
 ### Mirrors

@@ -1,0 +1,240 @@
+# Copy this repository to other code platforms automatically (see MIRRORS.md).
+# Each platform runs only when its secret is set; the rest are skipped. GitHub stays the source of truth.
+# Actions and downloads are pinned (commit SHAs, versions and SHA-256). Secrets are never printed.
+name: mirror
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+  delete:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"   # daily safety run, 03:17 UTC
+permissions:
+  contents: read
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository_owner == 'bitvault-developers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      gitlab: ${{ steps.p.outputs.gitlab }}
+      bitbucket: ${{ steps.p.outputs.bitbucket }}
+      gitopia: ${{ steps.p.outputs.gitopia }}
+      protocolland: ${{ steps.p.outputs.protocolland }}
+      radicle: ${{ steps.p.outputs.radicle }}
+      swh: ${{ steps.p.outputs.swh }}
+    steps:
+      - id: p
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          BITBUCKET_TOKEN: ${{ secrets.BITBUCKET_TOKEN }}
+          GITOPIA_WALLET: ${{ secrets.GITOPIA_WALLET }}
+          GITOPIA_REMOTE: ${{ vars.GITOPIA_REMOTE }}
+          PROTOCOL_LAND_WALLET: ${{ secrets.PROTOCOL_LAND_WALLET }}
+          RAD_PRIVATE_KEY: ${{ secrets.RAD_PRIVATE_KEY }}
+          RAD_RID: ${{ vars.RAD_RID }}
+          SWH: ${{ vars.MIRROR_SOFTWARE_HERITAGE }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          DEFAULT: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          on() { [ -n "$1" ] && echo true || echo false; }
+          main_or_tag=false
+          case "$REF" in "$DEFAULT"|refs/tags/*) main_or_tag=true ;; esac
+          [ "$EVENT" = workflow_dispatch ] && main_or_tag=true
+          tag=false; case "$REF" in refs/tags/*) tag=true ;; esac
+          [ "$EVENT" = workflow_dispatch ] && tag=true
+          {
+            echo "gitlab=$(on "$GITLAB_TOKEN")"
+            echo "bitbucket=$(on "$BITBUCKET_TOKEN")"
+            # Paid storage: only the main branch and tags.
+            [ -n "$GITOPIA_WALLET" ] && [ -n "$GITOPIA_REMOTE" ] && [ "$main_or_tag" = true ] && [ "$EVENT" != delete ] && echo "gitopia=true" || echo "gitopia=false"
+            # Paid, permanent storage: tags and manual runs only.
+            [ -n "$PROTOCOL_LAND_WALLET" ] && [ "$tag" = true ] && echo "protocolland=true" || echo "protocolland=false"
+            [ -n "$RAD_PRIVATE_KEY" ] && [ -n "$RAD_RID" ] && [ "$main_or_tag" = true ] && [ "$EVENT" != delete ] && echo "radicle=true" || echo "radicle=false"
+            # Public archive: on tags, manual runs and the daily run, unless switched off.
+            if [ "$SWH" != off ] && { [ "$tag" = true ] || [ "$EVENT" = schedule ]; }; then echo "swh=true"; else echo "swh=false"; fi
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+  gitlab:
+    needs: plan
+    if: needs.plan.outputs.gitlab == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: push all branches and tags to GitLab
+        env:
+          TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          SRC: ${{ github.repository }}
+          DEST: ${{ vars.GITLAB_REPO || github.repository }}
+        run: |
+          set -euo pipefail
+          SRC_AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$SRC_AUTH"
+          DST_AUTH=$(printf 'oauth2:%s' "$TOKEN" | base64 -w0); echo "::add-mask::$DST_AUTH"
+          git -c http.extraheader="Authorization: Basic $SRC_AUTH" clone --quiet --bare "https://github.com/$SRC.git" src.git
+          cd src.git
+          git -c http.extraheader="Authorization: Basic $DST_AUTH" push --prune "https://gitlab.com/$DEST.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          echo "Mirrored to https://gitlab.com/$DEST"
+
+  bitbucket:
+    needs: plan
+    if: needs.plan.outputs.bitbucket == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: push all branches and tags to Bitbucket
+        env:
+          TOKEN: ${{ secrets.BITBUCKET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          SRC: ${{ github.repository }}
+          DEST: ${{ vars.BITBUCKET_REPO || github.repository }}
+        run: |
+          set -euo pipefail
+          SRC_AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0); echo "::add-mask::$SRC_AUTH"
+          # Bitbucket API token with read:repository:bitbucket and write:repository:bitbucket.
+          DST_AUTH=$(printf 'x-bitbucket-api-token-auth:%s' "$TOKEN" | base64 -w0); echo "::add-mask::$DST_AUTH"
+          git -c http.extraheader="Authorization: Basic $SRC_AUTH" clone --quiet --bare "https://github.com/$SRC.git" src.git
+          cd src.git
+          git -c http.extraheader="Authorization: Basic $DST_AUTH" push --prune "https://bitbucket.org/$DEST.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          echo "Mirrored to https://bitbucket.org/$DEST"
+
+  gitopia:
+    needs: plan
+    if: needs.plan.outputs.gitopia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # Build Gitopia's git helper from source at a fixed commit (v2.1.1) instead of running its curl | sh installer.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gitopia/git-remote-gitopia
+          ref: a31c3f171d98a1543aa633cc6a22a3612366711e # v2.1.1
+          path: helper
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: helper/go.mod
+          cache-dependency-path: helper/go.sum
+      - name: build git-remote-gitopia
+        working-directory: helper
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          for c in git-remote-gitopia git-gitopia git-credential-gitopia; do
+            go build -tags "netgo prod" -ldflags "-s -w" -o "$RUNNER_TEMP/bin/$c" "./cmd/$c"
+          done
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          path: src
+          persist-credentials: false
+      - name: push this ref to Gitopia
+        working-directory: src
+        env:
+          GITOPIA_WALLET: ${{ secrets.GITOPIA_WALLET }}
+          REMOTE: ${{ vars.GITOPIA_REMOTE }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          git remote add gitopia "$REMOTE"
+          git push gitopia "+HEAD:$REF"
+          echo "Mirrored $REF to $REMOTE"
+
+  protocolland:
+    needs: plan
+    if: needs.plan.outputs.protocolland == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - name: sync to Protocol.Land (permanent, costs AR)
+        env:
+          WALLET: ${{ secrets.PROTOCOL_LAND_WALLET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO_TITLE: ${{ github.event.repository.name }}
+          REPO_DESCRIPTION: ${{ github.event.repository.description }}
+          ORGANIZATION_ID: ${{ vars.PROTOCOL_LAND_ORG_ID }}
+        run: npx --yes @protocol.land/sync@0.8.0
+
+  radicle:
+    needs: plan
+    if: needs.plan.outputs.radicle == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true   # peer-to-peer network: a slow seed must not fail the other mirrors
+    env:
+      RAD_HOME: ${{ github.workspace }}/.radicle-ci
+      RAD_PASSPHRASE: ""
+      RAD_VERSION: "1.9.0"
+      # Signature checked against the Radicle release keys before pinning.
+      RAD_SHA256: 7adee42d3c3db6e9ba234040b1d9e37f4c2ea152ba7251e80b61a1afef3362a1
+    steps:
+      - name: install Radicle (pinned)
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL -o rad.tar.xz "https://files.radicle.dev/releases/$RAD_VERSION/radicle-x86_64-unknown-linux-musl.tar.xz"
+          echo "$RAD_SHA256  rad.tar.xz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/radicle" && tar -xJf rad.tar.xz --strip-components=1 -C "$RUNNER_TEMP/radicle"
+          echo "$RUNNER_TEMP/radicle/bin" >> "$GITHUB_PATH"
+      - name: load the mirror bot key
+        env:
+          PRIV: ${{ secrets.RAD_PRIVATE_KEY }}
+          PUB: ${{ secrets.RAD_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RAD_HOME/keys"
+          printf '%s' "$PRIV" | base64 -d > "$RAD_HOME/keys/radicle"
+          printf '%s' "$PUB" | base64 -d > "$RAD_HOME/keys/radicle.pub"
+          chmod 600 "$RAD_HOME/keys/radicle"
+          rad self --did
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          path: src
+          persist-credentials: false
+      - name: push to Radicle
+        working-directory: src
+        env:
+          RID: ${{ vars.RAD_RID }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          rad node start
+          sleep 5
+          rad seed "$RID" || true
+          rad sync --fetch "$RID" --timeout 120 || true
+          NID=$(rad self --nid)
+          git remote add rad "rad://${RID#rad:}/$NID"
+          git push rad "+HEAD:$REF"
+          rad sync --announce "$RID" --timeout 120 || true
+          rad node stop || true
+
+  software-heritage:
+    needs: plan
+    if: needs.plan.outputs.swh == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: ask Software Heritage to archive this repo
+        env:
+          URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          code=$(curl -s -o swh.json -w '%{http_code}' -X POST "https://archive.softwareheritage.org/api/1/origin/save/git/url/$URL/")
+          echo "Software Heritage answered HTTP $code"
+          head -c 600 swh.json; echo
+          [ "$code" -lt 400 ]

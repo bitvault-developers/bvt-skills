@@ -2,6 +2,15 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.14.1 — 2026-12-05
+
+### Mirrors
+
+- New `mirror` workflow copies the repo to other code platforms on every push and tag, and once a day: GitLab.com and Bitbucket (every branch and tag), Gitopia (main and tags), Radicle (main and tags, peer to peer), Protocol.Land (tags only, permanent) and Software Heritage (public archive). Each platform runs only when its secret is set.
+- Pinned and checked: actions by commit SHA, Gitopia's git helper built from source at v2.1.1, Radicle 1.9.0 by SHA-256 (its release signature was checked first), Protocol.Land sync 0.8.0. Tokens are sent as masked headers, never in links or logs.
+- Bitbucket uses an API token (app passwords are being retired).
+- New `MIRRORS.md`: what each platform gets, which secret to add, step-by-step setup, and the platforms never to use (Codeberg and SourceHut ban crypto projects).
+
 ## 1.14.0 — 2026-12-02
 
 Every BVT skill in the BitVault account is now public. 155 skills in 13 plugins.

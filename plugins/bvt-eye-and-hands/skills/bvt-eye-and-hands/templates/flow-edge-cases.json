@@ -1,0 +1,22 @@
+{
+  "name": "price-edge-cases",
+  "baseUrl": "http://localhost:3000",
+  "steps": [
+    { "note": "TEMPLATE: change the API pattern, the page path and the texts to your app", "mock": "**/api/ticker*", "json": { "symbol": "BVT-USDT", "price": 0 } },
+    { "clock": "2026-12-31T23:59:50Z" },
+    { "goto": "/trade/BVT-USDT" },
+    { "expectText": { "testId": "last-price" }, "text": "0" },
+    { "note": "a very big number must not break the layout", "mock": "**/api/ticker*", "json": { "symbol": "BVT-USDT", "price": 1e18 } },
+    { "reload": true },
+    { "screenshot": "huge-price" },
+    { "note": "the API is down", "mock": "**/api/ticker*", "status": 500, "json": { "error": "down" } },
+    { "reload": true },
+    { "expectVisible": { "text": "Price unavailable" } },
+    { "note": "too many requests", "mock": "**/api/ticker*", "status": 429, "json": { "error": "rate limited" } },
+    { "reload": true },
+    { "screenshot": "rate-limited" },
+    { "unmock": "**/api/ticker*" },
+    { "note": "time passes: countdowns and session expiry", "tick": 15000 },
+    { "screenshot": "after-midnight" }
+  ]
+}

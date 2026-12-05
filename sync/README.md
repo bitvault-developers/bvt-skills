@@ -29,9 +29,12 @@ Inside a Claude session that has the account's skills synced:
 ```bash
 python3 tools/claude-sync/claude_sync.py          # write sync/claude-account.json
 python3 tools/claude-sync/claude_sync.py --check  # print only
+python3 tools/claude-sync/claude_sync.py --publish  # also publish new bvt-* skills
 ```
 
-It only reads. It never changes skills, plugins or account settings. Anthropic's built-in skills and other companies' plugins are only counted, never named.
+It never changes skills, plugins or account settings in Claude.
+
+`--publish` turns each new `bvt-*` skill from the account into its own plugin here (folder, plugin.json, README, icon, marketplace entry, `dist` zip, README row, changelog line). It never overwrites a skill that is already on GitHub. Each skill must first pass a privacy and secret check: personal emails, public server IPs, keys and tokens, `.env` and key files, big or unknown binary files, and private words. Private words are read from the `BVT_PRIVATE_WORDS` environment variable (comma separated) or `~/.config/bvt/private-words.txt`, never from this repo. A skill that fails stays out, and the reasons go into `publishBlocked` in the sync file. Anthropic's built-in skills and other companies' plugins are only counted, never named.
 
 ## Automatic
 

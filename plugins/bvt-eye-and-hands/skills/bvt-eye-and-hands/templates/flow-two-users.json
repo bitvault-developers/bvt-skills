@@ -1,0 +1,22 @@
+{
+  "name": "maker-and-taker",
+  "baseUrl": "http://localhost:3000",
+  "actors": {
+    "maker": { "state": "playwright/.auth/maker.json" },
+    "taker": { "state": "playwright/.auth/taker.json" }
+  },
+  "steps": [
+    { "as": "maker", "goto": "/trade/BVT-USDT" },
+    { "as": "taker", "goto": "/trade/BVT-USDT" },
+    { "as": "maker", "fill": { "label": "Price" }, "value": "1.2345" },
+    { "as": "maker", "fill": { "label": "Amount" }, "value": "10" },
+    { "as": "maker", "click": { "role": "button", "name": "Sell" } },
+    { "as": "maker", "expectVisible": { "text": "Order placed" } },
+    { "as": "taker", "note": "the other user sees the order without a reload", "expectText": { "testId": "orderbook-asks" }, "text": "1.2345" },
+    { "note": "race check: both users act at the same moment", "together": [
+      { "as": "maker", "click": { "role": "button", "name": "Cancel order" } },
+      { "as": "taker", "click": { "role": "button", "name": "Buy" } }
+    ] },
+    { "as": "taker", "screenshot": "after-race" }
+  ]
+}

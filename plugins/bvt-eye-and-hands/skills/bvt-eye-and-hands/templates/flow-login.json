@@ -1,0 +1,14 @@
+{
+  "name": "login",
+  "baseUrl": "http://localhost:3000",
+  "steps": [
+    { "goto": "/login" },
+    { "fill": { "label": "Email" }, "value": "${ENV:TEST_EMAIL}" },
+    { "fill": { "label": "Password" }, "value": "${ENV:TEST_PASSWORD}" },
+    { "note": "Remove the next step if the test account has no 2FA", "fill": { "label": "2FA code" }, "value": "${TOTP:TEST_TOTP_SECRET}" },
+    { "click": { "role": "button", "name": "Sign in" } },
+    { "expectUrl": "**/dashboard" },
+    { "expectVisible": { "role": "heading", "name": "Dashboard" } },
+    { "screenshot": "after-login" }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "bvt-shield-and-hack",
+  "version": "1.0.0",
+  "description": "BVT SHIELD & HACK: protect websites and apps built with AI from hackers. Builds defences in while you code, scans code, secrets, packages and config, proves access control with a two-user test, attack-tests only apps you own, fixes, retests, scores, monitors, and has an \"I've been hacked\" mode.",
+  "keywords": [
+    "security",
+    "appsec",
+    "secret scanning",
+    "access control",
+    "pentest",
+    "supply chain",
+    "supabase",
+    "firebase",
+    "web3",
+    "incident response",
+    "ai agents"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT"
+}

@@ -1,0 +1,12 @@
+{
+  "users": [
+    { "email": "maker@example.com", "password": "${ENV:MAKER_PASSWORD}", "uid": "maker-1", "displayName": "Test Maker" },
+    { "email": "taker@example.com", "password": "${ENV:TAKER_PASSWORD}", "uid": "taker-1", "displayName": "Test Taker" }
+  ],
+  "firestore": {
+    "users/maker-1": { "name": "Test Maker", "role": "user", "kyc": true, "createdAt": { "$timestamp": "now" } },
+    "users/taker-1": { "name": "Test Taker", "role": "user", "kyc": true, "createdAt": { "$timestamp": "now" } },
+    "balances/maker-1": { "BVT": 1000, "USDT": 500.5 },
+    "balances/taker-1": { "BVT": 0, "USDT": 2000 }
+  }
+}

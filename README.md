@@ -4,7 +4,7 @@
 
 # BVT Skills
 
-**155 free Claude skills in 13 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, swap paid apps for ten free open-source tools, check a skill before you install it and audit your own code for security holes, make your apps hard to clone, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
+**157 free Claude skills in 15 plugins: make any app multilingual with one prompt, make your Claude usage last longer, turn any social media post into a full PDF study, swap paid apps for ten free open-source tools, check a skill before you install it and audit your own code for security holes, make your apps hard to clone, let Claude test your own sites in a real browser, protect AI-built apps from hackers, ship iPhone and Mac apps with no Mac, build crypto apps and smart contracts the safe way, and load 40+ popular open-source skill packs on demand.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-f2b705?style=flat-square&labelColor=0b0b0e)](LICENSE)
 [![Claude Code plugins](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-f2b705?style=flat-square&labelColor=0b0b0e)](#install)
@@ -44,6 +44,8 @@ Claude sets up the translation files, the switcher, right-to-left layout for Ara
 | <img src="plugins/bvt-link-lens/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-link-lens](plugins/bvt-link-lens)** | Paste a link to any social media post, image, video or web page (Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X and more), or attach any file: PDF, Word, Excel, PowerPoint, CSV, zip, email, chat export, voice note, short film, code. Claude opens it, looks at every page or key frame, finds every cut (8-bit AI shot finder, clips up to 25 minutes) and picks the frames worth looking at with AI picture models, listens to every voice with the best engine for its language (22 Indian languages, Chinese and Cantonese, Arabic dialects, 1,600+ others, even under loud music; your own cloud engines if you want), reads the subtitles and AI labels on the video and any Content Credentials, translates it on your computer (102 languages), can describe key frames in plain sentences, and writes a full study as a PDF with charts. Also runs as an MCP server, with a one-click MCPB bundle. | "Study this post and make the PDF: (paste the link)" or "Describe this file as a PDF" |
 | <img src="plugins/bvt-security/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-security](plugins/bvt-security)** | A security kit for your own code. The install guard checks any skill or plugin before you add it (it blocks the hidden programs, stealer paths, Defender exclusions, rogue MCP-server writes and "don't tell the user" prompts used by the 2026 campaigns) and shows what an install changed. Firebase rules lint and emulator tests. Risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, and checks of your own servers once you prove they are yours. Secret scans with the values hidden (Betterleaks), dependency and supply-chain checks (OSV-Scanner, typosquats, install scripts, GitHub Actions), code scans with BVT rules (Semgrep CE or Opengrep), Foundry invariant tests for BVM20 tokens, and Cloudflare's security-audit method for full audits. | "Check this skill repo before I install it." or "Run a quick security audit of this repo." |
 | <img src="plugins/bvt-shield/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-shield](plugins/bvt-shield)** | Makes your own apps hard to copy and makes copies useless, written for AI agents that decompile and rebuild apps. The real logic stays on your server and the app is a thin shell; Clone Guard gives each install a key in the secure chip, proves it is your real app (Play Integrity, App Attest) and signs every request, with a drop-in kit for the web, React Native / Expo, Tauri and Node. Plus per-build hardening, honeytokens, clone detection, a WASM core, watermarks and the store rules. | "Make my Expo app hard to clone." |
+| <img src="plugins/bvt-eye-and-hands/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-eye-and-hands](plugins/bvt-eye-and-hands)** | Claude sees and operates a real browser. EYE looks at a page and judges it (screenshots on desktop and phone, errors, accessibility, speed, links, SEO, security, design, visual and cross-browser differences); HANDS clicks, types and runs flows (login, 2FA, email codes, two users at once, wallet sign-in on a test chain). Whole-app suites, API checks, Electron and Tauri desktop apps, an HTML + PDF evidence report, and auto-repair of tests that break when a button moves. | "Test my website on desktop and phone and give me a report." |
+| <img src="plugins/bvt-shield-and-hack/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-shield-and-hack](plugins/bvt-shield-and-hack)** | Keeps an AI-built app safe in one loop: understand, protect, scan, prove, attack-test (your own apps only), fix, retest, report, monitor and respond. Secret scan of code, bundles and git history, config and package checks, a two-user test that proves one user cannot read another's data, Supabase and Firebase checks, a grade with evidence, 100 tracked controls, leaked-key rotation steps, log and canary monitoring, and an "I've been hacked" mode. | "Is my app safe to launch?" |
 
 ## Install
 
@@ -66,6 +68,8 @@ Inside Claude Code:
 /plugin install bvt-open-stack@bvt-skills
 /plugin install bvt-security@bvt-skills
 /plugin install bvt-shield@bvt-skills
+/plugin install bvt-eye-and-hands@bvt-skills
+/plugin install bvt-shield-and-hack@bvt-skills
 ```
 
 Or from your terminal, one plugin per line:
@@ -84,6 +88,8 @@ claude plugin install bvt-link-lens --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-open-stack --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-security --marketplace bitvault-developers/bvt-skills
 claude plugin install bvt-shield --marketplace bitvault-developers/bvt-skills
+claude plugin install bvt-eye-and-hands --marketplace bitvault-developers/bvt-skills
+claude plugin install bvt-shield-and-hack --marketplace bitvault-developers/bvt-skills
 ```
 
 Install only the ones you need. Update later with `/plugin marketplace update bvt-skills`.

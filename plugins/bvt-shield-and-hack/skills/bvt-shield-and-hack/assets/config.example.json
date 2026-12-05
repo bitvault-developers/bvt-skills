@@ -1,0 +1,9 @@
+{
+  "mode": "enforce",
+  "cooldownDays": 3,
+  "minPackageAgeDays": 30,
+  "scopeMaxAgeDays": 30,
+  "stopGate": true,
+  "allowPackages": [],
+  "allowReadPaths": []
+}

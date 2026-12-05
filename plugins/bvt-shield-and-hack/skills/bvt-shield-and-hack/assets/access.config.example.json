@@ -1,0 +1,15 @@
+{
+  "baseUrl": "http://localhost:3000",
+  "users": {
+    "A": { "headers": { "Authorization": "Bearer $TOKEN_A" } },
+    "B": { "headers": { "Authorization": "Bearer $TOKEN_B" } }
+  },
+  "checks": [
+    { "name": "read an order that belongs to A", "owner": "A", "method": "GET", "path": "/api/orders/REPLACE_WITH_AN_ORDER_ID_OF_A" },
+    { "name": "read A's profile", "owner": "A", "method": "GET", "path": "/api/users/REPLACE_WITH_A_USER_ID" },
+    { "name": "admin: list users", "owner": "none", "method": "GET", "path": "/api/admin/users" },
+    { "name": "change A's order (needs allowWrites on staging)", "owner": "A", "method": "PATCH", "path": "/api/orders/REPLACE_WITH_AN_ORDER_ID_OF_A", "body": { "note": "shield and hack test" } }
+  ],
+  "deny": [401, 403, 404],
+  "allowWrites": false
+}

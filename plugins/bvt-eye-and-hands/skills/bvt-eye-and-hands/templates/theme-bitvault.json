@@ -1,0 +1,22 @@
+{
+  "name": "BitVault",
+  "note": "Theme file for: eye.mjs design <url> --theme bitvault. Add the exact red, blue and green ecosystem colours and the font names when you have them. An empty list means that part is not checked.",
+  "colorScheme": "dark",
+  "tolerance": 10,
+  "colors": [
+    "#F5C15C",
+    "#D4A017",
+    "#0F0F12",
+    "#1C1C21",
+    "#2A2A2F",
+    "#FFFFFF",
+    "#9CA3AF",
+    "#F7F7F9",
+    "#E5E7EB",
+    "#111111",
+    "#6B7280",
+    "#000000"
+  ],
+  "fonts": [],
+  "fontSizes": [12, 14, 16, 20, 24, 32, 34, 36, 38]
+}

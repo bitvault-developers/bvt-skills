@@ -1,22 +1,21 @@
 {
- "tool": "claude_sync.py 1.0.0",
- "generatedAt": "2026-12-05T13:03:31+00:00",
- "accountSyncedAt": "2026-12-05T12:59:35+00:00",
+ "tool": "claude_sync.py 1.1.0",
+ "generatedAt": "2026-12-05T13:25:32+00:00",
+ "accountSyncedAt": "2026-12-05T13:17:16+00:00",
  "summary": {
   "ownSkills": 138,
   "ownPlugins": 2,
   "builtinSkills": 25,
   "otherPlugins": 38,
-  "githubSkills": 155,
-  "githubPlugins": 13,
+  "githubSkills": 157,
+  "githubPlugins": 15,
   "repoOnly": 18,
   "byStatus": {
-   "in_sync": 128,
-   "new": 2,
+   "in_sync": 133,
    "old_name": 2,
-   "github_newer": 4,
    "private": 3,
-   "alias": 1
+   "alias": 1,
+   "github_newer": 1
   }
  },
  "skills": [
@@ -733,12 +732,12 @@
    "updatedAt": "2026-12-05T12:57:45.503561Z",
    "hash": "905ba8e075de",
    "files": 76,
-   "public": null,
-   "plugin": null,
+   "public": "bvt-eye-and-hands",
+   "plugin": "bvt-eye-and-hands",
    "repoUpdated": null,
    "changedSinceLastSync": false,
-   "status": "new",
-   "note": "In Claude but not on GitHub yet: publish a public copy."
+   "status": "in_sync",
+   "note": "GitHub copy is up to date."
   },
   {
    "name": "bvt-fortress",
@@ -766,16 +765,16 @@
   },
   {
    "name": "bvt-link-lens",
-   "updatedAt": "2026-12-03T14:49:53.041378Z",
-   "hash": "eec104b0397c",
+   "updatedAt": "2026-12-05T13:16:06.598084Z",
+   "hash": "5c41c322d036",
    "files": 1,
    "public": "bvt-link-lens",
    "plugin": "bvt-link-lens",
    "repoUpdated": "2026-12-02T03:01:35+05:30",
    "changedSinceLastSync": false,
-   "pin": "205b168",
-   "status": "github_newer",
-   "note": "The Claude copy loads BVT Skills commit 205b168 (2026-12-02); GitHub has 4 newer change(s) in bvt-link-lens (latest 2c9a29e on 2026-12-02): update the pin in Claude."
+   "pin": "bd8e969",
+   "status": "in_sync",
+   "note": "The Claude copy loads the latest GitHub version."
   },
   {
    "name": "bvt-multi-language",
@@ -791,29 +790,29 @@
   },
   {
    "name": "bvt-open-stack",
-   "updatedAt": "2026-12-01T18:50:20.194817Z",
-   "hash": "6d3f10f76786",
+   "updatedAt": "2026-12-05T13:16:04.403659Z",
+   "hash": "7fb08381755c",
    "files": 1,
    "public": "bvt-open-stack",
    "plugin": "bvt-open-stack",
    "repoUpdated": "2026-12-01T22:40:30+05:30",
    "changedSinceLastSync": false,
-   "pin": "52dee51",
-   "status": "github_newer",
-   "note": "The Claude copy loads BVT Skills commit 52dee51 (2026-11-30); GitHub has 3 newer change(s) in bvt-open-stack (latest 75662a7 on 2026-12-01): update the pin in Claude."
+   "pin": "bd8e969",
+   "status": "in_sync",
+   "note": "The Claude copy loads the latest GitHub version."
   },
   {
    "name": "bvt-security-audit",
-   "updatedAt": "2026-12-03T14:49:49.129469Z",
-   "hash": "411ec92c75cf",
+   "updatedAt": "2026-12-05T13:16:00.240028Z",
+   "hash": "b0e17b7c18a6",
    "files": 1,
    "public": "bvt-security-audit",
    "plugin": "bvt-security",
    "repoUpdated": "2026-12-01T22:40:30+05:30",
    "changedSinceLastSync": false,
-   "pin": "205b168",
-   "status": "github_newer",
-   "note": "The Claude copy loads BVT Skills commit 205b168 (2026-12-02); GitHub has 2 newer change(s) in bvt-security (latest c81ece3 on 2026-12-02): update the pin in Claude."
+   "pin": "bd8e969",
+   "status": "in_sync",
+   "note": "The Claude copy loads the latest GitHub version."
   },
   {
    "name": "bvt-shield",
@@ -832,12 +831,12 @@
    "updatedAt": "2026-12-05T12:34:11.201716Z",
    "hash": "1ff8cb1bffc2",
    "files": 65,
-   "public": null,
-   "plugin": null,
+   "public": "bvt-shield-and-hack",
+   "plugin": "bvt-shield-and-hack",
    "repoUpdated": null,
    "changedSinceLastSync": false,
-   "status": "new",
-   "note": "In Claude but not on GitHub yet: publish a public copy."
+   "status": "in_sync",
+   "note": "GitHub copy is up to date."
   },
   {
    "name": "bvtex-exchange-architecture",
@@ -1807,5 +1806,100 @@
    "status": "repo_only",
    "note": "On GitHub as part of bvt-open-stack; not a separate skill in Claude."
   }
- ]
+ ],
+ "repo": {
+  "skills": 157,
+  "plugins": [
+   {
+    "name": "bvt-app-playbooks",
+    "version": "1.0.0",
+    "skills": 29,
+    "description": "29 engineering playbooks for crypto wallet and exchange apps on mobile, desktop, web and browser extension: secure storage, biometrics, seed phrase UX, RPC resilience, React Native and Expo, Tauri, PWA, testing, store release and more."
+   },
+   {
+    "name": "bvt-apple-builder",
+    "version": "0.3.0",
+    "skills": 6,
+    "description": "Build, sign and ship iPhone, iPad and Mac apps with no Mac: Claude writes the code and build files, a cloud Mac builds them, Claude reads the build log and fixes errors. Expo, Tauri, Flutter and SwiftUI."
+   },
+   {
+    "name": "bvt-chain-ops",
+    "version": "1.1.0",
+    "skills": 9,
+    "description": "9 blockchain operations playbooks: Solidity standard, multisig plus timelock governance, PoW L1 and Besu Clique operations, chain relaunch, edge ops, incident runbooks, repo hygiene and project documentation rules."
+   },
+   {
+    "name": "bvt-crypto-architecture",
+    "version": "1.1.0",
+    "skills": 19,
+    "description": "19 architecture playbooks for crypto exchanges, wallets and token platforms: matching engine, market data, trading API, liquidity, ledger, custody, deposits, fiat ramps, India VASP rules, stablecoins, oracles, bridges, wrapped tokens, mining pools, explorers and indexing."
+   },
+   {
+    "name": "bvt-eye-and-hands",
+    "version": "1.7.0",
+    "skills": 1,
+    "description": "BVT EYE & HANDS: Claude sees and operates a real browser to test, audit and automate your own websites, web apps, Electron and Tauri desktop apps, wallet extensions, dApps and APIs with Playwright. Screenshots, errors, accessibility, speed, SEO, security, visual and cross-browser checks, login, 2FA, email-code and two-user flows, reports, and auto-repair of broken tests."
+   },
+   {
+    "name": "bvt-i18n-playbooks",
+    "version": "1.0.0",
+    "skills": 15,
+    "description": "15 localization playbooks for crypto apps: i18n architecture, ICU messages, RTL, fonts, number, currency and date formats, seed phrase language rules, store listings, regulatory translation, AI translation QA and testing."
+   },
+   {
+    "name": "bvt-link-lens",
+    "version": "1.9.0",
+    "skills": 1,
+    "description": "BVT Link Lens: paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: AI shot finding (8-bit, for clips up to 25 minutes), optional rich frame descriptions (SmolVLM2), smart frame picking, shot types, neutral captions, style facts and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects, speech under loud music; optional cloud engines with your own keys), who speaks, the text on screen (PP-OCRv6), on-device translation (Hy-MT3, 102 languages), and charts. Also runs as an MCP server, with a one-click MCPB bundle for the MCP Registry."
+   },
+   {
+    "name": "bvt-multi-language",
+    "version": "1.1.0",
+    "skills": 4,
+    "description": "BVT Multi Language: adds a language switcher and a full multilingual system to any website or app, translates it into as many languages as possible, and checks quality before release."
+   },
+   {
+    "name": "bvt-open-stack",
+    "version": "1.1.1",
+    "skills": 11,
+    "description": "Swap paid apps for free open-source ones: Open Generative AI and the open video director (Higgsfield), VoiceStudio (ElevenLabs), OpenSEO (Semrush), AppFlowy (Notion), OpenWhispr (Wispr Flow), OpenProject (Asana), Cal.diy (Calendly), Chatwoot (Intercom) and Cap (Loom). Each checked at a reviewed commit, with safe install, self-hosting, secrets and licence notes."
+   },
+   {
+    "name": "bvt-save-token",
+    "version": "1.0.0",
+    "skills": 1,
+    "description": "BVT SAVE TOKEN: saves Claude usage with short replies, diff-only code, chat handoff notes and a setup audit."
+   },
+   {
+    "name": "bvt-security",
+    "version": "1.3.1",
+    "skills": 9,
+    "description": "Security kit for your own code and crypto apps: an install guard that vets third-party skills, plugins and MCP servers before you add them (2026 attack indicators, writes to AI assistant settings) and shows what an install changed, Firebase security-rules lint and emulator tests, risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, ownership-gated checks of your own servers (headers, TLS, ZAP baseline, Nuclei, Trivy, Syft, Grype), secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, Foundry invariant testing for BVM20 tokens, and a six-phase audit (Cloudflare's MIT method). Defensive and local: no live probing, no secrets printed."
+   },
+   {
+    "name": "bvt-shield",
+    "version": "1.0.0",
+    "skills": 1,
+    "description": "BVT SHIELD: make your own apps hard to copy and make copies useless, including against AI reverse-engineering agents. Thin shell with the real logic on your server, Clone Guard (device attestation and signed requests, with a drop-in kit for web, React Native, Tauri and Node), per-build hardening, honeytokens, clone detection, WASM core and watermarking."
+   },
+   {
+    "name": "bvt-shield-and-hack",
+    "version": "1.0.0",
+    "skills": 1,
+    "description": "BVT SHIELD & HACK: protect websites and apps built with AI from hackers. Builds defences in while you code, scans code, secrets, packages and config, proves access control with a two-user test, attack-tests only apps you own, fixes, retests, scores, monitors, and has an \"I've been hacked\" mode."
+   },
+   {
+    "name": "bvt-skill-loaders",
+    "version": "1.0.1",
+    "skills": 43,
+    "description": "43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, Three.js, Blender, GSAP, Expo, Firebase, OpenZeppelin, Trail of Bits and more), each pinned to a reviewed commit, plus Openverse sound search."
+   },
+   {
+    "name": "bvt-smart-contracts",
+    "version": "1.0.0",
+    "skills": 7,
+    "description": "7 smart contract and wallet-connection playbooks: ethers v6, safe upgrades, EVM storage surgery, pre-audit checklist, dapp connectivity (EIP-6963, WalletConnect), MetaMask fixes and Manifest V3 extension limits."
+   }
+  ]
+ }
 }

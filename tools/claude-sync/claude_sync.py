@@ -10,14 +10,20 @@ status). Anthropic's built-in skills and other companies' plugins are only count
 
   python3 tools/claude-sync/claude_sync.py              # write sync/claude-account.json
   python3 tools/claude-sync/claude_sync.py --check      # print the summary, write nothing
+  python3 tools/claude-sync/claude_sync.py --publish    # also publish every NEW bvt-* skill as its own plugin
+
+--publish only adds brand-new skills named bvt-*. It never overwrites a skill that is already on GitHub. Each one must
+pass a privacy and secret check first (personal emails, public server IPs, keys, .env files, big files, and any word in
+the BVT_PRIVATE_WORDS environment variable, comma separated, or in ~/.config/bvt/private-words.txt). A skill that fails
+stays out and the reason is printed. It writes files only; committing and pushing is left to the caller.
 """
-import datetime, glob, hashlib, json, os, re, subprocess, sys
+import datetime, glob, hashlib, ipaddress, json, os, re, shutil, subprocess, sys, zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "sync", "claude-account.json")
 MAP = os.path.join(ROOT, "sync", "name-map.json")
 HOME = os.path.expanduser("~/.claude")
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 def synced_dir(kind):
@@ -81,7 +87,7 @@ def repo_index():
         pdir = os.path.dirname(os.path.dirname(f)); name = os.path.basename(pdir)
         with open(f) as fh:
             pj = json.load(fh)
-        plugins[name] = {"version": pj.get("version"), "path": os.path.relpath(pdir, ROOT)}
+        plugins[name] = {"version": pj.get("version"), "path": os.path.relpath(pdir, ROOT), "description": pj.get("description", "")}
     for f in sorted(glob.glob(os.path.join(ROOT, "plugins", "*", "skills", "*", "SKILL.md"))):
         sdir = os.path.dirname(f); parts = os.path.relpath(sdir, ROOT).split(os.sep)
         skills[parts[3]] = {"plugin": parts[1], "path": os.path.relpath(sdir, ROOT)}
@@ -96,8 +102,7 @@ def candidates(name):
     return c
 
 
-def main():
-    check_only = "--check" in sys.argv
+def compare():
     sdir, pdir = synced_dir("skills"), synced_dir("plugins")
     if not sdir:
         sys.exit("No synced Claude account skills found under ~/.claude/skills/synced. Run this inside a Claude session.")
@@ -206,8 +211,222 @@ def main():
                     "githubSkills": len(rskills), "githubPlugins": len(rplugins), "repoOnly": len(repo_only), "byStatus": counts},
         "skills": out_skills, "plugins": out_plugins, "repoOnly": repo_only,
     }
+    data["repo"] = {"skills": len(rskills), "plugins": [{"name": n, "version": r["version"], "skills": sum(1 for x in rskills.values() if x["plugin"] == n),
+                                                          "description": r["description"]} for n, r in sorted(rplugins.items())]}
+    return data, sdir
+
+
+# ---------------- publishing new skills ----------------
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@(?:gmail|googlemail|yahoo|outlook|hotmail|live|icloud|me|proton|protonmail|rediffmail|aol)\.[a-z.]{2,6}", re.I)
+IPV4 = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])")
+KEYS = re.compile(r"(sk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|"
+                  r"xox[abposr]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk_live_[0-9A-Za-z]{20,}|xprv[1-9A-HJ-NP-Za-km-z]{100,})")
+OK_IPS = {"1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4", "9.9.9.9", "149.112.112.112", "208.67.222.222", "208.67.220.220", "255.255.255.255"}
+BINARY_OK = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".pdf", ".zip")
+
+
+def private_words():
+    words = [w.strip().lower() for w in os.environ.get("BVT_PRIVATE_WORDS", "").split(",") if w.strip()]
+    f = os.path.expanduser("~/.config/bvt/private-words.txt")
+    if os.path.exists(f):
+        with open(f) as fh:
+            words += [w.strip().lower() for w in fh if w.strip() and not w.startswith("#")]
+    return words
+
+
+def public_ip(v):
+    try:
+        ip = ipaddress.ip_address(v)
+    except ValueError:
+        return False
+    if v in OK_IPS or ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+        return False
+    return not any(ip in ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "100.64.0.0/10"))
+
+
+def gate(path):
+    """Return a list of problems; empty means the skill may be published."""
+    probs, total, words = [], 0, private_words()
+    for base, dirs, files in os.walk(path):
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "__pycache__")]
+        for f in files:
+            p = os.path.join(base, f); rel = os.path.relpath(p, path)
+            if os.path.islink(p):
+                probs.append(rel + ": symlink"); continue
+            size = os.path.getsize(p); total += size
+            if size > 5 * 1024 * 1024:
+                probs.append(rel + ": bigger than 5 MB")
+            if f == ".env" or (f.startswith(".env.") and not f.endswith((".example", ".sample"))) or f.endswith((".pem", ".key", ".p12", ".keystore", ".jks")):
+                probs.append(rel + ": secret-type file")
+            with open(p, "rb") as fh:
+                raw = fh.read()
+            if b"\0" in raw[:4096]:
+                if not f.lower().endswith(BINARY_OK):
+                    probs.append(rel + ": unknown binary file")
+                continue
+            t = raw.decode("utf-8", "ignore"); low = t.lower()
+            for m in EMAIL.findall(t):
+                probs.append(rel + ": personal email address")
+            for m in IPV4.findall(t):
+                if public_ip(m):
+                    probs.append(rel + ": public IP address " + m)
+            for m in KEYS.findall(t):
+                probs.append(rel + ": looks like a key or token")
+            for w in words:
+                if w in low:
+                    probs.append(rel + ": contains a private word")
+    if total > 25 * 1024 * 1024:
+        probs.append("whole skill is bigger than 25 MB")
+    return sorted(set(probs))
+
+
+def front(skill_md):
+    with open(skill_md, errors="ignore") as fh:
+        t = fh.read()
+    m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+    fm = m.group(1) if m else ""
+    def field(k):
+        x = re.search(r"^" + k + r":\s*(.+)$", fm, re.M)
+        return x.group(1).strip().strip('"\'') if x else ""
+    title = (re.search(r"^# (.+)$", t[m.end() if m else 0:], re.M) or [None, ""])[1].strip()
+    return field("description"), field("version"), title, t
+
+
+def find_version(path, fm_version, text):
+    """Frontmatter version, then the first line of references/status.md, then 'version X.Y' near the top of SKILL.md, else 1.0.0."""
+    def norm(v):
+        return v if v.count(".") == 2 else v + ".0"
+    m = re.match(r"v?(\d+\.\d+(?:\.\d+)?)$", fm_version or "")
+    if m:
+        return norm(m.group(1))
+    st = os.path.join(path, "references", "status.md")
+    if os.path.exists(st):
+        with open(st, errors="ignore") as fh:
+            m = re.search(r"\bversion\s+(\d+\.\d+(?:\.\d+)?)", fh.readline(), re.I)
+        if m:
+            return norm(m.group(1))
+    m = re.search(r"\bversion\s+(\d+\.\d+(?:\.\d+)?)", "\n".join(text.split("\n")[:15]), re.I)
+    return norm(m.group(1)) if m else "1.0.0"
+
+
+def zip_skill(src, name):
+    out = os.path.join(ROOT, "dist", name + ".zip")
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for base, dirs, files in os.walk(src):
+            dirs.sort()
+            rel_base = os.path.relpath(base, os.path.dirname(src))
+            z.write(base, rel_base + "/")
+            for f in sorted(files):
+                z.write(os.path.join(base, f), os.path.join(rel_base, f))
+
+
+def short(desc, n=300):
+    desc = re.sub(r"\s+", " ", desc).strip()
+    if len(desc) <= n:
+        return desc
+    cut = desc[:n]
+    dot = cut.rfind(". ")
+    if dot > n * 0.5:
+        return cut[:dot + 1]
+    return cut.rsplit(" ", 1)[0].rstrip(" ,;:-&") + "..."
+
+
+def add_to_readme(name, title, desc, example):
+    p = os.path.join(ROOT, "README.md")
+    with open(p) as fh:
+        t = fh.read()
+    if "plugins/" + name + ")" in t:
+        return
+    lines = t.split("\n")
+    row = "| <img src=\"plugins/%s/.claude-plugin/icon.png\" width=\"48\" alt=\"\"> | **[%s](plugins/%s)** | %s | \"%s\" |" % (name, name, name, short(desc, 400).replace("|", "/"), example)
+    def after_last(prefix, new):
+        idx = max((i for i, l in enumerate(lines) if l.startswith(prefix)), default=None)
+        if idx is not None:
+            lines.insert(idx + 1, new)
+    after_last('| <img src="plugins/', row)
+    after_last("/plugin install ", "/plugin install %s@bvt-skills" % name)
+    after_last("claude plugin install ", "claude plugin install %s --marketplace bitvault-developers/bvt-skills" % name)
+    t = "\n".join(lines)
+    skills = len(glob.glob(os.path.join(ROOT, "plugins", "*", "skills", "*", "SKILL.md")))
+    plugins = len(glob.glob(os.path.join(ROOT, "plugins", "*", ".claude-plugin", "plugin.json")))
+    t = re.sub(r"\*\*\d+ free Claude skills in \d+ plugins", "**%d free Claude skills in %d plugins" % (skills, plugins), t, count=1)
+    with open(p, "w") as fh:
+        fh.write(t)
+
+
+def add_changelog(lines_new):
+    p = os.path.join(ROOT, "CHANGELOG.md")
+    with open(p) as fh:
+        t = fh.read()
+    if "## Unreleased" not in t:
+        i = t.index("\n## ")
+        t = t[:i] + "\n## Unreleased\n\n### Published from the Claude account\n" + t[i:]
+    i = t.index("### Published from the Claude account\n", t.index("## Unreleased")) + len("### Published from the Claude account\n")
+    t = t[:i] + "".join("\n- " + l for l in lines_new) + ("\n" if not t[i:].startswith("\n-") else "") + t[i:]
+    with open(p, "w") as fh:
+        fh.write(t)
+
+
+def publish(data, sdir):
+    done, blocked, log = [], [], []
+    mp = os.path.join(ROOT, ".claude-plugin", "marketplace.json")
+    for rec in data["skills"]:
+        name = rec["name"]
+        if rec["status"] != "new":
+            continue
+        if not re.match(r"^bvt-[a-z0-9-]+$", name):
+            blocked.append((name, ["only skills named bvt-* are published"])); continue
+        src = os.path.join(sdir, name); pdir = os.path.join(ROOT, "plugins", name)
+        if os.path.exists(pdir):
+            blocked.append((name, ["plugins/" + name + " already exists"])); continue
+        probs = gate(src)
+        if probs:
+            blocked.append((name, probs)); continue
+        desc, fmv, title, text = front(os.path.join(src, "SKILL.md"))
+        version = find_version(src, fmv, text)
+        dest = os.path.join(pdir, "skills", name)
+        shutil.copytree(src, dest, ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".DS_Store"))
+        os.makedirs(os.path.join(pdir, ".claude-plugin"))
+        shutil.copyfile(os.path.join(os.path.dirname(__file__), "default-icon.png"), os.path.join(pdir, ".claude-plugin", "icon.png"))
+        pj = {"name": name, "version": version, "description": short(desc, 400), "keywords": [w for w in name.split("-")[1:] if len(w) > 2 and w not in ("and", "the", "for", "with")] + ["claude-skill"],
+              "author": {"name": "BitVault Founding Team", "url": "https://bitvault.club"},
+              "homepage": "https://github.com/bitvault-developers/bvt-skills", "repository": "https://github.com/bitvault-developers/bvt-skills", "license": "MIT"}
+        with open(os.path.join(pdir, ".claude-plugin", "plugin.json"), "w") as fh:
+            json.dump(pj, fh, indent=2, ensure_ascii=False); fh.write("\n")
+        heading = title or name
+        with open(os.path.join(pdir, "README.md"), "w") as fh:
+            fh.write("# %s\n\n%s\n\n## Install\n\n```text\n/plugin install %s --marketplace bitvault-developers/bvt-skills\n```\n\n"
+                     "Or download `%s.zip` from the [`dist`](../../dist) folder and upload it where you add skills in Claude's settings.\n\n"
+                     "## How to use it\n\nAsk Claude in plain words; the skill's own instructions are in [`skills/%s/SKILL.md`](skills/%s/SKILL.md).\n\n"
+                     "MIT licence. BitVault Founding Team.\n" % (heading, short(desc, 600), name, name, name, name))
+        with open(mp) as fh:
+            m = json.load(fh)
+        m["plugins"].append({"name": name, "source": "./plugins/" + name, "description": short(desc, 300), "category": "development"})
+        with open(mp, "w") as fh:
+            json.dump(m, fh, indent=2, ensure_ascii=False); fh.write("\n")
+        zip_skill(dest, name)
+        add_to_readme(name, heading, desc, "Use " + name + ".")
+        log.append("**`%s` %s** (new plugin, 1 skill): %s" % (name, version, short(desc, 220)))
+        done.append(name)
+    if log:
+        add_changelog(log)
+    for n in done:
+        print("published", n)
+    for n, probs in blocked:
+        print("NOT published", n + ":", "; ".join(probs[:8]) + (" ..." if len(probs) > 8 else ""))
+    return done, blocked
+
+
+def main():
+    check_only = "--check" in sys.argv
+    data, sdir = compare()
+    if "--publish" in sys.argv and not check_only:
+        done, blocked = publish(data, sdir)
+        if done:
+            data, sdir = compare()
+        data["publishBlocked"] = [{"name": n, "reasons": p[:8]} for n, p in blocked]
     print(json.dumps(data["summary"], indent=1))
-    for x in out_skills + out_plugins:
+    for x in data["skills"] + data["plugins"]:
         if x["status"] not in ("in_sync",):
             print("  %-14s %-34s %s" % (x["status"], x["name"], x["note"]))
     if check_only:

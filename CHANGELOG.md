@@ -2,6 +2,24 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.15.0 — 2026-12-05
+
+Two skills made in the BitVault Claude account are now public, published by the Claude account sync. 157 skills in 15 plugins.
+
+### bvt-eye-and-hands 1.7.0 (new plugin, 1 skill)
+
+- **`bvt-eye-and-hands`**: Claude sees and operates a real browser to test, audit and automate your own sites and apps with Playwright. EYE: screenshots on desktop and phone, errors, accessibility, speed, links, SEO, security, design, visual and cross-browser checks. HANDS: step-by-step flows with two users, 2FA, email codes and test-chain wallet sign-in. Whole-app suites, API checks, Electron and Tauri apps, HTML + PDF evidence reports, and auto-repair of broken element targets.
+
+### bvt-shield-and-hack 1.0.0 (new plugin, 1 skill)
+
+- **`bvt-shield-and-hack`**: protect AI-built websites and apps from hackers in one loop: protect, scan, prove, attack-test (own apps only), fix, retest, report, monitor, respond. Secret scan of code, bundles and git history, config and package checks, a two-user access test, Supabase and Firebase checks, a graded report with SARIF, 100 tracked controls, key rotation steps and an "I've been hacked" mode.
+
+### Claude account sync 1.1.0
+
+- `claude_sync.py --publish` publishes every new `bvt-*` skill from the Claude account as its own plugin (folder, plugin.json, README, icon, marketplace entry, dist zip, README row). It never overwrites a skill already on GitHub.
+- Every skill must pass a privacy and secret check first: personal emails, public server IPs, keys and tokens, `.env` and key files, big or unknown binary files, and private words kept outside the repo. A skill that fails stays out and the reason is listed.
+- The sync file now also lists the repo's plugins with versions and skill counts, so the dashboard builds its plugin list from GitHub by itself.
+
 ## 1.14.2 — 2026-12-05
 
 ### Claude account sync

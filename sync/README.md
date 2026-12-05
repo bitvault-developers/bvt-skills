@@ -35,4 +35,6 @@ It only reads. It never changes skills, plugins or account settings. Anthropic's
 
 ## Automatic
 
-A daily scheduled task runs the script and pushes `claude-account.json` when something changed. Updates to skills inside Claude still need the owner to save them there: the account's synced files are read-only.
+A daily scheduled task (9:36 India time) runs the script read-only in the Claude account and sends the owner a short report, with ready skill cards for loaders that need a new pin. It never pushes, publishes or changes anything. The file in this folder is refreshed when the owner asks for it.
+
+Fixes inside Claude still need the owner to save them there: the account's synced skill files are read-only.

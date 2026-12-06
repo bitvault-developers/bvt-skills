@@ -7,7 +7,7 @@ This folder links the BitVault Claude account to this repo, so the BVT DEVELOPER
 | File | What it is |
 |---|---|
 | `claude-account.json` | The latest comparison. Written by `tools/claude-sync/claude_sync.py`. The dashboard reads it from GitHub. |
-| `name-map.json` | Names that differ between Claude and GitHub: aliases, old names that were replaced, and skills that stay private (with the reason). |
+| `name-map.json` | Names that differ between Claude and GitHub: aliases, old names that were replaced, and skills that stay private (with the reason). Its `reviewed` list holds Claude copies that were compared by hand and differ from the GitHub copy only in private names, so they count as in sync until they change again. |
 
 ## Statuses
 

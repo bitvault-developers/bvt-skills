@@ -5,14 +5,16 @@
  },
  "replaced": {
   "bvt-fortress": "bvt-shield-and-hack",
-  "bvt-hack-shield": "bvt-shield-and-hack"
+  "bvt-hack-shield": "bvt-shield-and-hack",
+  "bvt-shield": "bvt-stop-rea"
  },
  "private": {
   "reverse-engineering": "Third-party skill whose original source could not be found, so it cannot be credited or published.",
   "ponytail-audit": "Comes with the ponytail loader on GitHub.",
   "ponytail-review": "Comes with the ponytail loader on GitHub."
  },
- "renamed": {
-  "bvt-shield": "bvt-stop-rea"
+ "renamed": {},
+ "reviewed": {
+  "bvt-stop-rea": "e8876b18da8f"
  }
 }

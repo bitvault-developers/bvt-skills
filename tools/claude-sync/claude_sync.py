@@ -23,7 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "sync", "claude-account.json")
 MAP = os.path.join(ROOT, "sync", "name-map.json")
 HOME = os.path.expanduser("~/.claude")
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 
 
 def synced_dir(kind):
@@ -46,9 +46,51 @@ def tree_hash(path):
     return h.hexdigest()[:12], n
 
 
+def front_fields(text):
+    m = re.match(r"\A---\n(.*?)\n---\n?(.*)\Z", text, re.S)
+    if not m:
+        return {}, text
+    fields = {}
+    for line in m.group(1).splitlines():
+        k, sep, v = line.partition(":")
+        if sep:
+            fields[k.strip()] = v.strip().strip("\"'")
+    return fields, m.group(2)
+
+
+def same_content(a, b):
+    """True when two copies of a skill hold the same files. The GitHub page (top-level README.md) and the
+    quoting of SKILL.md's header lines do not count."""
+    def files(root):
+        out = {}
+        for base, dirs, fs in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git", "node_modules")]
+            for f in fs:
+                rel = os.path.relpath(os.path.join(base, f), root)
+                if rel != "README.md" and not f.endswith((".pyc", ".DS_Store")):
+                    out[rel] = os.path.join(base, f)
+        return out
+    fa, fb = files(a), files(b)
+    if not fa or set(fa) != set(fb):
+        return False
+    for rel in fa:
+        with open(fa[rel], "rb") as x, open(fb[rel], "rb") as y:
+            da, db = x.read(), y.read()
+        if da == db:
+            continue
+        if rel != "SKILL.md":
+            return False
+        try:
+            if front_fields(da.decode()) != front_fields(db.decode()):
+                return False
+        except UnicodeDecodeError:
+            return False
+    return True
+
+
 def git_date(path):
     try:
-        out = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%cI", "--", path], capture_output=True, text=True, timeout=30).stdout.strip()
+        out = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%cI", "--", path, ":(exclude)" + path + "/README.md"], capture_output=True, text=True, timeout=30).stdout.strip()
         return out or None
     except Exception:
         return None
@@ -150,8 +192,10 @@ def compare():
                 plugin_path = os.path.join("plugins", r["plugin"])
                 if ours:
                     pin = ours[0]; rec["pin"] = pin[:7]
-                    newer = git("rev-list", "--count", pin + "..HEAD", "--", plugin_path)
-                    last = (git("log", "-1", "--format=%h %cs", "--", plugin_path) or "").split()
+                    # README.md files are GitHub pages, not part of a skill: a change to them alone needs no new pin.
+                    pages = [":(exclude)" + plugin_path + "/README.md", ":(exclude,glob)" + plugin_path + "/skills/*/README.md"]
+                    newer = git("rev-list", "--count", pin + "..HEAD", "--", plugin_path, *pages)
+                    last = (git("log", "-1", "--format=%h %cs", "--", plugin_path, *pages) or "").split()
                     if newer and int(newer) > 0:
                         rec.update(status="github_newer", note="The Claude copy loads BVT Skills commit " + pin[:7] + " (" + (git("log", "-1", "--format=%cs", pin) or "?") +
                                    "); GitHub has " + newer + " newer change(s) in " + r["plugin"] + " (latest " + " on ".join(last) + "): update the pin in Claude.")
@@ -166,7 +210,11 @@ def compare():
                                    (", ".join(sorted(x[:7] for x in repo_pins)) or "nothing") + ". Make them the same.")
                 else:
                     a, g = parse(rec["updatedAt"]), parse(rec["repoUpdated"])
-                    if rec["changedSinceLastSync"] or (a and g and a > g):
+                    if same_content(path, os.path.join(ROOT, r["path"])):
+                        rec.update(status="in_sync", note="Same content as the GitHub copy.")
+                    elif h and nmap.get("reviewed", {}).get(name) == h:
+                        rec.update(status="in_sync", note="Checked by hand: this Claude copy differs from the GitHub copy only in private names.")
+                    elif rec["changedSinceLastSync"] or (a and g and a > g):
                         rec.update(status="claude_newer", note="The Claude copy changed after the GitHub copy: update the public copy.")
                     else:
                         rec.update(status="in_sync", note="GitHub copy is up to date.")

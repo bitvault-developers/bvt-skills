@@ -1,15 +1,18 @@
 {
-  "_about": "How Claude account skill names map to this repo. Read by tools/claude-sync/claude_sync.py.",
-  "aliases": {
-    "token-saver": "bvt-save-token"
-  },
-  "replaced": {
-    "bvt-fortress": "bvt-shield-and-hack",
-    "bvt-hack-shield": "bvt-shield-and-hack"
-  },
-  "private": {
-    "reverse-engineering": "Third-party skill whose original source could not be found, so it cannot be credited or published.",
-    "ponytail-audit": "Comes with the ponytail loader on GitHub.",
-    "ponytail-review": "Comes with the ponytail loader on GitHub."
-  }
+ "_about": "How Claude account skill names map to this repo. Read by tools/claude-sync/claude_sync.py.",
+ "aliases": {
+  "token-saver": "bvt-save-token"
+ },
+ "replaced": {
+  "bvt-fortress": "bvt-shield-and-hack",
+  "bvt-hack-shield": "bvt-shield-and-hack"
+ },
+ "private": {
+  "reverse-engineering": "Third-party skill whose original source could not be found, so it cannot be credited or published.",
+  "ponytail-audit": "Comes with the ponytail loader on GitHub.",
+  "ponytail-review": "Comes with the ponytail loader on GitHub."
+ },
+ "renamed": {
+  "bvt-shield": "bvt-stop-rea"
+ }
 }

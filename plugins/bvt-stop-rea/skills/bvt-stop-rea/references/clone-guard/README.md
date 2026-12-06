@@ -1,6 +1,6 @@
 # BVT Clone Guard — drop-in kit
 
-This is the working core of **BVT SHIELD**: the part that makes a cloned app
+This is the working core of **BVT STOP REA**: the part that makes a cloned app
 useless. A copy of your app can show your screens, but it can't talk to your
 server, because every request must be **signed by a key the clone can't copy**
 and must come from a **genuine, unmodified build** (attestation). Your server

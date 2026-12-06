@@ -79,8 +79,8 @@
       "category": "development"
     },
     {
-      "name": "bvt-shield",
-      "source": "./plugins/bvt-shield",
+      "name": "bvt-stop-rea",
+      "source": "./plugins/bvt-stop-rea",
       "description": "Make your own apps hard to copy and make copies useless, including against AI reverse-engineering agents: thin shell with the real logic on your server, Clone Guard (device attestation and signed requests, drop-in kit for web, React Native, Tauri and Node), per-build hardening, honeytokens, clone detection, WASM core and watermarking.",
       "category": "development"
     },

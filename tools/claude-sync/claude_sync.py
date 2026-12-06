@@ -23,7 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "sync", "claude-account.json")
 MAP = os.path.join(ROOT, "sync", "name-map.json")
 HOME = os.path.expanduser("~/.claude")
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 
 def synced_dir(kind):
@@ -136,7 +136,8 @@ def compare():
             target = nmap["aliases"][name]; rec["public"] = target
             rec.update(status="alias", note="Same job as " + target + " on GitHub. Keep one of them in Claude.")
         else:
-            hit = next((c for c in candidates(name) if c in rskills), None)
+            renamed = nmap.get("renamed", {}).get(name)
+            hit = next((c for c in ([renamed] if renamed else []) + candidates(name) if c in rskills), None)
             if not hit:
                 rec.update(status="new", note="In Claude but not on GitHub yet: publish a public copy.")
             else:

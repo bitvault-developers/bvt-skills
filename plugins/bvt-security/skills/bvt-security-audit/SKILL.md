@@ -200,5 +200,5 @@ Do not end the run before one of exactly two terminal states: (a) all Phase 6 ar
 - **Secrets:** never copy a key, password, seed phrase or token value into `findings.json`, the reports or the chat. Record the kind, file and line, and that it should be rotated.
 - **Validators** need Node.js (no packages): `node "<skill dir>/validate-findings.cjs" "<output dir>/findings.json"` and `node "<skill dir>/validate-coverage-ledger.cjs" "<output dir>/coverage-ledger.json"`. They only read the file you give them. On native Windows they stop with "OS no-follow and nonblocking input protection is unavailable" (upstream issue #53: Windows has no such file flags): run them inside WSL, where the protection exists, and do not patch the check out.
 - **Output stays outside the repo** (`~/security-audit-skill/<repo>/run-<N>`). Never commit it or share it publicly before the issues are fixed.
-- **Pairs well with:** OpenZeppelin and Trail of Bits skills for smart contracts and specialist checks, Strix for testing a running app you own, and `bvt-shield` for anti-reverse-engineering hardening.
+- **Pairs well with:** OpenZeppelin and Trail of Bits skills for smart contracts and specialist checks, Strix for testing a running app you own, and `bvt-stop-rea` for anti-reverse-engineering hardening.
 

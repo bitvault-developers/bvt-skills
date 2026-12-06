@@ -1,9 +1,9 @@
 ---
-name: bvt-shield
+name: bvt-stop-rea
 description: "Hardens your own apps against reverse-engineering and cloning, including AI-agent RE (REA-style): thin-shell + server authority/TEE, Clone Guard (attestation + signed requests), polymorphic per-build hardening, anti-AI obfuscation, behavioral clone detection, honeytokens, WASM core, watermarking. Use when building, shipping, or securing any app you own (web, Electron, React Native/Expo, Tauri, extension, native)."
 ---
 
-# BVT SHIELD — make your apps hard to copy, and make copies useless
+# BVT STOP REA — make your apps hard to copy, and make copies useless
 
 Use whenever building, shipping, or securing any app you own (web/React, Electron, React Native/Expo, Tauri, MV3 extension, native .exe).
 

@@ -2,6 +2,17 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.16.0 — 2026-12-06
+
+### bvt-stop-rea 2.0.0 (renamed from bvt-shield)
+
+- **BVT SHIELD is now BVT STOP REA**, renamed in the BitVault Claude account. The plugin, its skill and its download are now `bvt-stop-rea` (`/plugin install bvt-stop-rea@bvt-skills`, `dist/bvt-stop-rea.zip`). The old `bvt-shield` name is gone; if you installed it, install `bvt-stop-rea` instead. Same content: thin shell with the real logic on your server, Clone Guard kit, per-build hardening, anti-AI obfuscation, honeytokens, clone detection, WASM core and watermarking.
+- The separate `bvt-shield-and-hack` (protection from hackers) is unchanged.
+
+### Claude account sync 1.2.0
+
+- `sync/name-map.json` gets a `renamed` list: a skill that keeps its old name in Claude (`bvt-shield`) is compared with its new public name (`bvt-stop-rea`) instead of showing as new.
+
 ## 1.15.0 — 2026-12-05
 
 Two skills made in the BitVault Claude account are now public, published by the Claude account sync. 157 skills in 15 plugins.

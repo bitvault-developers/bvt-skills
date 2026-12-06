@@ -1,9 +1,9 @@
 {
- "tool": "claude_sync.py 1.2.0",
- "generatedAt": "2026-12-06T12:06:24+00:00",
- "accountSyncedAt": "2026-12-06T09:38:42+00:00",
+ "tool": "claude_sync.py 1.2.1",
+ "generatedAt": "2026-12-06T17:57:37+00:00",
+ "accountSyncedAt": "2026-12-06T17:55:44+00:00",
  "summary": {
-  "ownSkills": 138,
+  "ownSkills": 139,
   "ownPlugins": 2,
   "builtinSkills": 25,
   "otherPlugins": 38,
@@ -11,11 +11,11 @@
   "githubPlugins": 15,
   "repoOnly": 18,
   "byStatus": {
-   "in_sync": 132,
-   "old_name": 2,
-   "github_newer": 2,
+   "in_sync": 133,
+   "old_name": 3,
    "private": 3,
-   "alias": 1
+   "alias": 1,
+   "github_newer": 1
   }
  },
  "skills": [
@@ -29,7 +29,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "agent-reach",
@@ -701,7 +701,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "blockchain-indexing",
@@ -713,7 +713,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "bridge-architecture",
@@ -725,19 +725,19 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "bvt-eye-and-hands",
-   "updatedAt": "2026-12-05T12:57:45.503561Z",
-   "hash": "905ba8e075de",
+   "updatedAt": "2026-12-06T17:27:49.587876Z",
+   "hash": "15aef0a17624",
    "files": 76,
    "public": "bvt-eye-and-hands",
    "plugin": "bvt-eye-and-hands",
    "repoUpdated": "2026-12-05T18:55:48+05:30",
-   "changedSinceLastSync": false,
+   "changedSinceLastSync": true,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "bvt-fortress",
@@ -765,7 +765,7 @@
   },
   {
    "name": "bvt-link-lens",
-   "updatedAt": "2026-12-05T13:16:06.598084Z",
+   "updatedAt": "2026-12-06T17:26:51.791330Z",
    "hash": "5c41c322d036",
    "files": 1,
    "public": "bvt-link-lens",
@@ -790,7 +790,7 @@
   },
   {
    "name": "bvt-open-stack",
-   "updatedAt": "2026-12-05T13:16:04.403659Z",
+   "updatedAt": "2026-12-06T17:27:00.887628Z",
    "hash": "7fb08381755c",
    "files": 1,
    "public": "bvt-open-stack",
@@ -803,28 +803,28 @@
   },
   {
    "name": "bvt-security-audit",
-   "updatedAt": "2026-12-05T13:16:00.240028Z",
-   "hash": "b0e17b7c18a6",
+   "updatedAt": "2026-12-06T17:26:36.876950Z",
+   "hash": "bdcf15227f61",
    "files": 1,
    "public": "bvt-security-audit",
    "plugin": "bvt-security",
    "repoUpdated": "2026-12-06T17:36:21+05:30",
-   "changedSinceLastSync": false,
-   "pin": "bd8e969",
-   "status": "github_newer",
-   "note": "The Claude copy loads BVT Skills commit bd8e969 (2026-12-05); GitHub has 1 newer change(s) in bvt-security (latest 8c66f3c on 2026-12-06): update the pin in Claude."
+   "changedSinceLastSync": true,
+   "pin": "d5f32a0",
+   "status": "in_sync",
+   "note": "The Claude copy loads the latest GitHub version."
   },
   {
    "name": "bvt-shield",
-   "updatedAt": "2026-12-06T09:37:58.063181Z",
-   "hash": "f71bd39e5c26",
+   "updatedAt": "2026-12-06T17:26:28.815292Z",
+   "hash": "8af2d6978305",
    "files": 10,
-   "public": "bvt-stop-rea",
-   "plugin": "bvt-stop-rea",
-   "repoUpdated": "2026-12-06T17:36:21+05:30",
-   "changedSinceLastSync": false,
-   "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": true,
+   "status": "old_name",
+   "note": "Old name of bvt-stop-rea. Remove it from Claude so only the new one stays."
   },
   {
    "name": "bvt-shield-and-hack",
@@ -836,7 +836,19 @@
    "repoUpdated": "2026-12-05T18:55:48+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
+  },
+  {
+   "name": "bvt-stop-rea",
+   "updatedAt": "2026-12-06T17:55:40.931905Z",
+   "hash": "e8876b18da8f",
+   "files": 10,
+   "public": "bvt-stop-rea",
+   "plugin": "bvt-stop-rea",
+   "repoUpdated": "2026-12-06T17:36:21+05:30",
+   "changedSinceLastSync": false,
+   "status": "in_sync",
+   "note": "Checked by hand: this Claude copy differs from the GitHub copy only in private names."
   },
   {
    "name": "bvtex-exchange-architecture",
@@ -872,7 +884,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "checking-translation-quality",
@@ -884,7 +896,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "cli-anything",
@@ -920,7 +932,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "custody-and-key-management",
@@ -932,7 +944,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "day-trader",
@@ -956,7 +968,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "diagram-design",
@@ -1004,7 +1016,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "evm-storage-surgery",
@@ -1016,7 +1028,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "exchange-ledger-accounting",
@@ -1028,7 +1040,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "expo",
@@ -1052,7 +1064,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "firebase",
@@ -1172,7 +1184,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "langchain",
@@ -1220,7 +1232,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "matching-engine-design",
@@ -1232,7 +1244,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "metamask-troubleshooting",
@@ -1244,7 +1256,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "mining-pool-architecture",
@@ -1256,7 +1268,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "mv3-extension-constraints",
@@ -1268,7 +1280,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "openverse-sounds",
@@ -1436,7 +1448,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "reverse-engineer-anything",
@@ -1568,7 +1580,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "token-saver",
@@ -1592,7 +1604,7 @@
    "repoUpdated": "2026-11-28T05:18:36+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "GitHub copy is up to date."
+   "note": "Same content as the GitHub copy."
   },
   {
    "name": "trailofbits-security",

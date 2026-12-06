@@ -1,7 +1,7 @@
 {
- "tool": "claude_sync.py 1.1.0",
- "generatedAt": "2026-12-05T13:26:00+00:00",
- "accountSyncedAt": "2026-12-05T13:17:16+00:00",
+ "tool": "claude_sync.py 1.2.0",
+ "generatedAt": "2026-12-06T12:06:24+00:00",
+ "accountSyncedAt": "2026-12-06T09:38:42+00:00",
  "summary": {
   "ownSkills": 138,
   "ownPlugins": 2,
@@ -11,11 +11,11 @@
   "githubPlugins": 15,
   "repoOnly": 18,
   "byStatus": {
-   "in_sync": 133,
+   "in_sync": 132,
    "old_name": 2,
+   "github_newer": 2,
    "private": 3,
-   "alias": 1,
-   "github_newer": 1
+   "alias": 1
   }
  },
  "skills": [
@@ -808,20 +808,20 @@
    "files": 1,
    "public": "bvt-security-audit",
    "plugin": "bvt-security",
-   "repoUpdated": "2026-12-01T22:40:30+05:30",
+   "repoUpdated": "2026-12-06T17:36:21+05:30",
    "changedSinceLastSync": false,
    "pin": "bd8e969",
-   "status": "in_sync",
-   "note": "The Claude copy loads the latest GitHub version."
+   "status": "github_newer",
+   "note": "The Claude copy loads BVT Skills commit bd8e969 (2026-12-05); GitHub has 1 newer change(s) in bvt-security (latest 8c66f3c on 2026-12-06): update the pin in Claude."
   },
   {
    "name": "bvt-shield",
-   "updatedAt": "2026-12-01T18:52:16.695131Z",
-   "hash": "add16441f7ff",
+   "updatedAt": "2026-12-06T09:37:58.063181Z",
+   "hash": "f71bd39e5c26",
    "files": 10,
-   "public": "bvt-shield",
-   "plugin": "bvt-shield",
-   "repoUpdated": "2026-12-02T03:01:35+05:30",
+   "public": "bvt-stop-rea",
+   "plugin": "bvt-stop-rea",
+   "repoUpdated": "2026-12-06T17:36:21+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
    "note": "GitHub copy is up to date."
@@ -1877,12 +1877,6 @@
     "description": "Security kit for your own code and crypto apps: an install guard that vets third-party skills, plugins and MCP servers before you add them (2026 attack indicators, writes to AI assistant settings) and shows what an install changed, Firebase security-rules lint and emulator tests, risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, ownership-gated checks of your own servers (headers, TLS, ZAP baseline, Nuclei, Trivy, Syft, Grype), secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, Foundry invariant testing for BVM20 tokens, and a six-phase audit (Cloudflare's MIT method). Defensive and local: no live probing, no secrets printed."
    },
    {
-    "name": "bvt-shield",
-    "version": "1.0.0",
-    "skills": 1,
-    "description": "BVT SHIELD: make your own apps hard to copy and make copies useless, including against AI reverse-engineering agents. Thin shell with the real logic on your server, Clone Guard (device attestation and signed requests, with a drop-in kit for web, React Native, Tauri and Node), per-build hardening, honeytokens, clone detection, WASM core and watermarking."
-   },
-   {
     "name": "bvt-shield-and-hack",
     "version": "1.0.0",
     "skills": 1,
@@ -1899,6 +1893,12 @@
     "version": "1.0.0",
     "skills": 7,
     "description": "7 smart contract and wallet-connection playbooks: ethers v6, safe upgrades, EVM storage surgery, pre-audit checklist, dapp connectivity (EIP-6963, WalletConnect), MetaMask fixes and Manifest V3 extension limits."
+   },
+   {
+    "name": "bvt-stop-rea",
+    "version": "2.0.0",
+    "skills": 1,
+    "description": "BVT STOP REA (was BVT SHIELD): make your own apps hard to copy and make copies useless, including against AI reverse-engineering agents. Thin shell with the real logic on your server, Clone Guard (device attestation and signed requests, with a drop-in kit for web, React Native, Tauri and Node), per-build hardening, honeytokens, clone detection, WASM core and watermarking."
    }
   ]
  }

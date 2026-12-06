@@ -27,6 +27,12 @@ Then open your project in Claude Code and ask:
 
 Claude sets up the translation files, the switcher, right-to-left layout for Arabic, and local number and date formats, then checks the result.
 
+<!-- bvt-docs:top:start -->
+<p align="center"><a href="docs/SKILLS.md"><img src="docs/icons/all-skills.png" width="760" alt="The symbols of all 157 BVT skills"></a></p>
+
+**Every skill has its own symbol and its own page.** Each page gives the full description: what the skill is, the problem it solves, what it does, use points, help points, benefit points, who it is for, what to say, what you get, what you need, rules, tips, and questions and answers. Browse all 157 in the [skill index](docs/SKILLS.md), or open any plugin below.
+<!-- bvt-docs:top:end -->
+
 ## Plugins
 
 | | Plugin | What it does | Try asking |

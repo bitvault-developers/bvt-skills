@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22221F"/><stop offset="1" stop-color="#101013"/></linearGradient>
+ <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#FFE29A"/><stop offset="0.55" stop-color="#F5C15C"/><stop offset="1" stop-color="#C9921A"/></linearGradient>
+ <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55"><stop offset="0" stop-color="#F5C15C" stop-opacity="0.18"/><stop offset="1" stop-color="#F5C15C" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bg)" stroke="#5A4A26" stroke-width="6"/>
+<rect x="8" y="8" width="496" height="496" rx="112" fill="url(#glow)"/>
+<g transform="translate(116 116) scale(11.667)" fill="none" stroke="url(#gold)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+  <path d="M16 9a5 5 0 0 1 0 6" />
+  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+</g>
+</svg>

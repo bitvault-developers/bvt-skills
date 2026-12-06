@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22221F"/><stop offset="1" stop-color="#101013"/></linearGradient>
+ <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#FFE29A"/><stop offset="0.55" stop-color="#F5C15C"/><stop offset="1" stop-color="#C9921A"/></linearGradient>
+ <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55"><stop offset="0" stop-color="#F5C15C" stop-opacity="0.18"/><stop offset="1" stop-color="#F5C15C" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bg)" stroke="#5A4A26" stroke-width="6"/>
+<rect x="8" y="8" width="496" height="496" rx="112" fill="url(#glow)"/>
+<g transform="translate(116 116) scale(11.667)" fill="none" stroke="url(#gold)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+  <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+  <line x1="6" x2="6.01" y1="6" y2="6" />
+  <line x1="6" x2="6.01" y1="18" y2="18" />
+</g>
+</svg>

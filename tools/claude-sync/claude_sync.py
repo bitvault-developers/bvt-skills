@@ -37,6 +37,8 @@ def tree_hash(path):
         dirs.sort()
         for f in sorted(files):
             p = os.path.join(base, f); rel = os.path.relpath(p, path)
+            if rel == "README.md":   # the skill's GitHub page, not part of the skill
+                continue
             h.update(rel.encode() + b"\0")
             with open(p, "rb") as fh:
                 h.update(fh.read())
@@ -318,6 +320,8 @@ def zip_skill(src, name):
             rel_base = os.path.relpath(base, os.path.dirname(src))
             z.write(base, rel_base + "/")
             for f in sorted(files):
+                if base == src and f == "README.md":   # the skill's GitHub page, not part of the skill
+                    continue
                 z.write(os.path.join(base, f), os.path.join(rel_base, f))
 
 

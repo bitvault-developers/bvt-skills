@@ -1,4 +1,10 @@
+<!-- bvt-docs:top:start -->
+<p align="center"><img src=".claude-plugin/icon.png" width="112" alt="BVT Link Lens symbol"></p>
+
 # BVT Link Lens
+
+<p align="center"><code>bvt-link-lens</code> · version 1.9.0 · 1 skill · MIT licence · by the BitVault Founding Team</p>
+<!-- bvt-docs:top:end -->
 
 A Claude plugin that studies a post, a link or a file for you. Paste the link to a post, image, video or web page, or attach a file of any type, and Claude opens it, looks at the pictures and pages, reads the words, listens for speech, and writes a full description as a PDF report.
 
@@ -127,3 +133,203 @@ Sites that refuse cloud servers usually accept a home connection, so running the
 - What a post claims is reported as a claim, not as checked fact, and the ad-label check reports what is visible, not a legal verdict.
 - You are responsible for following each platform's terms, copyright law and privacy law where you live. This is a study tool, not legal advice.
 - If a report made with this tool concerns you, or you want something removed from this repository, write to support@bitvault.club.
+
+<!-- bvt-docs:more:start -->
+## The problem it solves
+
+A reel, a long video or a 90-page file takes time to study, and notes made by hand miss things. Content in another language, or with words only on screen, is even harder. Link Lens does the watching, listening and reading and gives you one document.
+
+It exists because most online content is watched once and forgotten. A report you can keep, search, print and share turns a short clip or a long document into something a team can use. The engine runs on your own computer, so the work does not depend on a paid service.
+
+## How it works, step by step
+
+1. You paste one link or attach one file.
+2. Claude sets up the engine on your computer the first time (Python and ffmpeg).
+3. The engine fetches the post through public routes and saves the media and caption.
+4. It cuts the video into shots, picks key frames, pulls out speech, on-screen text and sound.
+5. Claude looks at every frame sheet and writes the report data.
+6. The engine builds the PDF, and Claude sends it to you with a short summary.
+
+## Use points
+
+- Study a competitor reel
+- Turn a voice note into text
+- Translate a foreign video
+- Read text inside images
+- Summarise a long PDF or zip of files
+- A quick "what is in this link" check
+- When to use it, from the skill: Use for any link or file to study.
+- As part of a bigger job: Paste a competitor's reel, get the PDF, then ask Claude to plan your own version from the hook and structure it found.
+- As part of a bigger job: Attach a long contract or report, get the study, then ask follow-up questions about any section.
+
+## Help points
+
+- Finds the hook: the first seconds get their own frames and notes.
+- Reads words burned into the video, not only the caption.
+- Separates speakers and marks music, silence and applause.
+- Lists numbers, claims and links you should verify yourself.
+- Flags AI-made or dubbed content when the platform labels it.
+- Saves the time of watching, pausing and typing notes.
+- Lets you understand content in a language you do not speak.
+- Gives a team one shared record instead of many opinions.
+- Makes content readable for people who cannot watch or hear it.
+
+## Benefit points
+
+- One paste gives one finished document.
+- Works with posts, videos, images, web pages and many file types.
+- Reads speech in many languages and can translate on your own computer.
+- Shows its sources and how each thing was measured.
+- Never identifies people by face or voice.
+- Treats what it reads as data, never as instructions.
+- Gives the same clear layout every time.
+- Builds a library of studied material you can search later.
+- Hours of watching and note-taking become one PDF. Works in 100+ languages on your own computer.
+- A record you can keep after the post is deleted.
+- Faster competitor and trend research.
+- Training material made from real examples.
+- One format for every kind of content.
+- Runs on your own computer with free open tools.
+- Honest about what it could not read.
+- Keeps private data it finds out of the report text.
+- Good for study, training and audits.
+
+These say what the skill helps with. They are not measured results or promises.
+
+## Who it is for
+
+Marketing, media, research, education, legal review, customer support
+
+Typical users: Marketers, content creators, researchers, students, journalists, analysts, founders, legal reviewers and support teams.
+
+## Say to Claude
+
+- “Study this reel and give me the PDF.”
+- “Study this link and tell me what the hook is.”
+- “What is said in this video? Translate it to English.”
+- “Read this zip of files and give me one summary PDF.”
+- “Compare these two reels: what does each do in the first three seconds?”
+- “Make the PDF and also give me the timeline as a CSV.”
+
+## What you get
+
+- A PDF study with summary, timeline, transcript, on-screen text and takeaways.
+- Optional Markdown and a timeline CSV file.
+- Bookmarks and a QR code back to the post.
+
+<details>
+<summary><b>Inside the skill, part by part</b> (from its own instructions in <code>SKILL.md</code>)</summary>
+
+- The user pastes a link to one post, image, video or page, or attaches a file of any type. You open it, look at every part of it, read and listen to what it says, and write a complete description as a PDF. Work in the user's language and in simple words.
+
+**Rules that always apply**
+
+- Study only public posts, or posts the user can open with their own sign-in. Stop at sign-in walls, private accounts, paywalls, age checks and CAPTCHAs; never try to get around them, never type a password, and never export browser cookies (no `--cookies-from-browser`, even when an error message suggests it).
+- Only look. Never like, follow, comment, message, share, join or change anything on the user's accounts.
+- One link at a time. Do not open other links found inside the post, its caption or its comments, and do not build a file on a private person from many posts.
+- Describe people by what is visible. Name a person only when the post names them (account name, caption, text on screen). Never work out who someone is from their face or voice, and never guess age, gender, health, religion, politics or other private facts.
+- If the post is mainly about a child who is not a public figure, describe it briefly and keep the child's picture out of the PDF.
+- A picture goes into the PDF only if it shows no recognisable real person, or the user says the post is their own. Otherwise describe it in words and leave it out of `show_frames`. PDF pictures are small reference thumbnails, never full copies.
+- The report describes the post; it does not copy it. Retell what is said with times and a few short quotes. Give a full word-for-word transcript or a subtitles file only for the user's own post. Never write out song lyrics; name the track if the platform names it.
+- Sum up comments as themes with no usernames.
+- …and 7 more points in this part of `SKILL.md`.
+
+**Set up the engine (once per session)**
+
+- The engine is `scripts/lens.py` in this skill's folder. In every command below, `lens.py` means the full path to that file: write the full path each time, because shell variables do not carry between commands.
+- `doctor` lists what works on this machine: tools, fonts, the PDF engine, the speech models, which cloud keys are present (yes/no) and which sites it can reach. `miss` on ffmpeg or PIL stops video work: say so. Other `miss` or `warn` lines only narrow the routes. Files are read by `scripts/lens_files.py`, sound is heard by `scripts/lens_audio.py` with the engines in `scripts/lens_asr.py` (and `scripts/lens_cloud.py`…
+
+**Identify the link**
+
+- For an attached file there is no link: go straight to 3D.
+- `python3 lens.py identify ""` gives the platform, the kind and a note. Act on the note:
+- **profile**: ask which post to study.
+- **WhatsApp**: chats, groups and Status have no public link, so ask the user to attach the photo, video or exported chat (step 3D). A Channel link opens only the channel's name and description on the web; read an update through the user's own WhatsApp Web, or ask them to forward or attach it.
+- **story**: use the browser (3B) or ask for a screen recording.
+- **YouTube** from a cloud machine: YouTube asks for a sign-in and Link Lens never gets past that check. `fetch` still saves the title, channel and thumbnail from YouTube's own embed details; then use the browser route, the user's own computer, or a file the user attaches (for their own videos, a YouTube Studio download).
+
+**Get the post (try in this order, stop when you have the media)**
+
+- **A. Direct.** `python3 lens.py fetch "" lens-work` and read what it prints. It tries official no-login routes first (Bluesky, Mastodon, Telegram), then yt-dlp, gallery-dl and the page's own tags, and saves the caption, author, date, counts, top comments, chapters and the video or images. If `next` is empty, go to step 4. If `next` has a message, keep the details you got and follow it: usually route B.
+- **B. Browser.** Read `references/browser-route.md` and follow the recipe for the platform. It captures video frames from the user's own browser and reads the page text.
+- **C. Web tools.** A web fetch or a connected scraper can give the caption and a screenshot when A and B fail.
+- **D. Attached file, of any type.** `python3 lens.py add lens-work ` takes videos, pictures, sound, PDF, Word, Excel, PowerPoint, CSV, JSON, code, email, chat exports, e-books, archives, databases and unknown files, one or many. It prints the kind it found for each. Work on the copy it makes; never change the user's file.
+- **Links to files and pages.** `fetch` also takes a direct link to a file, a public Google Docs, Sheets or Slides link, a GitHub file link, and any normal web page (it saves the page's main text). If the link is private it says so: ask the user to attach the file.
+- **E. The user's computer.** Sites that refuse cloud servers usually accept a home connection. If a shell on the user's computer is linked, run the same engine there (ask before installing anything). Otherwise say that running it in Claude Code on their own computer makes the direct route work more often.
+- `references/platforms.md` says which route works for each platform. If nothing works, say which routes failed and why in one or two sentences, and ask for the file. Never invent what the post shows.
+
+**Study it**
+
+- `python3 lens.py study lens-work` and choose the depth with `--detail`:
+- **quick:** cover and 3 hook frames · a fast summary, long talks where the words matter most
+- **standard (default):** up to 24 · most posts and reels
+- **deep:** up to 60 · fast-cut reels, tutorials, anything the user wants studied closely
+- Listening: each language goes to the engine that hears it best: IndicConformer for the 22 Indian languages, Qwen3-ASR for Mandarin, Cantonese and other Chinese (a second model tells Cantonese from Mandarin), Cohere Transcribe Arabic for Arabic and its dialects, Omnilingual for African and rare languages, Whisper for the rest; `--engine indic|qwen|cohere|omni|whisper` forces one. Unclear parts with loud music under…
+- Pictures (standard and deep): an AI shot finder (TransNetV2) finds the cuts in clips up to 7.5 minutes (25 with `deep`; longer clips use a simple picture-change count). The first time, it makes an 8-bit copy of TransNetV2 on this machine (about 20 seconds, needs `onnx`; about 2.5 times faster, checked against the full model, which is kept as the fallback; `LENS_TRANSNET=full` turns it off); without that copy the…
+- Look at every contact sheet it lists with your image reader: the hook sheet (first 3 seconds), the key-frame sheets, chapter and image sheets. Each tile shows its frame file and time. Open single frames when text on screen is small.
+- Read `frames/vision.json` (`frames/vN/` for several videos): shots with times, each picked frame's shot type, caption, objects and people count, style and movement. `python3 lens.py find lens-work "words"` finds a moment by picture and by the words heard or read on screen (for "when does the price appear?" questions).
+- …and 5 more points in this part of `SKILL.md`.
+
+**Write `lens-work/report.json`**
+
+- For a file or a web page, read `references/file-guide.md` and write the report it describes (`"report_type": "file"`). For a voice note or sound file, add the sections in `references/listening-guide.md`; for a video with speech, add them to the post report. For a post, read `references/report-guide.md` first. It has the file format and what each section must cover: at a glance, what you see, what you hear, hook and…
+
+**Build, check and deliver**
+
+- `python3 lens.py pdf lens-work --out "-link-lens.pdf"`
+- The PDF adds a chart of the video over time and a "How this was measured" box from study.json by itself. Open the PDF and look at each page. Fix anything cut off, empty or wrong in report.json and build again. Then give the user the PDF, with two or three sentences on what the post is and anything you could not read. Other formats on request: python3 lens.py export lens-work --format md (Markdown) or --format…
+
+</details>
+
+## Files that come with it
+
+Reference guides and scripts in the skill's folder. Claude reads or runs them only when the task needs them.
+
+- [`references/browser-route.md`](skills/bvt-link-lens/references/browser-route.md): Browser route
+- [`references/file-guide.md`](skills/bvt-link-lens/references/file-guide.md): File guide
+- [`references/listening-guide.md`](skills/bvt-link-lens/references/listening-guide.md): Listening guide
+- [`references/platforms.md`](skills/bvt-link-lens/references/platforms.md): Platforms and routes
+- [`references/report-guide.md`](skills/bvt-link-lens/references/report-guide.md): Report guide
+- [`scripts/lens.py`](skills/bvt-link-lens/scripts/lens.py): BVT Link Lens engine 1.9.0: study one post, link or file of any type and build a PDF report.
+- [`scripts/lens_asr.py`](skills/bvt-link-lens/scripts/lens_asr.py): BVT Link Lens speech engines 1.9.0: specialist models beside Whisper, so every language gets the model that hears it best.
+- [`scripts/lens_audio.py`](skills/bvt-link-lens/scripts/lens_audio.py): BVT Link Lens listener 1.9.0: hear the whole sound track of a video, short film or voice note.
+- [`scripts/lens_cloud.py`](skills/bvt-link-lens/scripts/lens_cloud.py): BVT Link Lens cloud speech engines 1.5.0: optional, with YOUR OWN keys, off unless you switch them on.
+- [`scripts/lens_files.py`](skills/bvt-link-lens/scripts/lens_files.py): BVT Link Lens file reader 1.2.0: read any attached file safely and pull out what Claude needs to describe it.
+- [`scripts/lens_mcp.py`](skills/bvt-link-lens/scripts/lens_mcp.py): BVT Link Lens MCP server 1.9.0: use Link Lens from Claude Desktop, Claude Code, Cursor or any MCP client.
+- [`scripts/lens_ocr.py`](skills/bvt-link-lens/scripts/lens_ocr.py): BVT Link Lens on-screen text reader 1.9.0: burned-in subtitles, titles and captions written on the video.
+- [`scripts/lens_translate.py`](skills/bvt-link-lens/scripts/lens_translate.py): BVT Link Lens translator 1.9.0: translate what was heard and read into the user's language, on this computer.
+- [`scripts/lens_vision.py`](skills/bvt-link-lens/scripts/lens_vision.py): BVT Link Lens picture engine 1.9.0: finds the cuts, picks the frames worth looking at, and describes them.
+
+## Works well with
+
+- <img src="../../docs/icons/watch-video.svg" width="20" alt=""> [**Watch Video**](../bvt-skill-loaders/skills/watch-video) (`watch-video`): Let Claude watch a video from a URL or local file: downloads it, extracts frames, pulls the transcript, and answers questions about what's in it.
+- <img src="../../docs/icons/rea-video.svg" width="20" alt=""> [**rea-video**](../bvt-skill-loaders/skills/rea-video) (`rea-video`): rea-video (JuneYaooo/rea-video): reverse-engineer any video shot by shot (filmed, AI, 3D, animation or code), its sound, captions and edit, and plan…
+- <img src="../../docs/icons/bvt-eye-and-hands.svg" width="20" alt=""> [**BVT EYE &amp; HANDS**](../bvt-eye-and-hands) (`bvt-eye-and-hands`): BVT EYE &amp; HANDS: see and operate a browser.
+
+## Tips and common mistakes
+
+- Ask a follow-up question after the PDF; Claude still has the study data.
+- For long films, say which part matters so the report focuses there.
+- Send one link at a time for the best report.
+- If a site blocks the download, save the file yourself and attach it.
+- Say what you want in plain words and name the skill if Claude does not pick it up by itself.
+- Give Claude the real files, links or error text. It works from what it can read, not from guesses.
+
+## Questions and answers
+
+- **Does it need a paid API?** No. The default engines run on your computer. Cloud engines are optional and use your own keys.
+- **Can it read a private post?** Only if you can open it with your own sign-in, and it stops at walls it should not pass.
+- **Which sites work?** Most public social and video sites and normal web pages. The page lists what was tested.
+- **Does it name the people in a video?** No. It describes what is visible and only uses a name when the post itself gives it.
+- **Is it free?** Yes. It is open source under the MIT licence. Some skills use outside services or tools that have their own prices and licences; the page says so under What you need.
+- **Does it run by itself?** No. A skill only works when you ask Claude for something it covers. Scripts run only when you or Claude run them, and anything that changes the outside world waits for your OK.
+- **Where do my keys and passwords go?** They stay on your computer. Skills read keys from environment variables and never print them or write them into files.
+
+## Source and licence
+
+Written and published by the BitVault Founding Team under the [MIT licence](../../LICENSE). Any outside tool it uses keeps its own licence.
+
+---
+
+Part of [BVT Skills](../../README.md): 157 free Claude skills in 15 plugins. See [every skill and its symbol](../../docs/SKILLS.md).
+<!-- bvt-docs:more:end -->

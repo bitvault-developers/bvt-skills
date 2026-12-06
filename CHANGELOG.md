@@ -13,6 +13,14 @@ All notable changes to BVT Skills are listed here. Versions follow [Semantic Ver
 
 - `sync/name-map.json` gets a `renamed` list: a skill that keeps its old name in Claude (`bvt-shield`) is compared with its new public name (`bvt-stop-rea`) instead of showing as new.
 
+### Docs: a page and a symbol for every skill
+
+- **A symbol for each of the 157 skills**, in `docs/icons/<skill>.svg`: gold on dark, drawn from Lucide icons (ISC licence), no two the same.
+- **A page for each skill.** In the ten plugins with more than one skill, every skill folder now has a `README.md` with its symbol and full description: what it is, the problem it solves, what it does, the skill part by part, the files that come with it, how it works, use points, help points, benefit points, who it is for, what to say, what you get, what you need, rules and limits, skills it works well with, tips, questions and answers, source and licence, and install. Loader pages also list the skills inside the open-source project they load, read at the pinned commit.
+- **Fuller plugin pages.** Each of the 15 plugin pages keeps its own text and adds its symbol and the same kind of points. Skill names in the tables now carry their symbol and open the skill's page.
+- **New skill index**, [`docs/SKILLS.md`](docs/SKILLS.md): every skill with its symbol, grouped by plugin, and a "which skill for which job" table.
+- **The skills themselves are unchanged.** A skill's `README.md` is left out of its zip (`scripts/build-zips.sh`) and out of the Claude account comparison, so no download or version changes. The zip script now removes only old zips, not other files in `dist/`.
+
 ## 1.15.0 — 2026-12-05
 
 Two skills made in the BitVault Claude account are now public, published by the Claude account sync. 157 skills in 15 plugins.

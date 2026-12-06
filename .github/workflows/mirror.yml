@@ -234,7 +234,8 @@ jobs:
         env:
           URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          code=$(curl -s -o swh.json -w '%{http_code}' -X POST "https://archive.softwareheritage.org/api/1/origin/save/git/url/$URL/")
+          # The empty body (-d '') matters: without it the request has no Content-Length and the server answers HTTP 400.
+          code=$(curl -s -o swh.json -w '%{http_code}' -X POST -d '' "https://archive.softwareheritage.org/api/1/origin/save/git/url/$URL/")
           echo "Software Heritage answered HTTP $code"
           head -c 600 swh.json; echo
           [ "$code" -lt 400 ]

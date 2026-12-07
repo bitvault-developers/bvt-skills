@@ -58,7 +58,11 @@ RUN_RE = re.compile(
     r"|\b(?:pip3?|pipx|uv|uvx|npx|npm|pnpm|yarn|bunx|brew|apt(?:-get)?|winget|choco|scoop|cargo|go|gem|composer|dnf|yum|snap)\s+(?:install|i|add|run|tool|exec|dlx|get)\b"
     r"|\b(?:npx|uvx|bunx|pnpx)\s+-?[\w@/.-]+"
     r"|\b(?:curl|wget|irm|iwr|Invoke-WebRequest|Invoke-RestMethod|iex|Invoke-Expression)\b"
-    r"|\bgit\s+(?:clone|fetch|pull|submodule|sparse-checkout)\b"
+    r"|\bgit\b[^\n]*\b(?:clone|fetch|pull|submodule|sparse-checkout|init|checkout|reset|clean|push|config)\b"
+    r"|\brm\s+-[a-z]*[rf]|\brmdir\b|\bdel\s+/|\bRemove-Item\b|\bshred\b|\bmkfs\b|\bdd\s+if="
+    r"|>>?\s*~?/?\S*(?:bashrc|zshrc|profile|npmrc|gitconfig|settings\.json)\b|\bsetx\b|\breg\s+(?:add|delete)\b"
+    r"|\bsystemctl\s+(?:enable|start)\b|\bcrontab\b|\blaunchctl\s+(?:load|bootstrap)\b|\bschtasks\b|--restart\s+(?:always|unless-stopped)"
+    r"|\bmkdir\s+-p\b|\bln\s+-s\b|\bmv\s+\S+\s+\S+|\bcp\s+-[a-z]*r"
     r"|\bdocker(?:-compose)?\s+(?:run|pull|compose|build|exec)\b|\bdocker-compose\b"
     r"|\b(?:playwright|eas|fastlane|semgrep|gitleaks|trivy|osv-scanner|firebase|wrangler|vercel|supabase|forge|slither|echidna|nuclei|zap|nmap|sqlmap)\s+[a-z-]+"
     r"|\bchmod\s+\+x\b|\|\s*(?:ba|z)?sh\b|\bsudo\b)",

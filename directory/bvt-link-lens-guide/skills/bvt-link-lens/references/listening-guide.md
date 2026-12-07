@@ -195,7 +195,5 @@ The registry lists `io.github.bitvault-developers/link-lens` from `plugins/bvt-l
 
 The workflow `.github/workflows/link-lens-mcp.yml` does the publishing from inside the bitvault-developers repo with GitHub's OIDC token (a personal `mcp-publisher login github` only works for organisation owners). On every pull request it rebuilds the bundle, installs it with `uv sync --frozen` on Linux, Windows and macOS and asks the server for its tools. The owner's only step is to push the version tag, from the repo on their PC:
 
-```bash
-git tag link-lens-v1.8.0 && git push origin link-lens-v1.8.0
-```
+> *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*
 

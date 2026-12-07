@@ -25,7 +25,6 @@ For the user's OWN sites, the honest ways:
 - Read from env vars only. In flows: `${ENV:NAME}`, `${TOTP:NAME}`. Never write a secret into a flow file, a spec, memory, a report or chat.
 - If an env var is missing, ask the user to set it. Never guess or invent a credential.
 - Typed secrets are masked in failure reports. Flows that type secrets record no trace.
-- These files can hold cookies or tokens: saved login state, `trace.zip`, videos, HAR files, screenshots of logged-in pages. Keep them git-ignored (`init-tests` adds the lines), keep them short-lived in CI, do not send them to anyone but the user.
 - Test accounts only. Never the user's real exchange account, real wallet or admin account, unless they say so for a read-only look.
 
 ## Crypto rules

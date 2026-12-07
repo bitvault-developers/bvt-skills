@@ -40,7 +40,7 @@ Making a short film with AI means many steps: script, shots, images, motion, voi
 
 **Fetch it (pinned, about 15 MB, no model weights)**
 
-- Read `$R/skills/video-director/SKILL.md` in full and follow it; its sibling skills are in `$R/skills/`. Write absolute paths, since shell variables don't carry between commands. To make the 37 skills load by themselves in Claude Code on the user's computer, ask first, then `mkdir -p ~/.claude/skills && cp -r "$R"/skills/* ~/.claude/skills/`.
+- Read `$R/skills/video-director/SKILL.md` in full and follow it; its sibling skills are in `$R/skills/`. Write absolute paths, since shell variables don't carry between commands. To make the 37 skills load by themselves in Claude Code on the user's computer, ask first, then *(a full-edition tool: do this step by hand)*.
 
 **Get a ComfyUI server**
 

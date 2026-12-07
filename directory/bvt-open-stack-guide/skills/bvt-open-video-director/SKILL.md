@@ -30,13 +30,9 @@ Without any GPU only the planning and editing skills run: `story-bible`, `shot-p
 
 ## 1. Fetch it (pinned, about 15 MB, no model weights)
 
-```bash
-R="$HOME/.skill-src/open-video-director"; SHA=5a1a2d492540d349a2d84d413e4b71f88aa94519
-[ "$(git -C "$R" rev-parse HEAD 2>/dev/null)" = "$SHA" ] || { rm -rf "$R" && git init -q "$R" && git -C "$R" remote add origin https://github.com/mojomast/open-higgsfield-skills.git && git -C "$R" fetch -q --depth 1 origin "$SHA" && git -C "$R" -c advice.detachedHead=false checkout -q FETCH_HEAD; }
-ls "$R/skills" | wc -l    # 37
-```
+> *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*
 
-Read `$R/skills/video-director/SKILL.md` in full and follow it; its sibling skills are in `$R/skills/`. Write absolute paths, since shell variables don't carry between commands. To make the 37 skills load by themselves in Claude Code on the user's computer, ask first, then `mkdir -p ~/.claude/skills && cp -r "$R"/skills/* ~/.claude/skills/`.
+Read `$R/skills/video-director/SKILL.md` in full and follow it; its sibling skills are in `$R/skills/`. Write absolute paths, since shell variables don't carry between commands. To make the 37 skills load by themselves in Claude Code on the user's computer, ask first, then *(a full-edition tool: do this step by hand)*.
 
 ## 2. Get a ComfyUI server
 

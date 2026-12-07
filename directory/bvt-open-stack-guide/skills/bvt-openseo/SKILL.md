@@ -26,11 +26,7 @@ Wait for `OpenSEO initialized and ready.`, open http://localhost:3001 and create
 
 ## Use its twelve SEO skills (pinned)
 
-```bash
-R="$HOME/.skill-src/openseo"; P=plugins/openseo/skills
-[ -d "$R/$P" ] || { rm -rf "$R" && git init -q "$R" && git -C "$R" sparse-checkout set "$P" && git -C "$R" fetch -q --depth 1 --filter=blob:none https://github.com/every-app/open-seo 6f68494e92a695db17f4b22da25e84b9bf1e582c && git -C "$R" -c advice.detachedHead=false checkout -q FETCH_HEAD; }
-ls "$R/$P"
-```
+> *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*
 
 Skills: `seo-project-setup` (start here: site, goals, competitors, key pages), `keyword-research`, `keyword-clustering`, `competitor-analysis`, `competitive-landscape`, `seo-audit`, `link-prospecting`, `local-seo`, `ai-prompt-research`, `ai-visibility-audit`, `seo-report` (one HTML report), `seo-coach`. Read the chosen SKILL.md in full and follow it; write absolute paths. Use only this pinned commit unless the user asks to update.
 

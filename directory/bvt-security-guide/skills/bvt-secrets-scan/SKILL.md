@@ -29,7 +29,6 @@ It downloads the build for this computer (Windows, macOS or Linux, x64 or arm64)
 
 2. **Seed phrases and wallet private keys cannot be rotated.** Move the funds to a new wallet made on a clean device, then retire the old one.
 3. Move the new value to an environment variable or a secrets manager, add the file to `.gitignore`, and keep a `.env.example` with empty values.
-4. Clean history only after rotating (`git filter-repo` on a fresh clone, then force-push and ask everyone to re-clone). Cleaning does not un-leak a secret that was already pushed.
 5. Mark confirmed false alarms in `.betterleaksignore` (or `.gitleaksignore`) by fingerprint, never by turning rules off.
 
 ## Keep it from happening again

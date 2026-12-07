@@ -44,7 +44,6 @@ An API key or private key committed once stays in git history forever, even afte
 
 - **Seed phrases and wallet private keys cannot be rotated.** Move the funds to a new wallet made on a clean device, then retire the old one.
 - Move the new value to an environment variable or a secrets manager, add the file to `.gitignore`, and keep a `.env.example` with empty values.
-- Clean history only after rotating (`git filter-repo` on a fresh clone, then force-push and ask everyone to re-clone). Cleaning does not un-leak a secret that was already pushed.
 - Mark confirmed false alarms in `.betterleaksignore` (or `.gitleaksignore`) by fingerprint, never by turning rules off.
 
 **Keep it from happening again**
@@ -137,7 +136,6 @@ Typical users: Developers, founders, security owners, DevOps engineers, auditors
 - secretsscan.py is in this skill's scripts/ folder (Python 3.9+, standard library only). Write its full path in commands.
 - Live validation stays off. Checking whether a key still works sends the key to its provider; do that only by the user's own choice, at the provider's dashboard.
 - Output is redacted by the engine, and the report keeps only rule, file, line, commit and date. Never open the raw files to read a value back into the chat, and never paste a secret into the report or a commit...
-- Clean history only after rotating (git filter-repo on a fresh clone, then force-push and ask everyone to re-clone). Cleaning does not un-leak a secret that was already pushed.
 - Only code, apps and servers you own or are allowed to test.
 - Scanners miss things; a clean scan is not proof of safety.
 

@@ -60,7 +60,7 @@ Subscriptions for creative, SEO, notes, dictation, project, booking, support and
 - Download installers only from the project's own GitHub release page (links in each skill). If the release lists a checksum: *(a full-edition tool: do this step by hand)*.
 - Unsigned Windows installers show a SmartScreen warning; that is expected for these projects, but only click "Run anyway" for a file from the official release page.
 - Prefer a downloaded installer to *(a full-edition tool: do this step by hand)* or *(a full-edition tool: do this step by hand)*. If the user wants the one-line installer, open the script first and say what it does.
-- Docker apps: start from the reviewed commit (`git checkout `) or a fixed image tag, not `latest`, and publish ports on `127.0.0.1` only. Anything public goes behind HTTPS (Caddy, nginx or a Cloudflare Tunnel) with sign-up switched off after the admin account exists.
+- Docker apps: start from the reviewed commit (*(a full-edition tool: do this step by hand)*) or a fixed image tag, not `latest`, and publish ports on `127.0.0.1` only. Anything public goes behind HTTPS (Caddy, nginx or a Cloudflare Tunnel) with sign-up switched off after the admin account exists.
 - Back up before every upgrade (each skill says how).
 
 **Rules**

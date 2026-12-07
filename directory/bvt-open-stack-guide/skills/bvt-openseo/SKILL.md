@@ -13,7 +13,6 @@ every-app/open-seo (MIT, version 0.1.32). Keyword research, rank tracking (organ
 
 ## Pick a way to run it
 
-1. **Hosted (fastest):** sign up at https://openseo.so. MCP: `https://app.openseo.so/mcp` (OAuth sign-in, no key to paste).
 2. **Docker (your PC or server; 4 GB memory for Docker):**
 
 > *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*
@@ -23,7 +22,6 @@ Wait for `OpenSEO initialized and ready.`, open http://localhost:3001 and create
 
 ## Connect Claude
 
-- Claude Code: `claude mcp add --transport http openseo http://localhost:3001/mcp` (self-hosted; sign in with your OpenSEO account or an API key from Settings) or the hosted URL above.
 - Check without spending credits: "Use OpenSEO to check my connection and list my projects."
 
 ## Use its twelve SEO skills (pinned)

@@ -19,9 +19,6 @@ SEO suites are among the most expensive subscriptions, and small sites need only
 
 ## What it does
 
-- **Pick a way to run it:** Hosted (fastest): sign up at https://openseo.so. MCP: https://app.openseo.so/mcp (OAuth sign-in, no key to paste).
-- **Connect Claude:** Claude Code: claude mcp add --transport http openseo http://localhost:3001/mcp (self-hosted; sign in with your OpenSEO account or an API key from Settings) or the hosted URL above.
-
 <details>
 <summary><b>Inside the skill, part by part</b> (from its own instructions in <code>SKILL.md</code>)</summary>
 
@@ -30,14 +27,12 @@ SEO suites are among the most expensive subscriptions, and small sites need only
 
 **Pick a way to run it**
 
-- **Hosted (fastest):** sign up at https://openseo.so. MCP: `https://app.openseo.so/mcp` (OAuth sign-in, no key to paste).
 - **Docker (your PC or server; 4 GB memory for Docker):**
 - Wait for `OpenSEO initialized and ready.`, open http://localhost:3001 and create the admin account straight away (registration closes once it exists). For a public address: set `BETTER_AUTH_URL=https://seo.example.com` before the first start, then put HTTPS in front of `127.0.0.1:3001` (forward WebSockets).
 - **Cloudflare** (their EveryApp tool or your own account): see `docs/SELF_HOSTING_CLOUDFLARE.md` in the repo.
 
 **Connect Claude**
 
-- Claude Code: `claude mcp add --transport http openseo http://localhost:3001/mcp` (self-hosted; sign in with your OpenSEO account or an API key from Settings) or the hosted URL above.
 - Check without spending credits: "Use OpenSEO to check my connection and list my projects."
 
 **Use its twelve SEO skills (pinned)**

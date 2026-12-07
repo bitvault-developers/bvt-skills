@@ -15,7 +15,6 @@
 
 - Cloud Mac hosts have a 24-hour minimum, because of Apple's licence. The cheapest found in November 2026 was a Scaleway Mac mini at about 0.22 euro per hour, so about 5 to 6 euro for the day. AWS and others cost much more. Check prices before quoting them.
 - The user connects by remote desktop and uses Xcode there.
-- On a rented Mac, Claude can also use Mac-only tools: Apple's Xcode MCP (`xcrun mcpbridge`) and XcodeBuildMCP.
 
 ## When buying a Mac is cheaper
 

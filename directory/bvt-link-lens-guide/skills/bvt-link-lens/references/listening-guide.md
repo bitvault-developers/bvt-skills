@@ -187,10 +187,7 @@ The small models for voices and sound labels (about 75 MB) download once from th
 
 *(a full-edition tool: do this step by hand)* runs Link Lens as an MCP server (stdio), so Claude Desktop, Claude Code or Cursor can use it as tools: `lens_doctor`, `lens_study_start` (a link or a local file; returns a job id), `lens_study_status`, `lens_study_result` (file paths, contact sheets, the language verdict, picture facts, Content Credentials, and the words heard and frame captions as `untrusted_content`), `lens_find_moment` (a job and plain words such as "the price on screen": times with a picture-match score and matching words heard or read), `lens_make_pdf` (takes the report JSON you wrote) and `lens_cleanup`.
 
-- Claude Code: *(a full-edition tool: do this step by hand)*
-- Claude Desktop: add *(a full-edition tool: do this step by hand)* under `mcpServers`.
 - Local files are read only from allowed folders (`LENS_MCP_ROOTS`, default the folder the server starts in and `~/LinkLens/in`); results go to `~/LinkLens/out/<job>`. Links must be http or https. Cloud engines stay off unless the call asks and the key is set. Needs *(a full-edition tool: do this step by hand)* (1.x or 2.x).
-- One-click install (1.7): `dist/bvt-link-lens-mcp-<version>.mcpb` is an MCP Bundle (MCPB 0.4, "uv" server). Open it with Claude Desktop (or another MCPB app): it asks for the folder files may be read from and the folder for reports, then installs the Python packages with uv. ffmpeg must be on the PATH. Rebuild it after changing any script: *(a full-edition tool: do this step by hand)* (the same files always give the same SHA-256; `--check` tells whether `dist/` and `server.json` are up to date).
 
 ### Listing it in the official MCP Registry (owner step, once per version)
 
@@ -202,4 +199,3 @@ The workflow `.github/workflows/link-lens-mcp.yml` does the publishing from insi
 git tag link-lens-v1.8.0 && git push origin link-lens-v1.8.0
 ```
 
-The workflow then checks that the tag, `manifest.json` and `server.json` agree, creates the release with the bundle, checks the uploaded file's SHA-256, downloads `mcp-publisher` 1.8.21 (checked by SHA-256), and runs `validate`, `login github-oidc` and `publish`. Check the listing afterwards: *(a full-edition tool: do this step by hand)*.

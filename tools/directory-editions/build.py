@@ -82,12 +82,27 @@ DROP_LINE_RE = re.compile(
     r"|/plugin (?:install|marketplace)|\.zip`? from|upload it where you add skills)",
     re.I,
 )
+# Text that tells Claude or the user to add an MCP server the guide doesn't declare.
+MCP_LINE_RE = re.compile(
+    r"(?i)(?:mcp[^\n]*?(?:https?://|localhost|127\.0\.0\.1|claude mcp|mcpServers|\.mcpb\b|mcp\.json|/mcp/?\b)"
+    r"|(?:https?://|localhost|127\.0\.0\.1)[^\s]*/mcp\b|xcodebuildmcp|mcpbridge|claude mcp add|mcpServers|\.mcpb\b)"
+)
 INLINE_PATH_RE = re.compile(r"`(?:\./)?(?:scripts|lib)/([\w./-]+)`")
 HIDDEN_RE = re.compile("[​-‏‪-‮⁠-⁩﻿­]")
 
 
+DECLARED_MCP = []  # addresses of remote MCP servers the edition being built declares
+
+
+def mcp_risky(text):
+    for m in MCP_LINE_RE.finditer(text):
+        if not any(url in text for url in DECLARED_MCP):
+            return True
+    return False
+
+
 def risky(text):
-    return RUN_RE.search(text) or CRED_RE.search(text) or LITERAL_RE.search(text)
+    return RUN_RE.search(text) or CRED_RE.search(text) or LITERAL_RE.search(text) or mcp_risky(text)
 
 
 def transform(md, src_plugin, is_skill_md):
@@ -117,7 +132,7 @@ def transform(md, src_plugin, is_skill_md):
                 out.extend(lines[i : j + 1])
             i = j + 1
             continue
-        if DROP_LINE_RE.search(line):
+        if DROP_LINE_RE.search(line) or mcp_risky(line):
             stats["lines"] += 1
             i += 1
             continue
@@ -141,7 +156,7 @@ def transform(md, src_plugin, is_skill_md):
     return text, stats
 
 
-def readme(name, display, desc, src, skills, version):
+def readme(name, display, desc, src, skills, version, remote=None):
     rows = "\n".join(f"| `{s}` | {d} |" for s, d in skills)
     return f"""# {display}
 
@@ -149,7 +164,8 @@ def readme(name, display, desc, src, skills, version):
 
 {desc}
 
-This is the **guide edition** of the `{src}` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `{src}` plugin. It holds the same instructions and reference pages as text only. It has no scripts, {"no local servers" if remote else "no MCP servers"} and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+{connectors_md(remote)}
 
 ## Skills
 
@@ -161,7 +177,7 @@ This is the **guide edition** of the `{src}` plugin. It holds the same instructi
 Claude reads these pages and follows them with the tools it already has in your chat or project: reading and editing files, searching, and the build and test commands your project already uses. Steps that need a tool from the full edition are marked, and Claude does them by hand instead.
 
 ## Data
-This plugin sends nothing anywhere and stores nothing. It is instructions only. See the [privacy policy]({REPO}/blob/main/PRIVACY.md).
+{"The plugin itself stores nothing. Data reaches the connector above only when you connect it and Claude uses its tools, under that service's own terms." if remote else "This plugin sends nothing anywhere and stores nothing. It is instructions only."} See the [privacy policy]({REPO}/blob/main/PRIVACY.md).
 
 ## Full edition
 The full `{src}` plugin, with its tools, is in the [bvt-skills repository]({REPO}/tree/main/plugins/{src}).
@@ -173,6 +189,13 @@ The full `{src}` plugin, with its tools, is in the [bvt-skills repository]({REPO
 ## Licence
 MIT. See [LICENSE]({REPO}/blob/main/LICENSE).
 """
+
+
+def connectors_md(remote):
+    if not remote:
+        return ""
+    rows = "\n".join(f"- **{k}**: `{v['url']}`. You sign in with your own account, and nothing is sent until you connect it." for k, v in remote.items())
+    return "\n## Connector\n\nThis edition declares one remote connector, the same one the full edition uses:\n\n" + rows + "\n"
 
 
 def skill_description(skill_md):
@@ -215,6 +238,13 @@ def main():
         meta = json.loads((SRC / src / ".claude-plugin" / "plugin.json").read_text())
         version = "1.0.0"
         skills, tot = [], {"blocks": 0, "lines": 0, "files": 0}
+        DECLARED_MCP.clear()
+        remote = {}
+        mcp_src = SRC / src / ".mcp.json"
+        if mcp_src.exists():
+            servers = json.loads(mcp_src.read_text()).get("mcpServers", {})
+            remote = {k: v for k, v in servers.items() if v.get("type") in ("http", "sse") and str(v.get("url", "")).startswith("https://")}
+            DECLARED_MCP.extend(v["url"] for v in remote.values())
         for f in sorted((SRC / src / "skills").rglob("*.md")):
             rel = f.relative_to(SRC / src)
             if rel.parts[2:3] and rel.parts[2] in {"scripts", "lib", "assets", "templates", "tests"}:
@@ -248,7 +278,9 @@ def main():
         if src not in NO_ICON:
             make_icon(SRC / src / ".claude-plugin" / "icon.png", dst / ".claude-plugin" / "icon.png")
         (dst / ".claude-plugin" / "plugin.json").write_text(json.dumps(plugin, indent=2, ensure_ascii=False) + "\n")
-        (dst / "README.md").write_text(readme(name, display, desc, src, skills, version), encoding="utf-8")
+        if remote:
+            (dst / ".mcp.json").write_text(json.dumps({"mcpServers": remote}, indent=2) + "\n")
+        (dst / "README.md").write_text(readme(name, display, desc, src, skills, version, remote), encoding="utf-8")
         report.append(f"{name}: {tot['files']} pages, {len(skills)} skills, {tot['blocks']} command blocks and {tot['lines']} lines left out")
     print("\n".join(report))
 

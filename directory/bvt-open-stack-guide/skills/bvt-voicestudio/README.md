@@ -47,7 +47,6 @@ Voice services charge by the character and keep your recordings. Voice-overs, du
 **Use from Claude or your own code**
 
 - The running app serves everything on `http://127.0.0.1:3900`.
-- **MCP server** at `http://localhost:3900/mcp/` (Streamable HTTP; nothing extra to start). Tools: `generate_speech`, `clone_voice`, `describe_voice`, `design_voice`, `transcribe`, `list_voices`, `list_languages`, `check_health`. Claude Code: `claude mcp add --transport http voicestudio http://localhost:3900/mcp/`. To keep audio out of the chat, set `OMNIVOICE_MCP_OUTPUT_MODE=files` and `OMNIVOICE_MCP_BASE_PATH=` in…
 - **ElevenLabs-compatible API** at `http://127.0.0.1:3900/elevenlabs`: code written for ElevenLabs works by changing the base URL (`ElevenLabs(base_url="http://127.0.0.1:3900/elevenlabs")`). Nothing is sent to ElevenLabs.
 - Before Claude calls `clone_voice`, confirm whose voice it is and that they agreed.
 

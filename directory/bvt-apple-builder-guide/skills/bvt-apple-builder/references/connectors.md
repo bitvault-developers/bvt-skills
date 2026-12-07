@@ -42,4 +42,3 @@ The user then attaches or pastes `build-log.txt`.
 
 ## Mac-only tools (only on a rented or owned Mac)
 
-Apple's Xcode tools for agents (`xcrun mcpbridge`) and XcodeBuildMCP run on macOS only. Mention them only when the user is working on a Mac.

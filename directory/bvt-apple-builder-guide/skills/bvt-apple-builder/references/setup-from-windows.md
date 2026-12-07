@@ -150,6 +150,5 @@ Many of the steps above (signing files, uploads, TestFlight, store text) can be 
 - rcodesign: https://gregoryszorc.com/docs/apple-codesign/stable/
 - Apple, altool upload guide: https://help.apple.com/asc/appsaltool/
 - Apple, privacy manifest reasons: https://developer.apple.com/documentation/bundleresources/privacy_manifest_files/describing_use_of_required_reason_api
-- Expo connector: https://docs.expo.dev/mcp/
 - asc tool: https://github.com/rorkai/App-Store-Connect-CLI
 - Claude plugins: https://claude.com/docs/plugins/build

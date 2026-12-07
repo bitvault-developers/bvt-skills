@@ -4,7 +4,7 @@
 
 Text-only guide edition of BVT Link Lens: a step-by-step method for studying a post, link, page or file you share in the chat and writing a full report on what it shows and says.
 
-This is the **guide edition** of the `bvt-link-lens` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-link-lens` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

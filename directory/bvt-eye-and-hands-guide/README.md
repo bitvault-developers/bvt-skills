@@ -4,7 +4,7 @@
 
 Text-only guide edition of BVT EYE & HANDS: how to plan and run browser tests and audits of your own websites, web apps and desktop apps, with checklists for errors, accessibility, speed, SEO and design.
 
-This is the **guide edition** of the `bvt-eye-and-hands` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-eye-and-hands` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

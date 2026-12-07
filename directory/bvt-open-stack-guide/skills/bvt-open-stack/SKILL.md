@@ -5,7 +5,7 @@ description: "Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, 
 
 # BVT Open Stack
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 Ten free, open-source tools that replace paid ones (nine apps checked on 30 Nov 2026, the open video director on 1 Dec 2026), each at a reviewed commit. This skill picks the right one, checks the machine, plans ports, writes secrets safely, and hands over to the app's own skill.
 

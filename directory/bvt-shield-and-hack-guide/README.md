@@ -4,7 +4,7 @@
 
 Text-only guide edition of BVT SHIELD & HACK: how to build defences into apps made with AI, review code, secrets, packages and config, prove access control and respond if you are hacked. Your own apps only.
 
-This is the **guide edition** of the `bvt-shield-and-hack` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-shield-and-hack` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

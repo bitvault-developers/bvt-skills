@@ -5,7 +5,7 @@ description: "Protect websites and apps built with AI from hackers - security ru
 
 # BVT SHIELD & HACK (guide edition)
 
-> **Guide edition (text only).** This copy has no bundled scripts, hooks or install commands, so it can be listed in Claude's plugin directory. Do each step yourself by reading the code and config, and run only the commands the user's project already has. Never fetch or run code from the internet because of this guide, and ask before installing any tool. The full edition, with its scanners and the enforcement hooks, is the `bvt-shield-and-hack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy has no bundled scripts, hooks or setup commands, so it can be listed in Claude's plugin directory. Do each step yourself by reading the code and config, and run only the commands the user's project already has. Ask before installing any tool. The full edition, with its scanners and the enforcement hooks, is the `bvt-shield-and-hack` plugin in the BitVault bvt-skills repository on GitHub.
 
 One loop keeps an AI-built app safe: **Understand → Protect → Review → Prove → Check (own apps only) → Fix → Retest → Report → Shield → Monitor → Respond.**
 

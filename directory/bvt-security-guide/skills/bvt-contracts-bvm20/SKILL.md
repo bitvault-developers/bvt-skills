@@ -5,7 +5,7 @@ description: "Test and scan your own EVM / BVM20 token and DeFi contracts on a l
 
 # BVT contracts check (EVM and BVM20)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
 
 A runnable pipeline for the user's own Solidity contracts, from fastest to deepest. It complements the `smart-contract-audit-checklist` playbook (what to look for) and `bvt-sast` (quick patterns). Work only on a local copy or a local fork; never use a real deployer or treasury key.
 

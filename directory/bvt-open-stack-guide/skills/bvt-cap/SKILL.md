@@ -5,7 +5,7 @@ description: "Cap, the free open-source Loom alternative: screen and camera reco
 
 # Cap (replaces Loom)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 CapSoftware/Cap (AGPL-3.0, except the `cap-camera*` and `scap-*` crates, which are MIT). Native desktop app for Windows, macOS and Linux: record screen, camera and microphone; Instant Mode (uploads while recording, link ready when you stop) or Studio Mode (records locally, then edit backgrounds, zooms, trims and captions, and export). Web dashboard with comments, reactions, transcripts, viewer analytics, passwords and custom domains; import from Loom. Reviewed at commit `5a1b9c73a5b63fe6ab349a1c849c579c961f645a` (29 Nov 2026).
 

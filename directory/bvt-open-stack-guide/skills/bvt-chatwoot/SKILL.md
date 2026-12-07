@@ -5,7 +5,7 @@ description: "Chatwoot, the free open-source Intercom and Zendesk alternative: o
 
 # Chatwoot (replaces Intercom and Zendesk)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 chatwoot/chatwoot (MIT, except the `enterprise/` folder, which has its own licence). One inbox for website live chat, email, Facebook, Instagram, X, WhatsApp, Telegram, Line and SMS; help-centre articles; canned replies, labels, teams, auto-assignment, business hours, CSAT and reports; Slack, Shopify, Linear and Dialogflow integrations; Captain, its AI agent (check which features your edition and licence include). Reviewed at commit `06e6bf2bd041ae6e2fa5236b1c87d8ce349c92a0`, release 4.20.2 (28 Nov 2026); image tags checked on Docker Hub on 30 Nov 2026.
 

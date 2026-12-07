@@ -4,7 +4,7 @@
 
 Text-only guide edition of BVT STOP REA: how to make your own apps hard to copy and copies useless, with a thin client, server authority, clone detection and watermarking.
 
-This is the **guide edition** of the `bvt-stop-rea` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-stop-rea` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

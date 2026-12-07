@@ -5,7 +5,7 @@ description: "Find risky settings in your own desktop, browser-extension and pho
 
 # BVT app checks
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
 
 Most app leaks are settings, not clever bugs: an Electron window with Node.js switched on, a Tauri app that lets the page run programs, a browser extension that can read every site, an API secret inside `app.json`, a login token in plain phone storage. This skill finds those in the user's own app folders (or a built `.apk`) by reading files only.
 

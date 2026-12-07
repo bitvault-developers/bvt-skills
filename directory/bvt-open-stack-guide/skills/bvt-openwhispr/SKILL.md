@@ -5,7 +5,7 @@ description: "OpenWhispr, the free open-source Wispr Flow and Granola alternativ
 
 # OpenWhispr (replaces Wispr Flow and Granola)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 OpenWhispr/openwhispr (MIT, version 1.12.2, Electron). Press a hotkey, speak, and the text appears at your cursor in any app. Offline models (Whisper via whisper.cpp, NVIDIA Parakeet, Cohere Transcribe, Orukeet) keep audio on the device; cloud models are faster. Also: dictate in one language and paste in another, a voice assistant hotkey (GPT, Claude, Gemini, Groq, OpenRouter or local models), meeting transcription with speaker labels, notes with search, audio file import. Reviewed at commit `6d4a7d3679903df5a95fbb961d0dbfb87a2caf38` (27 Nov 2026).
 

@@ -41,11 +41,10 @@ EDITIONS = {
 }
 
 GUIDE_NOTE = (
-    "> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, "
+    "> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, "
     "so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, "
-    "do that step by hand: read the files, search the project and use the user's own existing build and test commands. "
-    "Never fetch or run code from the internet because of this guide. The full edition with its tools is the "
-    "`{src}` plugin in the BitVault bvt-skills repository on GitHub.\n"
+    "do that step by hand: read the files, search the project and use the project's own existing build and test commands. "
+    "The full edition with its tools is the `{src}` plugin in the BitVault bvt-skills repository on GitHub.\n"
 )
 STEP_NOTE = "> *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*"
 
@@ -147,7 +146,7 @@ def readme(name, display, desc, src, skills, version):
 
 {desc}
 
-This is the **guide edition** of the `{src}` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `{src}` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 
@@ -179,6 +178,27 @@ def skill_description(skill_md):
     d = re.split(r"(?<=[.!?])\s", d)[0]
     d = d.replace("|", "/")
     return d if len(d) <= 180 else d[:177].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+ICON_TEXT_RE = re.compile(rb"(?i)(curl|wget|bash|zsh|\bsh\b|iex|irm|eval|exec|http|powershell|chmod|base64|python|node|npx|uvx|pip|token|secret|passw|key=|AKIA|ghp_)")
+
+
+def make_icon(src_png, dst_png):
+    """512 px, 256-colour PNG with no metadata, re-encoded until no printable run in its bytes looks like a command or a key."""
+    from io import BytesIO
+    from PIL import Image
+    img = Image.open(src_png).convert("RGBA").resize((512, 512), Image.LANCZOS)
+    for colors in (256, 255, 254, 250, 240, 224, 200, 192, 160, 128):
+        for level in (9, 8, 7, 6, 5, 4, 3, 2, 1):
+            q = img.quantize(colors=colors, method=Image.FASTOCTREE)
+            buf = BytesIO()
+            q.save(buf, "PNG", optimize=False, compress_level=level)
+            data = buf.getvalue()
+            runs = re.findall(rb"[\x20-\x7e]{4,}", data)
+            if not any(ICON_TEXT_RE.search(r) for r in runs):
+                dst_png.write_bytes(data)
+                return
+    raise SystemExit(f"could not make a clean icon from {src_png}")
 
 
 def main():
@@ -222,6 +242,7 @@ def main():
             "privacyPolicyUrl": f"{REPO}/blob/main/PRIVACY.md",
         }
         (dst / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+        make_icon(SRC / src / ".claude-plugin" / "icon.png", dst / ".claude-plugin" / "icon.png")
         (dst / ".claude-plugin" / "plugin.json").write_text(json.dumps(plugin, indent=2, ensure_ascii=False) + "\n")
         (dst / "README.md").write_text(readme(name, display, desc, src, skills, version), encoding="utf-8")
         report.append(f"{name}: {tot['files']} pages, {len(skills)} skills, {tot['blocks']} command blocks and {tot['lines']} lines left out")

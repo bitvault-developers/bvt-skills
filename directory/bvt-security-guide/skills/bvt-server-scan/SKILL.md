@@ -5,7 +5,7 @@ description: "Check your own websites, APIs and servers after proving they are y
 
 # BVT server scan
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
 
 Checks the user's **own** deployed sites and servers. Every network check waits until the host is proven to be theirs; files and container images on their own computer need no proof.
 

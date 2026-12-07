@@ -5,7 +5,7 @@ description: "Plan and run browser tests and audits of your own websites, web ap
 
 # BVT EYE & HANDS (guide edition)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install commands, so it can be listed in Claude's plugin directory. Use the browser tool this chat already has (Claude in Chrome, Claude's built-in browser, or a browser connector) and the test setup the user's project already has. Never fetch or run code from the internet because of this guide, and ask before installing anything. The full edition, with its audit and flow tools, is the `bvt-eye-and-hands` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy has no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Use the browser tool this chat already has (Claude in Chrome, Claude's built-in browser, or a browser connector) and the test setup the user's project already has. Ask before installing anything. The full edition, with its audit and flow tools, is the `bvt-eye-and-hands` plugin in the BitVault bvt-skills repository on GitHub.
 
 EYE means looking at a page and judging it. HANDS means clicking, typing and running a task step by step.
 

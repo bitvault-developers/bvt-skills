@@ -5,7 +5,7 @@ description: "Static code scan of your own JavaScript/TypeScript, Electron, Chro
 
 # BVT static code scan
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-security` plugin in the BitVault bvt-skills repository on GitHub.
 
 A fast, offline pattern scan of the user's own code. It finds the bug shapes that keep showing up in wallets, exchanges, bots and desktop apps. It does not replace the full audit (`bvt-security-audit`), contract testing (`bvt-contracts-bvm20`) or a human review.
 

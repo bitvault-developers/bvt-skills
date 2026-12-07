@@ -5,7 +5,7 @@ description: "OpenSEO, the free open-source Semrush and Ahrefs alternative: keyw
 
 # OpenSEO (replaces Semrush and Ahrefs)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 every-app/open-seo (MIT, version 0.1.32). Keyword research, rank tracking (organic and Google Maps), competitor insights, backlinks, site audits up to 10,000 pages, AI visibility (how brands show up in ChatGPT answers), plus an MCP server and twelve ready SEO skills. Reviewed at commit `6f68494e92a695db17f4b22da25e84b9bf1e582c` (23 Nov 2026).
 

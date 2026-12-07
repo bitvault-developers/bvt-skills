@@ -5,7 +5,7 @@ description: "Open Generative AI, the free open-source Higgsfield alternative: A
 
 # Open Generative AI (replaces Higgsfield)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 Anil-matcha/Open-Generative-AI (MIT), formerly Open-Higgsfield-AI. One app with 14 studios: Image, Video, Audio, Lip Sync, Cinema (camera controls), Marketing, AI Clipping, Workflow (node pipelines), Agent and more, over 600 models. Reviewed at commit `ed00e19c19c7439b2b04f04f83065ce32875ae7a` (version 2.0.0, 28 Nov 2026).
 

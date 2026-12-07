@@ -4,7 +4,7 @@
 
 Text-only guide edition of the BVT Security kit: review methods for your own code and crypto apps, covering install vetting, Firebase rules, app and own-server checks, secrets, dependencies, code scanning and token contracts.
 
-This is the **guide edition** of the `bvt-security` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-security` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

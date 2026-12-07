@@ -4,7 +4,7 @@
 
 Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom.
 
-This is the **guide edition** of the `bvt-open-stack` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-open-stack` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

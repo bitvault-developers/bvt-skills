@@ -5,7 +5,7 @@ description: "Checks a multilingual product before release - missing keys, broke
 
 # Checking translation quality
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-multi-language` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-multi-language` plugin in the BitVault bvt-skills repository on GitHub.
 
 Run this before every release of a multilingual product, and whenever someone says a translation looks wrong. Setup lives in `adding-language-switching`; translating lives in `translating-app-languages`.
 

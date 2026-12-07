@@ -4,7 +4,7 @@
 
 Text-only guide edition of BVT Multi Language: how to add a language switcher and a full multilingual system to any website or app, translate it into many languages and check quality before release.
 
-This is the **guide edition** of the `bvt-multi-language` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-multi-language` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

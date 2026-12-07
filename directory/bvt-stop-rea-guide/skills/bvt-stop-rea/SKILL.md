@@ -5,7 +5,7 @@ description: "Hardens your own apps against reverse-engineering and cloning, inc
 
 # BVT STOP REA — make your apps hard to copy, and make copies useless
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-stop-rea` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-stop-rea` plugin in the BitVault bvt-skills repository on GitHub.
 
 Use whenever building, shipping, or securing any app you own (web/React, Electron, React Native/Expo, Tauri, MV3 extension, native .exe).
 

@@ -5,7 +5,7 @@ description: "VoiceStudio, the free open-source ElevenLabs alternative on your o
 
 # VoiceStudio (replaces ElevenLabs)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 debpalash/VoiceStudio (AGPL-3.0, app version 0.5.9 beta). Text to speech, voice design from a description, voice cloning, video dubbing timed to the original, dictation and transcription in 646 languages, audiobooks and batch jobs, all on your own machine with no account. Reviewed at commit `6ad98a4acc60b0c990c711a504a2dfd85f841077` (30 Nov 2026).
 

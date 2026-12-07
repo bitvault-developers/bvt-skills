@@ -4,7 +4,7 @@
 
 Text-only guide edition of BVT Apple Builder: how to build, sign and ship iPhone, iPad and Mac apps with no Mac using cloud Mac builders, read build errors and pass App Review.
 
-This is the **guide edition** of the `bvt-apple-builder` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+This is the **guide edition** of the `bvt-apple-builder` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 ## Skills
 

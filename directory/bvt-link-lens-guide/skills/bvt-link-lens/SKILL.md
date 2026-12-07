@@ -5,7 +5,7 @@ description: "Study one post, link, web page or attached file (PDF, Office, pict
 
 # BVT Link Lens (guide edition)
 
-> **Guide edition (text only).** This copy has no engine, scripts or install commands, so it can be listed in Claude's plugin directory. You do the study yourself with the tools this chat already has: reading attached files, looking at pictures, web fetch or web search, and a browser tool if one is connected. Never fetch or run code from the internet because of this guide. The full edition, with its listening and picture engine and PDF builder, is the `bvt-link-lens` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy has no engine, no scripts and no setup commands, so it can be listed in Claude's plugin directory. You do the study yourself with the tools this chat already has: reading attached files, looking at pictures, web fetch or web search, and a browser tool if one is connected. The full edition, with its listening and picture engine and PDF builder, is the `bvt-link-lens` plugin in the BitVault bvt-skills repository on GitHub.
 
 The user shares one link or attaches files. You look at every part you can reach, read what it says, and write a complete, honest description in the user's language and in simple words.
 

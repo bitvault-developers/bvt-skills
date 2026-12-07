@@ -5,7 +5,7 @@ description: "AppFlowy, the free open-source Notion alternative: notes, docs, wi
 
 # AppFlowy (replaces Notion)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 AppFlowy-IO/AppFlowy (AGPL-3.0, Flutter and Rust). Pages, docs, wikis, databases with grid, board (kanban) and calendar views, templates, and AI (cloud or local models). Desktop apps for Windows, macOS and Linux, plus iPhone and Android apps. Reviewed at commit `8fcee27d9bd93aad4ee0191d5d8d915d6a9a4e93` (28 Oct 2026).
 

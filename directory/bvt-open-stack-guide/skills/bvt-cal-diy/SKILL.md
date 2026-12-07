@@ -5,7 +5,7 @@ description: "Cal.diy, the free MIT community edition of Cal.com: self-hosted bo
 
 # Cal.diy (replaces Calendly)
 
-> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the user's own existing build and test commands. Never fetch or run code from the internet because of this guide. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
+> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, do that step by hand: read the files, search the project and use the project's own existing build and test commands. The full edition with its tools is the `bvt-open-stack` plugin in the BitVault bvt-skills repository on GitHub.
 
 calcom/cal.diy (MIT). The community fork of Cal.com with all enterprise code removed: booking pages, event types, availability, buffers, Google/Outlook/Zoho calendar sync, Zoom/Daily/Webex video links, no licence key. Reviewed at commit `ae027bb70e694e2d2c44569f398d6cbcee0389b1` (13 Nov 2026).
 

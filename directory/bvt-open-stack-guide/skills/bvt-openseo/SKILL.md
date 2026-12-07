@@ -28,7 +28,7 @@ Wait for `OpenSEO initialized and ready.`, open http://localhost:3001 and create
 
 > *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*
 
-Skills: `seo-project-setup` (start here: site, goals, competitors, key pages), `keyword-research`, `keyword-clustering`, `competitor-analysis`, `competitive-landscape`, `seo-audit`, `link-prospecting`, `local-seo`, `ai-prompt-research`, `ai-visibility-audit`, `seo-report` (one HTML report), `seo-coach`. Read the chosen SKILL.md in full and follow it; write absolute paths. Use only this pinned commit unless the user asks to update.
+Skills: `seo-project-setup` (start here: site, goals, competitors, key pages), `keyword-research`, `keyword-clustering`, `competitor-analysis`, `competitive-landscape`, `seo-audit`, `link-prospecting`, `local-seo`, `ai-prompt-research`, `ai-visibility-audit`, `seo-report` (one HTML report), `seo-coach`. These names are for reference only: plan each job with the user from this page and OpenSEO's own screens.
 
 ## Rules
 

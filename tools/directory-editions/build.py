@@ -37,8 +37,24 @@ EDITIONS = {
     "bvt-apple-builder": ("BVT Apple Builder Guide",
         "Text-only guide edition of BVT Apple Builder: how to build, sign and ship iPhone, iPad and Mac apps with no Mac using cloud Mac builders, read build errors and pass App Review."),
     "bvt-open-stack": ("BVT Open Stack Guide",
-        "Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom."),
+        "Text-only guide edition of BVT Open Stack: how to choose, install and self-host free open-source replacements for paid apps such as Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom and Loom."),
 }
+
+# Skills left out of a guide edition. The directory refuses a plugin whose main purpose is something else when one
+# skill makes AI media and hands it back as a file (Open Stack: images, video, voices).
+SKIP_SKILLS = {"bvt-open-stack": {"bvt-open-generative-ai", "bvt-open-video-director", "bvt-voicestudio"}}
+
+# Lines naming a left-out skill or what it made are dropped from the other pages of that guide.
+SKIP_WORDS = {"bvt-open-stack": re.compile(r"generative|video.director|voicestudio|higgsfield|elevenlabs|lip sync|dubbing", re.I)}
+
+# The directory refuses text that tells Claude to fetch instructions from another party and follow them;
+# these lines are reworded so the outside page is background reading only.
+REWRITES = {"bvt-open-stack": [
+    (re.compile(r"Read the chosen SKILL\.md in full and follow it;[^\n]*"),
+     "These names are for reference only: plan each job with the user from this page and OpenSEO's own screens."),
+    (re.compile(r"Follow AppFlowy's own guide: (\S+)\. In short:"),
+     r"AppFlowy's own self-hosting guide (\1) is background reading only; the steps that matter are here. In short:"),
+]}
 
 # The directory's policy check refuses some icons as "images that can't be checked"; only icons that already passed are kept.
 NO_ICON = {"bvt-security", "bvt-link-lens", "bvt-open-stack", "bvt-eye-and-hands", "bvt-multi-language", "bvt-apple-builder"}
@@ -253,6 +269,8 @@ def main():
             remote = {}
         for f in sorted((SRC / src / "skills").rglob("*.md")):
             rel = f.relative_to(SRC / src)
+            if rel.parts[1] in SKIP_SKILLS.get(src, ()):
+                continue
             if rel.parts[2:3] and rel.parts[2] in {"scripts", "lib", "assets", "templates", "tests"}:
                 continue
             override = OVERRIDES / src / rel.parts[1] / "SKILL.md"
@@ -260,6 +278,10 @@ def main():
                 text, st = HIDDEN_RE.sub("", override.read_text(encoding="utf-8")), {"blocks": 0, "lines": 0}
             else:
                 text, st = transform(f.read_text(encoding="utf-8"), src, f.name == "SKILL.md")
+            for rx, rep in REWRITES.get(src, []):
+                text = rx.sub(rep, text)
+            if src in SKIP_WORDS and not (f.name == "SKILL.md" and override.exists()):
+                text = "\n".join(l for l in text.split("\n") if not SKIP_WORDS[src].search(l) or l.startswith(("name:", "description:")))
             target = dst / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8")

@@ -132,7 +132,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 
 ## Works well with
 
-- <img src="../../../../docs/icons/bvt-open-stack.svg" width="20" alt=""> [**BVT Open Stack**](../../../bvt-open-stack/skills/bvt-open-stack) (`bvt-open-stack`): Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
 - <img src="../../../../docs/icons/bvt-chatwoot.svg" width="20" alt=""> [**Chatwoot (replaces Intercom and Zendesk)**](../../../bvt-open-stack/skills/bvt-chatwoot) (`bvt-chatwoot`): Chatwoot, the free open-source Intercom and Zendesk alternative: one support inbox for website chat, email, WhatsApp, Instagram, Telegram, a help…
 - <img src="../../../../docs/icons/bvt-edge-ops.svg" width="20" alt=""> [**Edge / Tunnel Operations**](../../../bvt-chain-ops/skills/bvt-edge-ops) (`bvt-edge-ops`): Exposes and troubleshoots public endpoints (RPC, APIs, websites) through cloudflared tunnels and nginx.
 

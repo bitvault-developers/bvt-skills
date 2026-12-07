@@ -138,8 +138,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 
 ## Works well with
 
-- <img src="../../../../docs/icons/bvt-open-stack.svg" width="20" alt=""> [**BVT Open Stack**](../../../bvt-open-stack/skills/bvt-open-stack) (`bvt-open-stack`): Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
-- <img src="../../../../docs/icons/bvt-voicestudio.svg" width="20" alt=""> [**VoiceStudio (replaces ElevenLabs)**](../../../bvt-open-stack/skills/bvt-voicestudio) (`bvt-voicestudio`): VoiceStudio, the free open-source ElevenLabs alternative on your own PC: text to speech, voice design, consented cloning, dubbing, transcription, MCP…
 - <img src="../../../../docs/icons/bvt-link-lens.svg" width="20" alt=""> [**BVT Link Lens**](../../../bvt-link-lens) (`bvt-link-lens`): Paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, film), and get a full PDF study: what it shows…
 
 ## Tips and common mistakes

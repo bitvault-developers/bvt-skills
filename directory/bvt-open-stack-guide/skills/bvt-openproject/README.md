@@ -136,7 +136,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 
 ## Works well with
 
-- <img src="../../../../docs/icons/bvt-open-stack.svg" width="20" alt=""> [**BVT Open Stack**](../../../bvt-open-stack/skills/bvt-open-stack) (`bvt-open-stack`): Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
 - <img src="../../../../docs/icons/bvt-appflowy.svg" width="20" alt=""> [**AppFlowy (replaces Notion)**](../../../bvt-open-stack/skills/bvt-appflowy) (`bvt-appflowy`): AppFlowy, the free open-source Notion alternative: notes, docs, wikis, databases, kanban and calendar views, local AI, your data on your device.
 - <img src="../../../../docs/icons/gstack.svg" width="20" alt=""> [**gstack**](../../../bvt-skill-loaders/skills/gstack) (`gstack`): gstack (garrytan/gstack): Garry Tan's 70+ skills for planning, CEO/eng/design plan reviews, code review, QA, shipping, retros, docs and design.
 

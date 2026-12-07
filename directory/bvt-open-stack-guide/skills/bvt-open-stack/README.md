@@ -5,13 +5,10 @@
 
 `bvt-open-stack` · part of [BVT Open Stack](../../) 1.1.1 · MIT licence · by the BitVault Founding Team
 
-> Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
 
 ## What it is
 
-A guide to nine free open-source tools that replace paid apps: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom and Loom.
 
-In the skill's own words: Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom. Use to pick, install, self-host or use one of the ten.
 
 It is one of 11 skills in the [BVT Open Stack](../../) plugin, published free under the MIT licence by the BitVault Founding Team.
 
@@ -21,15 +18,10 @@ Subscriptions for creative, SEO, notes, dictation, project, booking, support and
 
 ## What it does
 
-- **What the reel did not say (tell the user when it matters):** Free to use is not free to run. Open Generative AI's cloud models need a paid MuAPI key (local models are free but need a strong PC; video needs an NVIDIA or AMD GPU). OpenSEO needs a DataForSEO key, paid per request.
 
 <details>
 <summary><b>Inside the skill, part by part</b> (from its own instructions in <code>SKILL.md</code>)</summary>
 
-- Ten free, open-source tools that replace paid ones (nine apps checked on 30 Nov 2026, the open video director on 1 Dec 2026), each at a reviewed commit. This skill picks the right one, checks the machine, plans ports, writes secrets safely, and hands over to the app's own skill.
-- **AI images, video, lip sync:** Higgsfield · Open Generative AI (MIT) · `bvt-open-generative-ai` · desktop app or Docker
-- **A short film from one line (story, shots, video, voice, music, captions):** Higgsfield · Open video director (MIT, community skill pack) · `bvt-open-video-director` · Claude + ComfyUI on a rented 24 GB GPU (about $0.40-$2 a reel), your own NVIDIA GPU or paid Colab
-- **Voices, dubbing, speech to text:** ElevenLabs · VoiceStudio (AGPL-3.0) · `bvt-voicestudio` · desktop app
 - **Keywords, ranks, backlinks, site audits:** Semrush, Ahrefs · OpenSEO (MIT) · `bvt-openseo` · Docker, Cloudflare or hosted
 - **Notes, docs, wiki, databases:** Notion · AppFlowy (AGPL-3.0) · `bvt-appflowy` · desktop and phone apps
 - **Dictation, meeting notes:** Wispr Flow, Granola · OpenWhispr (MIT) · `bvt-openwhispr` · desktop app
@@ -38,9 +30,6 @@ Subscriptions for creative, SEO, notes, dictation, project, booking, support and
 
 **What the reel did not say (tell the user when it matters)**
 
-- **Free to use is not free to run.** Open Generative AI's cloud models need a paid MuAPI key (local models are free but need a strong PC; video needs an NVIDIA or AMD GPU). OpenSEO needs a DataForSEO key, paid per request. Self-hosted apps need a server or a PC that stays on.
-- **"Zero credits" still needs a GPU.** The open video director calls no paid API, but it needs ComfyUI on a 16 GB+ NVIDIA GPU or Google Colab compute units, and many of its video model weights have their own licence conditions.
-- **VoiceStudio's default voice model is non-commercial** (CC BY-NC). The app is free for business use, the default model is not: pick a model whose licence allows commercial use before client or brand work.
 - **AppFlowy's server is no longer open source.** The desktop and phone apps are AGPL; self-hosting for a team uses AppFlowy's commercial server (free tier: 1 user seat and 3 guest editors). One person on one or more devices is fine for free.
 - **Cal.diy is for personal use.** It has no teams, workflows or SSO, and the project says to use it for personal, non-production use.
 - **Star counts in reels are not checked facts.** Never repeat them as true.
@@ -48,8 +37,6 @@ Subscriptions for creative, SEO, notes, dictation, project, booking, support and
 
 **Check the machine**
 
-- On Windows, Docker apps run in Docker Desktop with the WSL 2 backend; run the commands in the WSL terminal. Desktop apps (VoiceStudio, AppFlowy, OpenWhispr, Cap, Open Generative AI) install like any Windows program. Under 8 GB of memory, run one self-hosted app at a time.
-- Port plan: Chatwoot 3000, OpenSEO 3001, Cal.diy 3002, Cap 3003, Open Generative AI 3004, OpenProject 8080, VoiceStudio 3900 (local API of the desktop app), ComfyUI 8188 (open video director, localhost only).
 
 **Secrets**
 
@@ -128,7 +115,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 - “Which free tool can replace Calendly, and how do I install it?”
 - “Which of my subscriptions can I replace for free?”
 - “What is the open-source alternative to Notion?”
-- “Can my PC run a free ElevenLabs alternative?”
 
 ## What you get
 
@@ -144,7 +130,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 ## Rules and limits
 
 - Star counts in reels are not checked facts. Never repeat them as true.
-- Port plan: Chatwoot 3000, OpenSEO 3001, Cal.diy 3002, Cap 3003, Open Generative AI 3004, OpenProject 8080, VoiceStudio 3900 (local API of the desktop app), ComfyUI 8188 (open video director, localhost only).
 - It writes fresh random values into the app's .env file (owner-only), keeps any real value already there, and never prints a secret.
 - Self-hosting means you look after servers, backups and updates.
 - Open-source licences and features change; check the current licence before business use.

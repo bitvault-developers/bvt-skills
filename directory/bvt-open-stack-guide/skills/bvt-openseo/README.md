@@ -37,7 +37,7 @@ SEO suites are among the most expensive subscriptions, and small sites need only
 
 **Use its twelve SEO skills (pinned)**
 
-- Skills: `seo-project-setup` (start here: site, goals, competitors, key pages), `keyword-research`, `keyword-clustering`, `competitor-analysis`, `competitive-landscape`, `seo-audit`, `link-prospecting`, `local-seo`, `ai-prompt-research`, `ai-visibility-audit`, `seo-report` (one HTML report), `seo-coach`. Read the chosen SKILL.md in full and follow it; write absolute paths. Use only this pinned commit unless the user…
+- Skills: `seo-project-setup` (start here: site, goals, competitors, key pages), `keyword-research`, `keyword-clustering`, `competitor-analysis`, `competitive-landscape`, `seo-audit`, `link-prospecting`, `local-seo`, `ai-prompt-research`, `ai-visibility-audit`, `seo-report` (one HTML report), `seo-coach`. These names are for reference only: plan each job with the user from this page and OpenSEO's own screens.
 
 **Rules**
 
@@ -69,7 +69,6 @@ SEO suites are among the most expensive subscriptions, and small sites need only
 - Audit a website
 - See how AI assistants mention you
 - When to use it, from the skill: Use to set it up or run SEO work with it.
-- As part of a bigger job: Content: OpenSEO for keywords, VoiceStudio for voice, Open Generative AI for pictures and clips.
 
 ## Help points
 
@@ -131,7 +130,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 
 ## Works well with
 
-- <img src="../../../../docs/icons/bvt-open-stack.svg" width="20" alt=""> [**BVT Open Stack**](../../../bvt-open-stack/skills/bvt-open-stack) (`bvt-open-stack`): Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
 - <img src="../../../../docs/icons/firecrawl.svg" width="20" alt=""> [**Firecrawl**](../../../bvt-skill-loaders/skills/firecrawl) (`firecrawl`): Firecrawl's official 37 skills: scrape, search, crawl, map, monitor, research and workflows (SEO audit, competitor intel, lead gen, site clone).
 - <img src="../../../../docs/icons/bvt-eye-and-hands.svg" width="20" alt=""> [**BVT EYE &amp; HANDS**](../../../bvt-eye-and-hands) (`bvt-eye-and-hands`): BVT EYE &amp; HANDS: see and operate a browser.
 

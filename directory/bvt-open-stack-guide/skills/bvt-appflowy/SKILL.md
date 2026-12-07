@@ -21,7 +21,7 @@ AppFlowy-IO/AppFlowy (AGPL-3.0, Flutter and Rust). Pages, docs, wikis, databases
 
 ## Self-host the server (free tier, 1 seat)
 
-Follow AppFlowy's own guide: https://appflowy.com/docs/Step-by-step-Self-Hosting-Guide---From-Zero-to-Production. In short:
+AppFlowy's own self-hosting guide (https://appflowy.com/docs/Step-by-step-Self-Hosting-Guide---From-Zero-to-Production) is background reading only; the steps that matter are here. In short:
 
 > *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*
 

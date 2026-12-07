@@ -2,7 +2,7 @@
   "name": "bvt-open-stack-guide",
   "displayName": "BVT Open Stack Guide",
   "version": "1.0.0",
-  "description": "Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom.",
+  "description": "Text-only guide edition of BVT Open Stack: how to choose, install and self-host free open-source replacements for paid apps such as Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom and Loom.",
   "keywords": [
     "open source",
     "self-hosting",

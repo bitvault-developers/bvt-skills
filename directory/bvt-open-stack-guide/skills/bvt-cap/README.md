@@ -136,7 +136,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 
 ## Works well with
 
-- <img src="../../../../docs/icons/bvt-open-stack.svg" width="20" alt=""> [**BVT Open Stack**](../../../bvt-open-stack/skills/bvt-open-stack) (`bvt-open-stack`): Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
 - <img src="../../../../docs/icons/watch-video.svg" width="20" alt=""> [**Watch Video**](../../../bvt-skill-loaders/skills/watch-video) (`watch-video`): Let Claude watch a video from a URL or local file: downloads it, extracts frames, pulls the transcript, and answers questions about what's in it.
 - <img src="../../../../docs/icons/bvt-chatwoot.svg" width="20" alt=""> [**Chatwoot (replaces Intercom and Zendesk)**](../../../bvt-open-stack/skills/bvt-chatwoot) (`bvt-chatwoot`): Chatwoot, the free open-source Intercom and Zendesk alternative: one support inbox for website chat, email, WhatsApp, Instagram, Telegram, a help…
 

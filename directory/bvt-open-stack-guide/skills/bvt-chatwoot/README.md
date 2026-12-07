@@ -138,7 +138,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 
 ## Works well with
 
-- <img src="../../../../docs/icons/bvt-open-stack.svg" width="20" alt=""> [**BVT Open Stack**](../../../bvt-open-stack/skills/bvt-open-stack) (`bvt-open-stack`): Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
 - <img src="../../../../docs/icons/bvt-cal-diy.svg" width="20" alt=""> [**Cal.diy (replaces Calendly)**](../../../bvt-open-stack/skills/bvt-cal-diy) (`bvt-cal-diy`): Cal.diy, the free MIT community edition of Cal.com: self-hosted booking pages that replace Calendly, with Google and Outlook calendars and video…
 - <img src="../../../../docs/icons/composio.svg" width="20" alt=""> [**Composio**](../../../bvt-skill-loaders/skills/composio) (`composio`): Composio's official skill: use 1000+ apps (Gmail, Slack, GitHub, Notion, Sheets…) through Composio, or build agents and apps with its SDK, triggers…
 

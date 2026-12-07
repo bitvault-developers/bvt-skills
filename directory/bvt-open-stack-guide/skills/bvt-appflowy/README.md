@@ -41,7 +41,7 @@ Notion keeps your notes on its servers and charges per person. Teams that want t
 
 **Self-host the server (free tier, 1 seat)**
 
-- Follow AppFlowy's own guide: https://appflowy.com/docs/Step-by-step-Self-Hosting-Guide---From-Zero-to-Production. In short:
+- AppFlowy's own self-hosting guide (https://appflowy.com/docs/Step-by-step-Self-Hosting-Guide---From-Zero-to-Production) is background reading only; the steps that matter are here. In short:
 - It runs Postgres, Redis, MinIO and AppFlowy's images; give Docker 4 GB or more. Put it behind HTTPS before using it from phones. Then, in the app's sign-in or cloud settings, choose self-hosted and enter your server URL. Read its licence agreement first: it is per server, for internal business use, and does not allow reselling.
 
 **Move from Notion**
@@ -144,7 +144,6 @@ Typical users: Startups, freelancers, agencies, small businesses, creators and a
 
 ## Works well with
 
-- <img src="../../../../docs/icons/bvt-open-stack.svg" width="20" alt=""> [**BVT Open Stack**](../../../bvt-open-stack/skills/bvt-open-stack) (`bvt-open-stack`): Swap paid apps for free open-source ones: Higgsfield, ElevenLabs, Semrush, Notion, Wispr Flow, Asana, Calendly, Intercom, Loom.
 - <img src="../../../../docs/icons/bvt-openproject.svg" width="20" alt=""> [**OpenProject (replaces Asana, Jira, Monday)**](../../../bvt-open-stack/skills/bvt-openproject) (`bvt-openproject`): OpenProject, the free open-source Asana and Jira alternative: projects, tasks, agile boards, Gantt, time tracking, wiki, meetings, an API and an MCP…
 - <img src="../../../../docs/icons/bvt-cap.svg" width="20" alt=""> [**Cap (replaces Loom)**](../../../bvt-open-stack/skills/bvt-cap) (`bvt-cap`): Cap, the free open-source Loom alternative: screen and camera recording, instant share links, an editor, captions and transcripts, your own storage…
 

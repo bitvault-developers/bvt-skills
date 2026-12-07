@@ -40,6 +40,9 @@ EDITIONS = {
         "Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom."),
 }
 
+# The directory's policy check refused these icons as "images that can't be checked"; ship no icon for them.
+NO_ICON = {"bvt-security", "bvt-link-lens", "bvt-open-stack"}
+
 GUIDE_NOTE = (
     "> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, "
     "so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, "
@@ -242,7 +245,8 @@ def main():
             "privacyPolicyUrl": f"{REPO}/blob/main/PRIVACY.md",
         }
         (dst / ".claude-plugin").mkdir(parents=True, exist_ok=True)
-        make_icon(SRC / src / ".claude-plugin" / "icon.png", dst / ".claude-plugin" / "icon.png")
+        if src not in NO_ICON:
+            make_icon(SRC / src / ".claude-plugin" / "icon.png", dst / ".claude-plugin" / "icon.png")
         (dst / ".claude-plugin" / "plugin.json").write_text(json.dumps(plugin, indent=2, ensure_ascii=False) + "\n")
         (dst / "README.md").write_text(readme(name, display, desc, src, skills, version), encoding="utf-8")
         report.append(f"{name}: {tot['files']} pages, {len(skills)} skills, {tot['blocks']} command blocks and {tot['lines']} lines left out")

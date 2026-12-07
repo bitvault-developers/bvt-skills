@@ -40,8 +40,8 @@ EDITIONS = {
         "Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom."),
 }
 
-# The directory's policy check refused these icons as "images that can't be checked"; ship no icon for them.
-NO_ICON = {"bvt-security", "bvt-link-lens", "bvt-open-stack"}
+# The directory's policy check refuses some icons as "images that can't be checked"; only icons that already passed are kept.
+NO_ICON = {"bvt-security", "bvt-link-lens", "bvt-open-stack", "bvt-eye-and-hands", "bvt-multi-language", "bvt-apple-builder"}
 
 GUIDE_NOTE = (
     "> **Guide edition (text only).** This copy holds instructions only, with no bundled scripts and no setup commands, "

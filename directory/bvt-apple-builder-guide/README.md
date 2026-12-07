@@ -4,13 +4,7 @@
 
 Text-only guide edition of BVT Apple Builder: how to build, sign and ship iPhone, iPad and Mac apps with no Mac using cloud Mac builders, read build errors and pass App Review.
 
-This is the **guide edition** of the `bvt-apple-builder` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no local servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
-
-## Connector
-
-This edition declares one remote connector, the same one the full edition uses:
-
-- **expo**: `https://mcp.expo.dev/mcp`. You sign in with your own account, and nothing is sent until you connect it.
+This is the **guide edition** of the `bvt-apple-builder` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no setup commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
 
 
 ## Skills
@@ -28,7 +22,7 @@ This edition declares one remote connector, the same one the full edition uses:
 Claude reads these pages and follows them with the tools it already has in your chat or project: reading and editing files, searching, and the build and test commands your project already uses. Steps that need a tool from the full edition are marked, and Claude does them by hand instead.
 
 ## Data
-The plugin itself stores nothing. Data reaches the connector above only when you connect it and Claude uses its tools, under that service's own terms. See the [privacy policy](https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md).
+This plugin sends nothing anywhere and stores nothing. It is instructions only. See the [privacy policy](https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md).
 
 ## Full edition
 The full `bvt-apple-builder` plugin, with its tools, is in the [bvt-skills repository](https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-apple-builder).

@@ -155,6 +155,7 @@ def transform(md, src_plugin, is_skill_md):
             note_done = True
         i += 1
     text = "\n".join(out)
+    text = text.replace("bundled with this plugin", f"bundled with the full {src_plugin} plugin")
     text = HIDDEN_RE.sub("", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text, stats
@@ -247,8 +248,9 @@ def main():
         mcp_src = SRC / src / ".mcp.json"
         if mcp_src.exists():
             servers = json.loads(mcp_src.read_text()).get("mcpServers", {})
-            remote = {k: v for k, v in servers.items() if v.get("type") in ("http", "sse") and str(v.get("url", "")).startswith("https://")}
-            DECLARED_MCP.extend(v["url"] for v in remote.values())
+            # Remote servers that need a sign-in can't be fully checked by the directory, so the guide
+            # editions declare none; their pages name the full edition instead of giving the address.
+            remote = {}
         for f in sorted((SRC / src / "skills").rglob("*.md")):
             rel = f.relative_to(SRC / src)
             if rel.parts[2:3] and rel.parts[2] in {"scripts", "lib", "assets", "templates", "tests"}:

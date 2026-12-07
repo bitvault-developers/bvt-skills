@@ -2,9 +2,7 @@
 
 Without a connector the loop still works: the user starts the build and pastes the log. Connectors remove the copy and paste.
 
-## Expo connector (bundled with this plugin)
-
-Address `https://mcp.expo.dev/mcp`, sign-in with the Expo account. It is listed on the plugin's Connectors tab; the user connects it there once.
+## Expo connector (bundled with the full bvt-apple-builder plugin)
 
 | Job | Tool |
 |---|---|

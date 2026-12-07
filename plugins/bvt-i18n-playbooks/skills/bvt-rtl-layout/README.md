@@ -52,7 +52,7 @@ Arabic, Hebrew, Farsi and Urdu read right to left. Screens must mirror, some ico
 
 - An address, hash, ticker or amount is **LTR content inside RTL text**. Without isolation the browser/OS bidi algorithm reorders the surrounding characters and the address renders in a visually different order than it is stored. A user comparing it against a block explorer will see a mismatch — or worse, will not notice one.
 - Always isolate LTR runs:
-- wrap in `\u2066` (LRI) … `\u2069` (PDI), or
+- wrap in the Unicode isolate marks LRI (left-to-right isolate, code point 2066) and PDI (pop directional isolate, code point 2069), for example with your i18n library's isolate helper, or
 - render in a container with `direction: 'ltr'` and `writingDirection: 'ltr'` (RN `Text`) / `unicode-bidi: isolate` (web)
 - Apply this to: addresses, transaction hashes, seed phrases, derivation paths, chain ids, ticker symbols, and any number rendered next to RTL words. Trailing punctuation next to an isolated run is the classic place it still breaks — test it.
 

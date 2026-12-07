@@ -1,0 +1,25 @@
+{
+  "name": "bvt-eye-and-hands-guide",
+  "displayName": "BVT Eye and Hands Guide",
+  "version": "1.0.0",
+  "description": "Text-only guide edition of BVT EYE & HANDS: how to plan and run browser tests and audits of your own websites, web apps and desktop apps, with checklists for errors, accessibility, speed, SEO and design.",
+  "keywords": [
+    "playwright",
+    "browser automation",
+    "testing",
+    "e2e",
+    "accessibility",
+    "visual regression",
+    "guide"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/directory/bvt-eye-and-hands-guide#readme",
+  "supportUrl": "https://github.com/bitvault-developers/bvt-skills/issues",
+  "privacyPolicyUrl": "https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md"
+}

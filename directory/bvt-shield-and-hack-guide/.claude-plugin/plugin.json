@@ -1,0 +1,25 @@
+{
+  "name": "bvt-shield-and-hack-guide",
+  "displayName": "BVT Shield and Hack Guide",
+  "version": "1.0.0",
+  "description": "Text-only guide edition of BVT SHIELD & HACK: how to build defences into apps made with AI, review code, secrets, packages and config, prove access control and respond if you are hacked. Your own apps only.",
+  "keywords": [
+    "security",
+    "appsec",
+    "secret scanning",
+    "access control",
+    "pentest",
+    "supply chain",
+    "guide"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/directory/bvt-shield-and-hack-guide#readme",
+  "supportUrl": "https://github.com/bitvault-developers/bvt-skills/issues",
+  "privacyPolicyUrl": "https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md"
+}

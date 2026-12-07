@@ -1,0 +1,25 @@
+{
+  "name": "bvt-security-guide",
+  "displayName": "BVT Security Guide",
+  "version": "1.0.0",
+  "description": "Text-only guide edition of the BVT Security kit: review methods for your own code and crypto apps, covering install vetting, Firebase rules, app and own-server checks, secrets, dependencies, code scanning and token contracts.",
+  "keywords": [
+    "security",
+    "security audit",
+    "vulnerability",
+    "pen test",
+    "code review",
+    "appsec",
+    "guide"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/directory/bvt-security-guide#readme",
+  "supportUrl": "https://github.com/bitvault-developers/bvt-skills/issues",
+  "privacyPolicyUrl": "https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md"
+}

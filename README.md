@@ -53,6 +53,10 @@ Claude sets up the translation files, the switcher, right-to-left layout for Ara
 | <img src="plugins/bvt-eye-and-hands/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-eye-and-hands](plugins/bvt-eye-and-hands)** | Claude sees and operates a real browser. EYE looks at a page and judges it (screenshots on desktop and phone, errors, accessibility, speed, links, SEO, security, design, visual and cross-browser differences); HANDS clicks, types and runs flows (login, 2FA, email codes, two users at once, wallet sign-in on a test chain). Whole-app suites, API checks, Electron and Tauri desktop apps, an HTML + PDF evidence report, and auto-repair of tests that break when a button moves. | "Test my website on desktop and phone and give me a report." |
 | <img src="plugins/bvt-shield-and-hack/.claude-plugin/icon.png" width="48" alt=""> | **[bvt-shield-and-hack](plugins/bvt-shield-and-hack)** | Keeps an AI-built app safe in one loop: understand, protect, scan, prove, attack-test (your own apps only), fix, retest, report, monitor and respond. Secret scan of code, bundles and git history, config and package checks, a two-user test that proves one user cannot read another's data, Supabase and Firebase checks, a grade with evidence, 100 tracked controls, leaked-key rotation steps, log and canary monitoring, and an "I've been hacked" mode. | "Is my app safe to launch?" |
 
+### Guide editions (text only)
+
+Eight plugins with scripts also come as **guide editions** in [`directory/`](directory): the same skills as text only, with no scripts or install commands, made for Claude's plugin directory. Each guide edition has the full edition's name plus `-guide`, for example `bvt-security-guide`. Use the full edition when you can. Use the guide edition where scripts can't run, or when you want instructions only.
+
 ## Install
 
 ### Claude Code

@@ -9,6 +9,16 @@ All notable changes to BVT Skills are listed here. Versions follow [Semantic Ver
 - New `PRIVACY.md`: BitVault collects nothing; text-only plugins run no code and send nothing; plugins with scripts work on your own computer and use an outside service only with your own key.
 - bvt-save-token, bvt-app-playbooks, bvt-chain-ops, bvt-crypto-architecture, bvt-i18n-playbooks and bvt-smart-contracts: `plugin.json` now has a display name and links to documentation, support and the privacy policy, as the Claude plugin directory asks.
 
+### Guide editions for Claude's plugin directory
+
+- New `directory/` folder with text-only guide editions of 8 plugins:
+  - bvt-multi-language, bvt-link-lens, bvt-security, bvt-eye-and-hands, bvt-shield-and-hack, bvt-stop-rea, bvt-apple-builder and bvt-open-stack, each named `<plugin>-guide`.
+  - Same skills and reference pages, with no scripts, MCP servers, or install or download commands, because the directory accepts code that runs on your computer only from Verified organizations.
+  - Link Lens, Eye & Hands and Shield & Hack get hand-written guide skills that use the chat's own tools.
+- bvt-skill-loaders has no guide edition, because fetching skill packs is its whole job.
+- New `tools/directory-editions/build.py` rebuilds the guide editions from the full plugins.
+- The marketplace and the full plugins are unchanged.
+
 ## 1.16.0 — 2026-12-06
 
 ### bvt-stop-rea 2.0.0 (renamed from bvt-shield)

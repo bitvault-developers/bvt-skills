@@ -1,0 +1,25 @@
+{
+  "name": "bvt-open-stack-guide",
+  "displayName": "BVT Open Stack Guide",
+  "version": "1.0.0",
+  "description": "Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom.",
+  "keywords": [
+    "open source",
+    "self-hosting",
+    "docker",
+    "ai video",
+    "text to speech",
+    "seo",
+    "guide"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/directory/bvt-open-stack-guide#readme",
+  "supportUrl": "https://github.com/bitvault-developers/bvt-skills/issues",
+  "privacyPolicyUrl": "https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md"
+}

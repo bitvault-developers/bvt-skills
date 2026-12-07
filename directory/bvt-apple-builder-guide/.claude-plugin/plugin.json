@@ -1,0 +1,25 @@
+{
+  "name": "bvt-apple-builder-guide",
+  "displayName": "BVT Apple Builder Guide",
+  "version": "1.0.0",
+  "description": "Text-only guide edition of BVT Apple Builder: how to build, sign and ship iPhone, iPad and Mac apps with no Mac using cloud Mac builders, read build errors and pass App Review.",
+  "keywords": [
+    "ios",
+    "ipados",
+    "macos",
+    "testflight",
+    "expo",
+    "tauri",
+    "guide"
+  ],
+  "author": {
+    "name": "BitVault Founding Team",
+    "url": "https://bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/directory/bvt-apple-builder-guide#readme",
+  "supportUrl": "https://github.com/bitvault-developers/bvt-skills/issues",
+  "privacyPolicyUrl": "https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md"
+}

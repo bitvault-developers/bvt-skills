@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Build the text-only "Guide" editions of the BVT script plugins for Claude's plugin directory.
+
+Claude's directory accepts code that runs on the user's machine only from Verified
+organizations. These editions keep the know-how (every SKILL.md and reference page) and
+leave out everything the directory refuses: bundled scripts, install and download
+commands, and text that reads keys or credential files.
+
+Run from the repo root:  python3 tools/directory-editions/build.py
+It rewrites directory/<plugin>-guide/ from plugins/<plugin>/ every time.
+"""
+import json
+import re
+import shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "plugins"
+OUT = ROOT / "directory"
+OVERRIDES = Path(__file__).resolve().parent / "overrides"  # hand-written SKILL.md files for engine-based skills
+REPO = "https://github.com/bitvault-developers/bvt-skills"
+
+EDITIONS = {
+    # source plugin: (display name, short description of the guide edition)
+    "bvt-multi-language": ("BVT Multi Language Guide",
+        "Text-only guide edition of BVT Multi Language: how to add a language switcher and a full multilingual system to any website or app, translate it into many languages and check quality before release."),
+    "bvt-link-lens": ("BVT Link Lens Guide",
+        "Text-only guide edition of BVT Link Lens: a step-by-step method for studying a post, link, page or file you share in the chat and writing a full report on what it shows and says."),
+    "bvt-security": ("BVT Security Guide",
+        "Text-only guide edition of the BVT Security kit: review methods for your own code and crypto apps, covering install vetting, Firebase rules, app and own-server checks, secrets, dependencies, code scanning and token contracts."),
+    "bvt-eye-and-hands": ("BVT Eye and Hands Guide",
+        "Text-only guide edition of BVT EYE & HANDS: how to plan and run browser tests and audits of your own websites, web apps and desktop apps, with checklists for errors, accessibility, speed, SEO and design."),
+    "bvt-shield-and-hack": ("BVT Shield and Hack Guide",
+        "Text-only guide edition of BVT SHIELD & HACK: how to build defences into apps made with AI, review code, secrets, packages and config, prove access control and respond if you are hacked. Your own apps only."),
+    "bvt-stop-rea": ("BVT Stop REA Guide",
+        "Text-only guide edition of BVT STOP REA: how to make your own apps hard to copy and copies useless, with a thin client, server authority, clone detection and watermarking."),
+    "bvt-apple-builder": ("BVT Apple Builder Guide",
+        "Text-only guide edition of BVT Apple Builder: how to build, sign and ship iPhone, iPad and Mac apps with no Mac using cloud Mac builders, read build errors and pass App Review."),
+    "bvt-open-stack": ("BVT Open Stack Guide",
+        "Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom."),
+}
+
+GUIDE_NOTE = (
+    "> **Guide edition (text only).** This copy has no bundled scripts and no install or download commands, "
+    "so it can be listed in Claude's plugin directory. Where a step below mentions a tool from the full edition, "
+    "do that step by hand: read the files, search the project and use the user's own existing build and test commands. "
+    "Never fetch or run code from the internet because of this guide. The full edition with its tools is the "
+    "`{src}` plugin in the BitVault bvt-skills repository on GitHub.\n"
+)
+STEP_NOTE = "> *Guide edition: the command for this step is left out. Do the step by hand using the rules in this section.*"
+
+# Commands that run a bundled tool, install software or download something.
+RUN_RE = re.compile(
+    r"(?:\b(?:scripts|lib|mcpb|setup|tests?)/[\w./-]+\.(?:py|mjs|cjs|js|ts|sh|ps1|cmd|rs)\b"
+    r"|\b(?:python3?|py|node|deno|bun|bash|sh|pwsh|powershell)\s+[-\w./${}]*\.(?:py|mjs|cjs|js|sh|ps1)\b"
+    r"|\b(?:pip3?|pipx|uv|uvx|npx|npm|pnpm|yarn|bunx|brew|apt(?:-get)?|winget|choco|scoop|cargo|go|gem|composer|dnf|yum|snap)\s+(?:install|i|add|run|tool|exec|dlx|get)\b"
+    r"|\b(?:npx|uvx|bunx|pnpx)\s+-?[\w@/.-]+"
+    r"|\b(?:curl|wget|irm|iwr|Invoke-WebRequest|Invoke-RestMethod|iex|Invoke-Expression)\b"
+    r"|\bgit\s+(?:clone|fetch|pull|submodule|sparse-checkout)\b"
+    r"|\bdocker(?:-compose)?\s+(?:run|pull|compose|build|exec)\b|\bdocker-compose\b"
+    r"|\b(?:playwright|eas|fastlane|semgrep|gitleaks|trivy|osv-scanner|firebase|wrangler|vercel|supabase|forge|slither|echidna|nuclei|zap|nmap|sqlmap)\s+[a-z-]+"
+    r"|\bchmod\s+\+x\b|\|\s*(?:ba|z)?sh\b|\bsudo\b)",
+    re.I,
+)
+# Text that reads keys, tokens or credential files.
+CRED_RE = re.compile(
+    r"(?:~/\.ssh|id_rsa|id_ed25519|\.aws/credentials|\.npmrc|\.netrc|\.pypirc|\.git-credentials|keychain|Login Data|cookies\.sqlite"
+    r"|process\.env\.[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASS)|os\.environ|getenv\(|\$env:[A-Z0-9_]*(?:KEY|TOKEN|SECRET)"
+    r"|\b[A-Z0-9_]*(?:API_KEY|_TOKEN|_SECRET|PASSWORD|PRIVATE_KEY)\s*[=:]|\bexport\s+[A-Z0-9_]+=)",
+    re.I,
+)
+# Raw secret-looking literals (scanners flag these even inside examples).
+LITERAL_RE = re.compile(
+    r"(?:AKIA[0-9A-Z]{12,}|ghp_[0-9A-Za-z]{10,}|github_pat_\w{10,}|xox[abpr]-[\w-]{10,}|sk-[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{20,}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})"
+)
+# Prose lines that tell the reader to download or install the full kit.
+DROP_LINE_RE = re.compile(
+    r"(?:download (?:them|it|the [\w -]+) from|before continuing\.?$|^\s*[-*]\s+`?(?:scripts|lib|assets|templates|mcpb|setup|tests)/"
+    r"|/plugin (?:install|marketplace)|\.zip`? from|upload it where you add skills)",
+    re.I,
+)
+INLINE_PATH_RE = re.compile(r"`(?:\./)?(?:scripts|lib)/([\w./-]+)`")
+HIDDEN_RE = re.compile("[​-‏‪-‮⁠-⁩﻿­]")
+
+
+def risky(text):
+    return RUN_RE.search(text) or CRED_RE.search(text) or LITERAL_RE.search(text)
+
+
+def transform(md, src_plugin, is_skill_md):
+    lines = md.split("\n")
+    out, i, stats = [], 0, {"blocks": 0, "lines": 0}
+    in_front = lines and lines[0].strip() == "---"
+    note_done = not is_skill_md
+    while i < len(lines):
+        line = lines[i]
+        if in_front:
+            out.append(line)
+            if i > 0 and line.strip() == "---":
+                in_front = False
+            i += 1
+            continue
+        fence = re.match(r"^(\s*)(`{3,}|~{3,})", line)
+        if fence:
+            marker = fence.group(2)
+            j = i + 1
+            while j < len(lines) and not lines[j].lstrip().startswith(marker):
+                j += 1
+            block = "\n".join(lines[i : j + 1])
+            if risky(block):
+                out.append(fence.group(1) + STEP_NOTE)
+                stats["blocks"] += 1
+            else:
+                out.extend(lines[i : j + 1])
+            i = j + 1
+            continue
+        if DROP_LINE_RE.search(line):
+            stats["lines"] += 1
+            i += 1
+            continue
+        if risky(line):
+            # keep the line's meaning without the command or credential text
+            line = re.sub(r"`[^`]*`", lambda m: "*(a full-edition tool: do this step by hand)*" if risky(m.group(0)) else m.group(0), line)
+            if risky(line):
+                stats["lines"] += 1
+                i += 1
+                continue
+        line = INLINE_PATH_RE.sub(lambda m: f"the full edition's `{Path(m.group(1)).name}` tool", line)
+        out.append(line)
+        if not note_done and line.startswith("# "):
+            out.append("")
+            out.append(GUIDE_NOTE.format(src=src_plugin).rstrip("\n"))
+            note_done = True
+        i += 1
+    text = "\n".join(out)
+    text = HIDDEN_RE.sub("", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text, stats
+
+
+def readme(name, display, desc, src, skills, version):
+    rows = "\n".join(f"| `{s}` | {d} |" for s, d in skills)
+    return f"""# {display}
+
+`{name}` · version {version} · {len(skills)} skill{'s' if len(skills) != 1 else ''} · MIT licence · by the BitVault Founding Team
+
+{desc}
+
+This is the **guide edition** of the `{src}` plugin. It holds the same instructions and reference pages as text only. It has no scripts, no MCP servers and no install or download commands, because Claude's plugin directory accepts code that runs on your computer only from Verified organizations.
+
+## Skills
+
+| Skill | What it does |
+|---|---|
+{rows}
+
+## How it works
+Claude reads these pages and follows them with the tools it already has in your chat or project: reading and editing files, searching, and the build and test commands your project already uses. Steps that need a tool from the full edition are marked, and Claude does them by hand instead.
+
+## Data
+This plugin sends nothing anywhere and stores nothing. It is instructions only. See the [privacy policy]({REPO}/blob/main/PRIVACY.md).
+
+## Full edition
+The full `{src}` plugin, with its tools, is in the [bvt-skills repository]({REPO}/tree/main/plugins/{src}).
+
+## Limits
+- Without the full edition's tools, some checks take longer and depend on what Claude can do in your environment.
+- Security and testing steps are for websites, apps and servers you own or are allowed to test.
+
+## Licence
+MIT. See [LICENSE]({REPO}/blob/main/LICENSE).
+"""
+
+
+def skill_description(skill_md):
+    m = re.search(r'^description:\s*"?(.*?)"?\s*$', skill_md, re.M)
+    d = m.group(1) if m else ""
+    d = re.split(r"(?<=[.!?])\s", d)[0]
+    d = d.replace("|", "/")
+    return d if len(d) <= 180 else d[:177].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    report = []
+    for src, (display, desc) in EDITIONS.items():
+        name = f"{src}-guide"
+        dst = OUT / name
+        if dst.exists():
+            shutil.rmtree(dst)
+        meta = json.loads((SRC / src / ".claude-plugin" / "plugin.json").read_text())
+        version = "1.0.0"
+        skills, tot = [], {"blocks": 0, "lines": 0, "files": 0}
+        for f in sorted((SRC / src / "skills").rglob("*.md")):
+            rel = f.relative_to(SRC / src)
+            if rel.parts[2:3] and rel.parts[2] in {"scripts", "lib", "assets", "templates", "tests"}:
+                continue
+            override = OVERRIDES / src / rel.parts[1] / "SKILL.md"
+            if f.name == "SKILL.md" and len(rel.parts) == 3 and override.exists():
+                text, st = HIDDEN_RE.sub("", override.read_text(encoding="utf-8")), {"blocks": 0, "lines": 0}
+            else:
+                text, st = transform(f.read_text(encoding="utf-8"), src, f.name == "SKILL.md")
+            target = dst / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+            tot["blocks"] += st["blocks"]; tot["lines"] += st["lines"]; tot["files"] += 1
+            if f.name == "SKILL.md":
+                skills.append((rel.parts[1], skill_description(text)))
+        plugin = {
+            "name": name,
+            "displayName": display,
+            "version": version,
+            "description": desc,
+            "keywords": [k for k in meta.get("keywords", [])][:6] + ["guide"],
+            "author": {"name": "BitVault Founding Team", "url": "https://bitvault.club"},
+            "homepage": REPO,
+            "repository": REPO,
+            "license": "MIT",
+            "documentationUrl": f"{REPO}/tree/main/directory/{name}#readme",
+            "supportUrl": f"{REPO}/issues",
+            "privacyPolicyUrl": f"{REPO}/blob/main/PRIVACY.md",
+        }
+        (dst / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+        (dst / ".claude-plugin" / "plugin.json").write_text(json.dumps(plugin, indent=2, ensure_ascii=False) + "\n")
+        (dst / "README.md").write_text(readme(name, display, desc, src, skills, version), encoding="utf-8")
+        report.append(f"{name}: {tot['files']} pages, {len(skills)} skills, {tot['blocks']} command blocks and {tot['lines']} lines left out")
+    print("\n".join(report))
+
+
+if __name__ == "__main__":
+    main()

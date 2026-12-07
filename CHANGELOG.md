@@ -2,6 +2,13 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased — 2026-12-08
+
+### Claude directory readiness
+
+- New `PRIVACY.md`: BitVault collects nothing; text-only plugins run no code and send nothing; plugins with scripts work on your own computer and use an outside service only with your own key.
+- bvt-save-token, bvt-app-playbooks, bvt-chain-ops, bvt-crypto-architecture, bvt-i18n-playbooks and bvt-smart-contracts: `plugin.json` now has a display name and links to documentation, support and the privacy policy, as the Claude plugin directory asks.
+
 ## 1.16.0 — 2026-12-06
 
 ### bvt-stop-rea 2.0.0 (renamed from bvt-shield)

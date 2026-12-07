@@ -1,5 +1,6 @@
 {
   "name": "bvt-chain-ops",
+  "displayName": "BVT Chain Ops",
   "version": "1.1.0",
   "description": "9 blockchain operations playbooks: Solidity standard, multisig plus timelock governance, PoW L1 and Besu Clique operations, chain relaunch, edge ops, incident runbooks, repo hygiene and project documentation rules.",
   "keywords": [
@@ -16,5 +17,8 @@
   },
   "homepage": "https://github.com/bitvault-developers/bvt-skills",
   "repository": "https://github.com/bitvault-developers/bvt-skills",
-  "license": "MIT"
+  "license": "MIT",
+  "documentationUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-chain-ops#readme",
+  "supportUrl": "https://github.com/bitvault-developers/bvt-skills/issues",
+  "privacyPolicyUrl": "https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md"
 }

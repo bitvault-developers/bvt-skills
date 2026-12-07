@@ -1,5 +1,6 @@
 {
   "name": "bvt-app-playbooks",
+  "displayName": "BVT App Playbooks",
   "version": "1.0.0",
   "description": "29 engineering playbooks for crypto wallet and exchange apps on mobile, desktop, web and browser extension: secure storage, biometrics, seed phrase UX, RPC resilience, React Native and Expo, Tauri, PWA, testing, store release and more.",
   "keywords": [
@@ -17,5 +18,8 @@
   },
   "homepage": "https://github.com/bitvault-developers/bvt-skills",
   "repository": "https://github.com/bitvault-developers/bvt-skills",
-  "license": "MIT"
+  "license": "MIT",
+  "documentationUrl": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-app-playbooks#readme",
+  "supportUrl": "https://github.com/bitvault-developers/bvt-skills/issues",
+  "privacyPolicyUrl": "https://github.com/bitvault-developers/bvt-skills/blob/main/PRIVACY.md"
 }

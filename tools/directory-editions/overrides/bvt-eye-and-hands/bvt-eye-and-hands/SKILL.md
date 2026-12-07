@@ -1,6 +1,6 @@
 ---
 name: bvt-eye-and-hands
-description: Plan and run browser tests and audits of your own websites, web apps and desktop apps - page checks (errors, accessibility, speed, SEO, security headers, responsive layout, links), step-by-step user flows, visual review against a design, and turning a flow into a lasting test. Guide edition, text only. Use when the user wants to test, audit or check their own site or app in a browser.
+description: "Plan and run browser tests and audits of your own websites, web apps and desktop apps - page checks (errors, accessibility, speed, SEO, security headers, responsive layout, links), step-by-step user flows, visual review against a design, and turning a flow into a lasting test. Guide edition, text only. Use when the user wants to test, audit or check their own site or app in a browser."
 ---
 
 # BVT EYE & HANDS (guide edition)

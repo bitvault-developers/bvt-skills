@@ -1,6 +1,6 @@
 ---
 name: bvt-shield-and-hack
-description: Protect websites and apps built with AI from hackers - security rules while coding, review of code, secrets, packages and config, a two-user access-control test, careful checks of apps you own, fixes with regression tests, a plain-words report, and an "I've been hacked" plan. Guide edition, text only. Use when someone builds, ships, audits or secures their own web app, API, mobile, desktop, extension or Web3 app.
+description: "Protect websites and apps built with AI from hackers - security rules while coding, review of code, secrets, packages and config, a two-user access-control test, careful checks of apps you own, fixes with regression tests, a plain-words report, and an \"I've been hacked\" plan. Guide edition, text only. Use when someone builds, ships, audits or secures their own web app, API, mobile, desktop, extension or Web3 app."
 ---
 
 # BVT SHIELD & HACK (guide edition)

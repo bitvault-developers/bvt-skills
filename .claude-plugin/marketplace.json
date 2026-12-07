@@ -1,6 +1,6 @@
 {
   "name": "bvt-skills",
-  "description": "Free Claude skills and plugins from the BitVault team: 157 skills in 15 plugins. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and a security kit: audits of your own code, an install guard that checks a skill before you add it, Firebase rules tests, app and own-server checks, secret, dependency and code scans, and smart-contract tests.",
+  "description": "Free Claude skills and plugins from the BitVault team: 157 skills in 15 plugins, plus text-only guide editions of 8 of them. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and a security kit: audits of your own code, an install guard that checks a skill before you add it, Firebase rules tests, app and own-server checks, secret, dependency and code scans, and smart-contract tests.",
   "owner": {
     "name": "BitVault Founding Team",
     "url": "https://bitvault.club"
@@ -95,6 +95,54 @@
       "source": "./plugins/bvt-shield-and-hack",
       "description": "Protect apps built with AI from hackers: build defences in while coding, scan code, secrets, packages and config, prove access control, attack-test only apps you own, fix, retest, score, monitor and respond.",
       "category": "security"
+    },
+    {
+      "name": "bvt-apple-builder-guide",
+      "source": "./directory/bvt-apple-builder-guide",
+      "description": "Text-only guide edition of BVT Apple Builder: how to build, sign and ship iPhone, iPad and Mac apps with no Mac using cloud Mac builders, read build errors and pass App Review.",
+      "category": "development"
+    },
+    {
+      "name": "bvt-eye-and-hands-guide",
+      "source": "./directory/bvt-eye-and-hands-guide",
+      "description": "Text-only guide edition of BVT EYE & HANDS: how to plan and run browser tests and audits of your own websites, web apps and desktop apps, with checklists for errors, accessibility, speed, SEO and design.",
+      "category": "testing"
+    },
+    {
+      "name": "bvt-link-lens-guide",
+      "source": "./directory/bvt-link-lens-guide",
+      "description": "Text-only guide edition of BVT Link Lens: a step-by-step method for studying a post, link, page or file you share in the chat and writing a full report on what it shows and says.",
+      "category": "productivity"
+    },
+    {
+      "name": "bvt-multi-language-guide",
+      "source": "./directory/bvt-multi-language-guide",
+      "description": "Text-only guide edition of BVT Multi Language: how to add a language switcher and a full multilingual system to any website or app, translate it into many languages and check quality before release.",
+      "category": "development"
+    },
+    {
+      "name": "bvt-open-stack-guide",
+      "source": "./directory/bvt-open-stack-guide",
+      "description": "Text-only guide edition of BVT Open Stack: how to choose free open-source replacements for paid apps such as Higgsfield, ElevenLabs, Semrush, Notion, Asana, Calendly, Intercom and Loom.",
+      "category": "productivity"
+    },
+    {
+      "name": "bvt-security-guide",
+      "source": "./directory/bvt-security-guide",
+      "description": "Text-only guide edition of the BVT Security kit: review methods for your own code and crypto apps, covering install vetting, Firebase rules, app and own-server checks, secrets, dependencies, code scanning and token contracts.",
+      "category": "development"
+    },
+    {
+      "name": "bvt-shield-and-hack-guide",
+      "source": "./directory/bvt-shield-and-hack-guide",
+      "description": "Text-only guide edition of BVT SHIELD & HACK: how to build defences into apps made with AI, review code, secrets, packages and config, prove access control and respond if you are hacked. Your own apps only.",
+      "category": "security"
+    },
+    {
+      "name": "bvt-stop-rea-guide",
+      "source": "./directory/bvt-stop-rea-guide",
+      "description": "Text-only guide edition of BVT STOP REA: how to make your own apps hard to copy and copies useless, with a thin client, server authority, clone detection and watermarking.",
+      "category": "development"
     }
   ]
 }

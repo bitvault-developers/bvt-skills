@@ -1,6 +1,6 @@
 ---
 name: bvt-link-lens
-description: Study one post, link, web page or attached file (PDF, Office, picture, sound, video, chat export) and write a full report on what it shows, what is said in any language and how it is made. Guide edition, text only. Use when the user shares a link or file and asks what it is, what it says or how it was made.
+description: "Study one post, link, web page or attached file (PDF, Office, picture, sound, video, chat export) and write a full report on what it shows, what is said in any language and how it is made. Guide edition, text only. Use when the user shares a link or file and asks what it is, what it says or how it was made."
 ---
 
 # BVT Link Lens (guide edition)

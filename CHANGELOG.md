@@ -2,7 +2,17 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased — 2026-12-08
+## 1.17.0 — 2026-12-08
+
+### bvt-eye-and-hands 1.9.0 (was 1.7.0), published from the Claude account
+
+- **Real Chrome mode (1.8):** add `--real-chrome` to any EYE or HANDS command to work in your own signed-in Chrome on your PC, through a small companion extension (`extension/`, set up with `scripts/real-chrome.mjs setup`). It always shows three signs: an orange "BVT EYE & HANDS is working here" badge, Chrome's own "started debugging this browser" bar with **Cancel**, and an orange tab group. Cancel, the badge's Stop, holding Esc, Ctrl+C, the stop file or `real-chrome.mjs stop` end a run at once, and it never reconnects after Cancel. It refuses tabs that Claude in Chrome or DevTools is using, ignores chrome:// pages and other extensions, and stops after 10 idle minutes by default.
+- **Plain-English steps (1.9):** a flow step can be words such as "click the Sign in button". Four gears find the element (saved answer, outline match, Claude on the text outline, Claude on the screenshot); every answer is saved as a Playwright locator so the next run is free, healing is confidence-scored, and with no API key the run stops and asks in the chat. A cost ledger lists what each AI step cost.
+- **New checks (1.9):** `eye leaks` (seed phrases, private keys and 10 kinds of API secrets in storage, scripts, answers, console and links), `eye dpdp` (India DPDP and cookie consent evidence), `eye zap` (OWASP ZAP baseline), EIP-5792 wallet profiles, exchange money maths in exact decimals, live-feed chaos, virtual passkeys, a Playwright 1.65 upgrade guard, and nightly suites with shuffle, one retry and a quarantine for flaky jobs. New templates: `nightly-suite.yml` and `zap-baseline.yml`.
+- Self-test on 8 Dec 2026: 99 of 99 checks passed (Playwright 1.63.0, Chromium 158), including 14 of 14 real Chrome checks with Chrome's real bar and its Cancel button.
+- Not yet tried: real Chrome mode on a real Windows PC with branded Google Chrome.
+- The text-only `directory/bvt-eye-and-hands-guide` is left as submitted to the Claude directory (waiting for review); it will be rebuilt after the review.
+
 
 ### Claude directory readiness
 

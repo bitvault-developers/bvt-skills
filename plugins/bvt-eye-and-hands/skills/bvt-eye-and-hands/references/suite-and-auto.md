@@ -44,6 +44,16 @@ What changed: every run is compared with the last one (`_suite-last.json`).
 
 Nightly on GitHub Actions: after `npm ci` and the browser install, run `node <skill path>/scripts/suite.mjs run suite.json --pdf --fail-on new` and upload `eye-hands-out/` as an artifact. In the cloud workspace a scheduled task can run the same command on reachable hosts.
 
+## The nightly loop (v1.9)
+
+`node S/scripts/suite.mjs run suite.json --nightly` does all of this in one run:
+1. Runs the jobs in a shuffled order (seed = the date, printed), so jobs that secretly depend on each other show up. `--shuffle 20261208` repeats that order.
+2. Retries a failed job once. A job that fails and then passes is **flaky**. It goes into quarantine (`_suite-quarantine.json`): it still runs, but it does not fail the night, and it leaves after 5 passes in a row. List or release with `suite.mjs quarantine suite.json [--release <words> | --clear]`.
+3. Writes Allure 3 results to `allure-results/`, one per job, with history by job id, flaky marks and the job's report attached. Turn them into a report with trends: `npx allure generate <folder>/allure-results -o allure-report`.
+4. Makes the PDF evidence pack. With `--notify github|telegram|...` it alerts only when something is NEW or fixed.
+
+Pieces on their own: `--shuffle [seed]`, `--retries 1`, `--allure`. In GitHub Actions: `templates/nightly-suite.yml` (02:00 India time, keeps last night's results, files one issue for new failures). Weekly passive security scan: `templates/zap-baseline.yml`.
+
 ## App map (`eye.mjs map`)
 
 ```bash

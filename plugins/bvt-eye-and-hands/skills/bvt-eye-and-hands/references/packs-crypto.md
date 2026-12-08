@@ -51,6 +51,41 @@ test('user rejects signing', async ({ page, wallet }) => {
 - Local chain tricks (Anvil RPC): `evm_snapshot` / `evm_revert` to reset state, `evm_mine` to make blocks, `anvil_setBalance`, `anvil_impersonateAccount`, `anvil_dumpState` / `anvil_loadState`. A custom chain id is set when the node starts.
 - After a transaction on a public test network, compare what the UI shows with the explorer (hybrid-tools.md, Blockscout).
 
+## Batch calls (EIP-5792) as real wallets answer them (v1.9)
+
+`"wallet": { "rpc": "http://127.0.0.1:8545", "profile": "metamask-13" }` or `--wallet-profile metamask-13`:
+
+| Profile | wallet_getCapabilities | wallet_sendCalls |
+|---|---|---|
+| `basic` (default) | method unknown (-32601) | method unknown |
+| `old-wallet` | 4200 not supported | 4200 not supported |
+| `metamask-13` | no atomic capability on this chain | **5710** "EIP-7702 not supported on chain: 0x7a69", with no prompt (MetaMask 13.x on Anvil) |
+| `smart-account` | atomic `supported` | runs the calls, returns an id; `wallet_getCallsStatus` gives status 200 and receipts |
+| `upgradeable` | atomic `ready` | like smart-account; `walletReject: "wallet_sendCalls"` gives **5750** (upgrade refused) |
+
+Unknown bundle id: 5730; duplicate id: 5720; wrong chain: 5710. Use it to prove a BitVault dApp falls back to one-by-one transactions when batching is refused.
+
+## Exchange money maths (v1.9)
+
+In the flow file: `"exchange": { "api": { "balances": "/api/balances", "book": "/api/orderbook?pair=BTC_USDT" }, "precision": { "BTC": 8, "USDT": 2 }, "pricePrecision": 2, "qtyPrecision": 6 }`.
+`{ "exchangeCheck": true }` checks, with exact decimals (no floating point):
+- no negative balance;
+- free + locked = total;
+- no more decimals than each asset allows;
+- the order book is not crossed (best bid < best ask);
+- bids go down and asks go up;
+- no zero or negative sizes.
+
+Between snapshots, `{ "exchangeSnapshot": "before" }` then:
+- `{ "exchangeCheck": { "same": "before" } }`: place + cancel gives back every cent.
+- `{ "exchangeCheck": { "delta": { "from": "before", "expect": { "USDT": "-100.10", "BTC": "+0.001" }, "tolerance": { "USDT": "0.01" } } } }`.
+
+`"ui": { "USDT": { "css": "#usdt" } }` checks that the page shows the API's number at the asset's precision. Balances can be a list (`asset/currency/coin`, `free/available`, `locked/hold/inOrder`, `total/balance`) or a map; map other names with `"fields"`. The calls use the page's own login cookies. Test accounts on staging only.
+
+## Live feed under bad networks (v1.9)
+
+`wsChaos` (references/flows.md) delays, drops, repeats, reorders, freezes or cuts the price and order-book WebSocket. The page must show "stale" or "reconnecting", never a wrong price as if it were live. Same `seed` = same chaos, so a failure can be replayed.
+
 ## Your own MV3 extension (wallet extension)
 
 Template: `S/templates/extension.fixture.ts`. Set `EXTENSION_DIR` to the built folder with `manifest.json`.
@@ -62,6 +97,9 @@ Template: `S/templates/extension.fixture.ts`. Set `EXTENSION_DIR` to the built f
 - Never load a wallet extension with a real seed phrase.
 
 ## Login, 2FA, OTP, passkeys
+
+Virtual passkeys (v1.9): `{ "passkey": "on" }` in a flow gives Chromium a passkey device; `{ "passkey": "fail" }` makes the next fingerprint check fail; `{ "expectPasskeys": 1 }` counts saved passkeys. Use `localhost` (not 127.0.0.1) as the base URL: passkeys need a domain name.
+
 
 - Password login once: `tests/auth.setup.ts`. Flows: `${ENV:...}` values.
 - TOTP: `hands.mjs totp TEST_TOTP_SECRET` or `${TOTP:TEST_TOTP_SECRET}` in a flow, or `totp()` from `tests/support/totp.ts`. The secret is the base32 key of a TEST account.

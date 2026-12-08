@@ -1,8 +1,9 @@
 {
   "checked": "2026-12-05",
+  "realChrome": { "extension": "1.8.0", "extensionId": "jjcmopaekioajolbekbnfomfmgommmdl", "minimumChrome": "125", "relayPort": 47321 },
   "note": "Versions this skill was written for. scripts/freshness-check.mjs compares them with the newest releases. Bump a pin only after the self-test passes.",
   "testedWith": {
-    "playwright": "1.65.2 and 1.63.0",
+    "playwright": "1.65.2 and 1.63.0 (real Chrome mode v1.8 and v1.9 features: 1.63.0 with Chromium 158)",
     "node": "22"
   },
   "npm": {
@@ -18,7 +19,9 @@
     "lighthouse": "13.7.0",
     "@tenkeylabs/dappwright": "2.13.20",
     "firebase-tools": "15.38.1",
-    "electron": "45.6.1"
+    "electron": "45.6.1",
+    "allure": "3.33.0",
+    "@scure/bip39": "2.4.0"
   },
   "github": {
     "lackeyjb/playwright-skill": "v5.0.0",

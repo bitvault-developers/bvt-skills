@@ -50,10 +50,48 @@ const pricePage = doc('Self test price', `<h1>Price</h1><p id="p">-</p><p id="cd
 load();document.getElementById('r').onclick=load;const ny=Date.UTC(2027,0,1);const tick=()=>{const s=Math.ceil((ny-Date.now())/1000);document.getElementById('cd').textContent=s>0?s+'s to new year':'Happy new year'};tick();setInterval(tick,1000);</script>`);
 const geoPage = doc('Self test geo', `<h1>Where</h1><p id="g">-</p><script>navigator.geolocation.getCurrentPosition(p=>{document.getElementById('g').textContent=p.coords.latitude.toFixed(2)+','+p.coords.longitude.toFixed(2)},e=>{document.getElementById('g').textContent='denied'})</script>`);
 const SECRET = 'JBSWY3DPEHPK3PXP'; const PASSWORD = 'selftest-pass-123'; const TOKEN = 'st-token-abc123'; const orders = [{ id: 1, price: 1.1, owner: 'seed' }]; const fb = []; const tg = [];
+
+// ---------- v1.9 fixtures: plain-English steps, stand-in Claude API, chaos feed, passkeys, EIP-5792 dApp, exchange, consent ----------
+const plainPage = (v2) => doc('Self test plain', `<header><h1>BitVault</h1><nav><a href="/help">Help</a></nav></header><h2>Sign in</h2><form onsubmit="event.preventDefault();document.querySelector('main').innerHTML='<h1>Dashboard</h1>'"><label>${v2 ? 'Email address' : 'Email'} <input name="email" type="email"></label><label>Password <input name="pw" type="password"></label><label><input type="checkbox"> Remember me</label><button>${v2 ? 'Log in' : 'Sign in'}</button></form><button>Create account</button>`);
+const chartPage = `<!doctype html><html lang="en"><head><title>Chart</title><style>body{margin:0}canvas{position:absolute;left:0;top:0;background:#123}</style></head><body><canvas id="c" width="1440" height="600"></canvas><h1 style="position:absolute;top:620px">Chart</h1><p id="m" style="position:absolute;top:700px"></p><script>document.getElementById('c').onclick=(e)=>{document.getElementById('m').textContent='chart clicked at '+e.offsetX+','+e.offsetY}</script></body></html>`;
+const stalePage = doc('Self test stale', `<h1>Live</h1><p id="price">-</p><p id="state">Live</p><script>let last=Date.now();const S=(t)=>{document.getElementById('state').textContent=t};function conn(){const w=new WebSocket('ws://'+location.host+'/ws');w.onmessage=(e)=>{last=Date.now();document.getElementById('price').textContent=JSON.parse(e.data).price;S('Live')};w.onclose=()=>{S('Reconnecting');setTimeout(conn,500)}}conn();setInterval(()=>{if(Date.now()-last>1000&&document.getElementById('state').textContent==='Live')S('Stale price')},200);</script>`);
+const passkeyPage = doc('Self test passkey', `<h1>Passkey</h1><button id="r">Register passkey</button> <button id="l">Sign in with passkey</button><p id="m"></p><script>const rnd=(n)=>crypto.getRandomValues(new Uint8Array(n));const m=document.getElementById('m');
+document.getElementById('r').onclick=async()=>{try{await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'BVT',id:location.hostname},user:{id:rnd(16),name:'t@bitvault.test',displayName:'T'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'required',userVerification:'required'}}});m.textContent='Registered'}catch(e){m.textContent='Error '+e.name}};
+document.getElementById('l').onclick=async()=>{try{await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,userVerification:'required'}});m.textContent='Signed in'}catch(e){m.textContent='Error '+e.name}};</script>`);
+const batchPage = doc('Self test batch', `<h1>Batch</h1><button id="go">Approve and swap</button><p id="st"></p><script>const st=document.getElementById('st');document.getElementById('go').onclick=async()=>{const E=window.ethereum;const [a]=await E.request({method:'eth_requestAccounts'});const calls=[{to:'0x70997970C51812dc3A010C7d01b50e0d17dc79C8',value:'0x1'},{to:'0x70997970C51812dc3A010C7d01b50e0d17dc79C8',value:'0x2'}];
+try{const r=await E.request({method:'wallet_sendCalls',params:[{version:'2.0.0',from:a,chainId:'0x7a69',atomicRequired:true,calls}]});const s=await E.request({method:'wallet_getCallsStatus',params:[r.id]});st.textContent='Sent as one batch, status '+s.status}
+catch(e){if(e.code===5710||e.code===4200||e.code===-32601){for(const c of calls)await E.request({method:'eth_sendTransaction',params:[{from:a,...c}]});st.textContent='Sent one by one (fallback after '+e.code+')'}else st.textContent='Error '+e.code}};</script>`);
+const ex = { free: 100050, locked: 0 }; const cents = (c) => (c / 100).toFixed(2);
+const exchangePage = doc('Self test exchange', `<h1>Exchange</h1><p>USDT <span id="usdt">-</span></p><button id="pl">Place</button> <button id="cn">Cancel</button><script>async function load(){const b=await (await fetch('/api/balances')).json();const u=b.find((x)=>x.asset==='USDT');document.getElementById('usdt').textContent=Number(u.total).toLocaleString('en-US',{minimumFractionDigits:2})}
+document.getElementById('pl').onclick=async()=>{await fetch('/api/order',{method:'POST'});load()};document.getElementById('cn').onclick=async()=>{await fetch('/api/cancel'+location.search,{method:'POST'});load()};load();</script>`);
+const trackedPage = doc('Self test tracked', `<h1>Shop</h1><script src="https://www.googletagmanager.com/gtag/js?id=G-SELFTEST"></script><div id="b"><button>Accept all</button></div>`);
+const fairPage = doc('Self test fair', `<h1>Shop</h1><a href="/privacy">Privacy notice</a><div id="b"><button onclick="t()">Accept all</button> <button onclick="document.getElementById('b').remove()">Reject all</button></div><a href="#settings">Cookie settings</a><script>function t(){const s=document.createElement('script');s.src='https://www.googletagmanager.com/gtag/js?id=G-SELFTEST';document.head.appendChild(s);document.getElementById('b').remove()}</script>`);
+let flaky2 = 0;
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'); const p = decodeURIComponent(u.pathname); const html = (code, body, extra = {}) => { res.writeHead(code, { 'content-type': 'text/html', ...extra }); res.end(body); };
   const json = (code, v) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); }; const body = () => new Promise((r) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => r(b)); });
   const cookie = (n) => ((req.headers.cookie || '').match(new RegExp(`${n}=([^;]+)`)) || [])[1];
+  if (p === '/plain') return html(200, plainPage(u.searchParams.get('v') === '2'));
+  if (p === '/chart') return html(200, chartPage);
+  if (p === '/stale') return html(200, stalePage);
+  if (p === '/passkey') return html(200, passkeyPage);
+  if (p === '/batch') return html(200, batchPage);
+  if (p === '/flaky2') { flaky2++; return html(200, doc('Self test flaky2', flaky2 % 2 ? '<h1>Busy</h1>' : '<h1>Ready</h1>')); }
+  if (p === '/tracked') return html(200, trackedPage);
+  if (p === '/fair') return html(200, fairPage);
+  if (p === '/exchange') { if (u.searchParams.get('reset')) { ex.free = 100050; ex.locked = 0; } return html(200, exchangePage); }
+  if (p === '/api/balances') return json(200, [{ asset: 'USDT', free: cents(ex.free), locked: cents(ex.locked), total: cents(ex.free + ex.locked) }, { asset: 'BTC', free: '0.01000000', locked: '0', total: '0.01' }]);
+  if (p === '/api/balances-bad') return json(200, [{ asset: 'USDT', free: '10.005', locked: '1', total: '11' }]);
+  if (p === '/api/book') return json(200, { bids: [['99.5', '1'], ['99', '2']], asks: [['100', '1.5'], ['101', '1']] });
+  if (p === '/api/book-crossed') return json(200, { bids: [['101', '1']], asks: [['100', '1']] });
+  if (p === '/api/order' && req.method === 'POST') { ex.free -= 10010; ex.locked += 10010; return json(200, { ok: true }); }
+  if (p === '/api/cancel' && req.method === 'POST') { ex.locked -= 10010; ex.free += 10010 - (u.searchParams.get('leak') ? 1 : 0); return json(200, { ok: true }); }
+  if (p === '/ai/v1/messages' && req.method === 'POST') return void body().then((b) => { // a stand-in for the Claude Messages API
+    const j = JSON.parse(b); const parts = j.messages[0].content; const img = parts.some((x) => x.type === 'image'); const text = parts.map((x) => x.text || '').join('\n'); let ans = { none: 'nothing fits' };
+    if (img) ans = { x: 0.2, y: 0.25 }; else { const line = text.split('\n').find((l) => /"Log in"/.test(l)); if (line) ans = { ref: line.split(' ')[0] }; }
+    if (req.headers['x-api-key'] !== 'st-ai-key-123') return json(401, { error: { type: 'authentication_error', message: 'invalid x-api-key' } });
+    json(200, { content: [{ type: 'text', text: JSON.stringify(ans) }], usage: { input_tokens: img ? 1500 : 320, output_tokens: 12 } });
+  });
   if (p === '/') return html(200, home(u.searchParams.get('lang') || 'en'));
   if (p === '/login' && req.method === 'POST') return void body().then(async (b) => { const f = new URLSearchParams(b); const ok = f.get('password') === PASSWORD && [await totp(SECRET), await totp(SECRET, { at: Date.now() - 30000 })].includes(f.get('code')); res.writeHead(302, ok ? { location: '/dashboard', 'set-cookie': 'auth=ok; Path=/; HttpOnly' } : { location: '/login?err=1' }); res.end(); });
   if (p === '/login') return html(200, login);
@@ -69,7 +107,7 @@ const server = http.createServer((req, res) => {
   if (p.startsWith('/api/v1/message/')) { const m = mails.find((x) => x.ID === p.split('/').pop()); return m ? json(200, { ...m, HTML: '' }) : json(404, {}); }
   if (p === '/fragile') return html(200, fragile); if (p === '/dapp') return html(200, dapp); if (p === '/pwa') return html(200, pwaPage);
   if (p === '/sw.js') { res.writeHead(200, { 'content-type': 'application/javascript' }); return res.end(swJs); } if (p === '/manifest.webmanifest') { res.writeHead(200, { 'content-type': 'application/manifest+json' }); return res.end(JSON.stringify(manifest)); }
-  if (p === '/rpc') return void body().then((b) => { const j = JSON.parse(b); const r = { eth_accounts: [ACC], eth_chainId: '0x7a69', personal_sign: '0x' + 'ab'.repeat(65), eth_sendTransaction: '0x' + '12'.repeat(32) }[j.method]; json(200, r === undefined ? { jsonrpc: '2.0', id: j.id, error: { code: -32601, message: 'no such method' } } : { jsonrpc: '2.0', id: j.id, result: r }); });
+  if (p === '/rpc') return void body().then((b) => { const j = JSON.parse(b); const r = { eth_accounts: [ACC], eth_chainId: '0x7a69', personal_sign: '0x' + 'ab'.repeat(65), eth_sendTransaction: '0x' + '12'.repeat(32), eth_getTransactionReceipt: { status: '0x1', blockNumber: '0x1', transactionHash: (j.params || [])[0] } }[j.method]; json(200, r === undefined ? { jsonrpc: '2.0', id: j.id, error: { code: -32601, message: 'no such method' } } : { jsonrpc: '2.0', id: j.id, result: r }); });
   if (p.startsWith('/as/')) return html(302, '', { location: '/trade', 'set-cookie': `user=${p.slice(4)}; Path=/` });
   if (p === '/api/orders' && req.method === 'POST') return void body().then((b) => { const o = { id: orders.length + 1, price: JSON.parse(b).price, owner: cookie('user') || 'anon' }; orders.push(o); json(201, o); });
   if (p === '/api/orders') return json(200, orders); if (/^\/api\/orders\/\d+$/.test(p)) { const o = orders.find((x) => x.id === Number(p.split('/').pop())); return o ? json(200, o) : json(404, { error: 'not found' }); }
@@ -269,6 +307,100 @@ const tests = [
     const c = await run('hands.mjs', ['codify', f, W('desktop.electron.spec.ts'), '--electron']); return { code: a.code || b.code || c.code, text: [a.text, b.text, c.text, read(W('desktop.electron.spec.ts'))].join('\n') };
   }, 0, ['5 of 5 step(s) done', 'Result: st-safe-app', "from './support/electron'", 'await page.reload(); // the app window'], 'electron'],
   ['electron: website-only checks are refused for a desktop app', () => run('eye.mjs', ['seo', '--electron', W('el-safe')]), 2, ['does not apply to a desktop app window'], 'electron'],
+  ['badge (--badge): in the page, out of screenshots', async () => {
+    const r = await run('hands.mjs', ['eval', `await page.waitForTimeout(300); const n = await page.evaluate(() => document.querySelectorAll('bvt-eye-hands').length); await page.screenshot({ path: ${JSON.stringify(W('badge.png'))} }); const lbl = await page.evaluate(() => document.querySelector('bvt-eye-hands')?.getAttribute('data-state')); return 'badges ' + n + ' state ' + lbl`, '--url', base + '/themed', '--badge', '--no-trace']);
+    const pl = loadPlaywright(); const b = await pl.chromium.launch({ headless: true }); const pg = await b.newPage(); let orange = -1;
+    try { await pg.goto('file://' + W('badge.png')); orange = await pg.evaluate(async () => { const img = document.querySelector('img'); const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = 80; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, c.width, 80).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 60 && d[i + 1] < 130 && d[i + 2] < 60) n++; return n; }); } finally { await b.close(); }
+    return { code: r.code, text: `${r.text}\norange pixels in screenshot: ${orange}` };
+  }, 0, ['Result: badges 1 state working', 'orange pixels in screenshot: 0'], 'chromium'],
+  ['no badge in a normal headless run', () => run('hands.mjs', ['eval', "return 'badges ' + await page.evaluate(() => document.querySelectorAll('bvt-eye-hands').length)", '--url', base + '/themed', '--no-trace']), 0, ['Result: badges 0']],
+  ['STOP file stops a running flow', async () => {
+    const sf = W('STOP'); const f = file('long.json', { name: 'long', steps: [{ goto: '/' }, { wait: 15000 }, { click: { css: '#buy' } }] });
+    const k = spawn(process.execPath, [path.join(here, 'hands.mjs'), 'flow', f, '--url', base, '--no-trace'], { cwd: work, env: { ...env, BVT_STOP_FILE: sf } }); let text = ''; k.stdout.on('data', (d) => (text += d)); k.stderr.on('data', (d) => (text += d));
+    await new Promise((r) => setTimeout(r, 3500)); const t0 = Date.now(); fs.writeFileSync(sf, 'stop'); const code = await new Promise((r) => k.on('close', r));
+    return { code: code ? 1 : 0, text: `${text}\nstopped within 5 s: ${Date.now() - t0 < 5000}` };
+  }, 1, ['Stopped by you at step', 'a stop request came in', 'stopped within 5 s: true']],
+  ['Ctrl+C stops a running flow cleanly', async () => {
+    const f = file('long2.json', { name: 'long2', steps: [{ goto: '/' }, { wait: 15000 }, { click: { css: '#buy' } }] });
+    const k = spawn(process.execPath, [path.join(here, 'hands.mjs'), 'flow', f, '--url', base, '--no-trace'], { cwd: work, env }); let text = ''; k.stdout.on('data', (d) => (text += d)); k.stderr.on('data', (d) => (text += d));
+    await new Promise((r) => setTimeout(r, 3500)); k.kill('SIGINT'); const code = await new Promise((r) => k.on('close', r)); return { code: code ? 1 : 0, text };
+  }, 1, ['you pressed Ctrl+C', 'Stopped by you at step']],
+  ['--idle-stop ends a run that hangs', () => run('hands.mjs', ['flow', file('long3.json', { name: 'long3', steps: [{ goto: '/' }, { wait: 15000 }] }), '--url', base, '--no-trace', '--idle-stop', '0.05']), 1, ['stopped by itself']],
+  ['--cdp: the browser it attached to keeps running after the run', async () => {
+    const r = await run('eye.mjs', ['look', base + '/themed', '--cdp', `http://127.0.0.1:${cdpPort}`]);
+    const alive = await fetch(`http://127.0.0.1:${cdpPort}/json/version`).then((x) => x.ok).catch(() => false); return { code: r.code, text: `${r.text}\nbrowser alive: ${alive}` };
+  }, 0, ['Self test themed page', 'browser alive: true']],
+  ['real-chrome.mjs setup / explain / status', async () => {
+    const a = await run('real-chrome.mjs', ['setup', '--to', W('ext-copy')]); const b = await run('real-chrome.mjs', ['explain']); const c = await exec([path.join(here, 'real-chrome.mjs'), 'status', '--port', '47999'], { ...env, BVT_RELAY_DIR: W('relay-none') });
+    const same = read(path.join(here, '..', 'assets', 'badge.js')) === read(W('ext-copy/badge.js')) && read(path.join(here, '..', 'assets', 'badge.js')) === read(path.join(here, '..', 'extension', 'badge.js'));
+    return { code: a.code || b.code || (c.code === 1 ? 0 : 7), text: [a.text, b.text, c.text, `badge files identical: ${same}`, `manifest copied: ${has(W('ext-copy/manifest.json'))}`].join('\n') };
+  }, 0, ['Load unpacked', 'jjcmopaekioajolbekbnfomfmgommmdl', 'started debugging this browser', 'Cancel on that bar', 'Relay: not running', 'badge files identical: true', 'manifest copied: true']],
+  ['real Chrome mode: badge, Chrome bar, tab group and every Stop (selftest-real-chrome.mjs)', async () => {
+    const r = await exec([path.join(here, 'selftest-real-chrome.mjs')], { ...env, BVT_OUT: W('rc-out') }); fs.writeFileSync(W('real-chrome-selftest.log'), r.text);
+    if (/^skip  real Chrome self-test/m.test(r.text)) return { code: 0, text: `${r.text}\n(skipped here) real Chrome checks passed` };
+    return r;
+  }, 0, ['real Chrome checks passed'], 'chromium'],
+  ['plain-English steps: solved with no AI, replayed from the cache, codified', async () => {
+    const f = file('plain.json', { name: 'plain', steps: [{ goto: '/plain' }, { do: 'type the email', value: 'test@bitvault.test' }, { do: 'type the password', value: '${ENV:ST_PASSWORD}' }, { do: 'tick Remember me box' }, { do: 'click the Sign in button' }, { do: 'see the Dashboard heading' }] });
+    const ic = W('ic.json'); const a = await run('hands.mjs', ['flow', f, '--url', base, '--no-trace', '--intent-cache', ic]); const b = await run('hands.mjs', ['flow', f, '--url', base, '--no-trace', '--intent-cache', ic, '--codify', W('plain.spec.ts')]);
+    const c = await run('hands.mjs', ['intents', f, '--intent-cache', ic]); return { code: a.code || b.code || c.code, text: [a.text, b.text, c.text, read(W('plain.spec.ts'))].join('\n') };
+  }, 0, ['Plain-English steps: 5 (match 5)', 'Plain-English steps: 5 (cache 5)', "getByRole('button', { name: 'Sign in' }).click(); // click the Sign in button", 'fill(process.env.ST_PASSWORD!)', "toBeVisible(); // see the Dashboard heading", '| click the Sign in button | /plain | click |']],
+  ['plain-English: a renamed button stops and asks (no guessing); solve saves the answer', async () => {
+    const f = file('plain2.json', { name: 'plain2', steps: [{ goto: '/plain' }, { do: 'click the Sign in button' }] }); const ic = W('ic2.json');
+    const a = await run('hands.mjs', ['flow', f, '--url', base, '--no-trace', '--intent-cache', ic]); file('plain2.json', { name: 'plain2', steps: [{ goto: '/plain?v=2' }, { do: 'click the Sign in button' }, { do: 'see the Dashboard heading' }] });
+    const b = await run('hands.mjs', ['flow', f, '--url', base, '--no-trace', '--intent-cache', ic]); const req = JSON.parse(read(path.join(out, 'hands-plain2', 'needs-ai', 'step-2.json')) || '{"candidates":[]}');
+    const pick = (req.candidates.find((x) => x.name === 'Log in') || {}).ref; const c = await run('hands.mjs', ['solve', f, '--step', '2', '--pick', String(pick), '--intent-cache', ic]); const d = await run('hands.mjs', ['flow', f, '--url', base, '--no-trace', '--intent-cache', ic]);
+    return { code: a.code || (b.code === 4 ? 0 : 9) || c.code || d.code, text: [a.text, b.text, read(path.join(out, 'hands-plain2', 'needs-ai', 'step-2.md')), c.text, d.text].join('\n') };
+  }, 0, ['NEEDS A DECISION: Step 2 needs a decision', 'the saved locator finds nothing now', '| button | Log in |', "Saved for step 2", "getByRole('button', { name: 'Log in' })", 'Plain-English steps: 2 (cache 1, match 1)']],
+  ['plain-English: Claude API gear and vision gear (stand-in API), key never printed', async () => {
+    const e2 = { ...env, ANTHROPIC_API_KEY: 'st-ai-key-123', BVT_AI_URL: base + '/ai', BVT_AI_PRICE_IN: '3', BVT_AI_PRICE_OUT: '15' }; const ic = W('ic3.json');
+    const f = file('chart.json', { name: 'chart', steps: [{ goto: '/chart' }, { do: 'click the price chart' }, { expectText: { css: '#m' }, text: 'chart clicked at 288,225' }] });
+    const a = await exec([path.join(here, 'hands.mjs'), 'flow', f, '--url', base, '--no-trace', '--intent-cache', ic], e2); const g = file('plain3.json', { name: 'plain3', steps: [{ goto: '/plain?v=2' }, { do: 'click the Sign in button' }] });
+    const b = await exec([path.join(here, 'hands.mjs'), 'flow', g, '--url', base, '--no-trace', '--intent-cache', ic], e2); const bad = await exec([path.join(here, 'hands.mjs'), 'flow', g, '--url', base, '--no-trace', '--intent-cache', W('ic4.json')], { ...e2, ANTHROPIC_API_KEY: 'wrong-key-zz9' });
+    const leaked = /st-ai-key-123|wrong-key-zz9/.test(a.text + b.text + bad.text); return { code: leaked ? 8 : a.code || b.code || (bad.code === 1 ? 0 : 7), text: [a.text, b.text, bad.text, read(path.join(out, 'hands-chart', 'ledger.md'))].join('\n') };
+  }, 0, ['Plain-English steps: 1 (vision 1). AI tokens: 1820 in, 24 out (about $0.0058)', 'a point on the picture: check the screenshot', 'Plain-English steps: 1 (ai 1). AI tokens: 320 in, 12 out', 'The Claude API refused or failed (HTTP 401)', '| 2 | click the price chart | vision |']],
+  ['wallet profiles (EIP-5792): batch, MetaMask 13 refusal, old wallet, rejected upgrade', async () => {
+    const mk = (n, profile, extra = []) => file(`batch-${n}.json`, { name: `batch-${n}`, wallet: { rpc: base + '/rpc', profile }, steps: [{ goto: '/batch' }, ...extra, { click: { role: 'button', name: 'Approve and swap' } }, { waitFor: { css: '#st:not(:empty)' } }, { snapshot: 'st' }] });
+    const rs = []; for (const [n, p, x] of [['sa', 'smart-account'], ['mm', 'metamask-13'], ['old', 'old-wallet'], ['up', 'upgradeable', [{ walletReject: 'wallet_sendCalls' }]]]) { const r = await run('hands.mjs', ['flow', mk(n, p, x), '--url', base, '--no-trace']); rs.push(r.text + read(path.join(out, `hands-batch-${n}`, 'st-aria.yml'))); }
+    return { code: 0, text: rs.join('\n') };
+  }, 0, ['Sent as one batch, status 200', '[smart-account]', 'wallet_sendCalls x1', 'Sent one by one (fallback after 5710)', '[metamask-13]', 'Sent one by one (fallback after 4200)', 'Error 5750']],
+  ['exchange invariants: place + cancel gives everything back, page matches the API', () => run('hands.mjs', ['flow', file('ex-good.json', { name: 'ex-good', exchange: { api: { balances: '/api/balances', book: '/api/book' }, precision: { USDT: 2, BTC: 8 } },
+    steps: [{ goto: '/exchange?reset=1' }, { exchangeSnapshot: 'before' }, { click: { role: 'button', name: 'Place' } }, { wait: 400 }, { exchangeCheck: { ui: { USDT: { css: '#usdt', field: 'total' } } } }, { click: { role: 'button', name: 'Cancel' } }, { wait: 400 }, { exchangeCheck: { same: 'before' } }] }), '--url', base, '--no-trace']), 0,
+    ['8 of 8 step(s) done', 'exchange snapshot "before" saved (2 asset(s))', 'page USDT matches the API', 'nothing lost since "before"', 'order book (4 row(s))']],
+  ['exchange invariants: a lost cent, a crossed book and bad rounding are caught', async () => {
+    const a = await run('hands.mjs', ['flow', file('ex-leak.json', { name: 'ex-leak', exchange: { api: { balances: '/api/balances' } }, steps: [{ goto: '/exchange?reset=1&leak=1' }, { exchangeSnapshot: 'before' }, { click: { role: 'button', name: 'Place' } }, { wait: 400 }, { click: { role: 'button', name: 'Cancel' } }, { wait: 400 }, { exchangeCheck: { same: 'before' } }] }), '--url', base, '--no-trace']);
+    const b = await run('hands.mjs', ['flow', file('ex-bad.json', { name: 'ex-bad', exchange: { api: { balances: '/api/balances-bad', book: '/api/book-crossed' }, precision: { USDT: 2 } }, steps: [{ goto: '/exchange' }, { exchangeCheck: true }] }), '--url', base, '--no-trace']);
+    return { code: a.code === 1 && b.code === 1 ? 1 : 9, text: a.text + b.text };
+  }, 1, ['USDT: total changed by -0.01 but should be back to where it was', 'the order book is CROSSED: best bid 101 >= best ask 100', 'free 10.005 + locked 1 = 11.005, but total is 11', 'has 3 decimals, more than the 2 this asset allows']],
+  ['wsChaos: a frozen feed shows "stale", a cut feed reconnects, drops and repeats are counted', async () => {
+    const a = await run('hands.mjs', ['flow', file('ws-freeze.json', { name: 'ws-freeze', steps: [{ wsChaos: '**/ws', freeze: 3000, freezeAfter: 800 }, { goto: '/stale' }, { expectText: { css: '#state' }, text: 'Stale price' }, { expectText: { css: '#state' }, text: 'Live' }] }), '--url', base, '--no-trace']);
+    const b = await run('hands.mjs', ['flow', file('ws-cut.json', { name: 'ws-cut', steps: [{ wsChaos: '**/ws', closeAfter: 1200 }, { goto: '/stale' }, { expectText: { css: '#state' }, text: 'Reconnecting' }] }), '--url', base, '--no-trace']);
+    const c = await run('hands.mjs', ['flow', file('ws-mix.json', { name: 'ws-mix', steps: [{ wsChaos: '**/ws', drop: 0.3, duplicate: 0.2, reorder: 3, delay: 40, seed: 3 }, { goto: '/stale' }, { wait: 2000 }] }), '--url', base, '--no-trace']);
+    return { code: a.code || b.code || c.code, text: [a.text, b.text, c.text].join('\n') };
+  }, 0, ['4 of 4 step(s) done', 'held back (freeze)', '1 cut', 'dropped', 'repeated', 'wsChaos on **/ws: delay 40, drop 0.3, duplicate 0.2, reorder 3 (seed 3)'], 'chromium'],
+  ['virtual passkey: register, sign in, failed fingerprint', () => run('hands.mjs', ['flow', file('passkey.json', { name: 'passkey', steps: [{ passkey: 'on' }, { goto: '/passkey' }, { click: { role: 'button', name: 'Register passkey' } }, { expectText: { css: '#m' }, text: 'Registered' }, { expectPasskeys: 1 },
+    { click: { role: 'button', name: 'Sign in with passkey' } }, { expectText: { css: '#m' }, text: 'Signed in' }, { passkey: 'fail' }, { click: { role: 'button', name: 'Sign in with passkey' } }, { expectText: { css: '#m' }, text: 'Error' }] }), '--url', `http://localhost:${port}`, '--no-trace']), 0,
+    ['10 of 10 step(s) done', 'virtual passkey device on (internal, ctap2)', 'virtual device holds 1 passkey(s) for localhost'], 'chromium'],
+  ['eye leaks: seed phrase in storage (page) and a private key in a recording (HAR)', async () => {
+    const a = await run('eye.mjs', ['leaks', base + '/']); const har = file('leak.har', { log: { entries: [{ request: { url: base + '/api/x', method: 'GET' }, response: { status: 200, content: { mimeType: 'text/plain', text: 'key=-----BEGIN PRIVATE KEY-----MIIB tx 0x' + 'ab'.repeat(32) } } }] } });
+    const b = await run('eye.mjs', ['leaks', '--har', har]); return { code: a.code === 1 && b.code === 1 ? 1 : 9, text: a.text + b.text };
+  }, 1, ['seed phrase (12 BIP-39 words in a row) in localStorage "walletSeed"', 'private key (PEM) in response from', '1 recorded request(s)', 'Values are shown masked']],
+  ['eye dpdp: tracker before consent and no notice fail; a fair banner passes', async () => {
+    const a = await run('eye.mjs', ['dpdp', base + '/tracked']); const b = await run('eye.mjs', ['dpdp', base + '/fair']); return { code: a.code === 1 && b.code === 0 ? 0 : 9, text: a.text + '\n=====\n' + b.text };
+  }, 0, ['Trackers load BEFORE any choice: www.googletagmanager.com', 'No link to a privacy notice', 'There is an Accept button but no clear Reject button', 'Privacy notice link: Privacy notice', 'Change-your-choice control: Cookie settings', 'not legal advice']],
+  ['eye zap without Docker says how to run it', () => run('eye.mjs', ['zap', base + '/']), 2, ['ZAP baseline needs Docker running', 'zap-baseline.yml']],
+  ['doctor --upgrade flags Playwright 1.65 risks', async () => {
+    const d = W('upg'); fs.mkdirSync(path.join(d, 'tests'), { recursive: true }); fs.mkdirSync(path.join(d, 'src'), { recursive: true }); fs.mkdirSync(path.join(d, '.github', 'workflows'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'package.json'), JSON.stringify({ devDependencies: { '@playwright/test': '^1.55.0', playwright: '1.56.0' } })); fs.writeFileSync(path.join(d, 'src', 'Modal.tsx'), '<div inert>bg</div>');
+    fs.writeFileSync(path.join(d, 'tests', 'a.spec.ts'), "await context.addCookies([{ name: 'a', value: 'b', domain: 'x.test', path: '/' }]); await page.waitForTimeout(300);"); fs.writeFileSync(path.join(d, '.github', 'workflows', 'ci.yml'), 'run: npx playwright test --shard=1/4');
+    return run('doctor.mjs', ['--upgrade', d]);
+  }, 1, ['FIX   playwright 1.56.0 and @playwright/test ^1.55.0 differ', 'the app uses "inert"', 'RFC 6265', 'No tests found', 'hard sleeps']],
+  ['suite --nightly: a flaky job is retried and quarantined, Allure results written', async () => {
+    const sf = file('nightly.json', { name: 'nightly', baseUrl: base, pages: [], flows: [{ file: file('fl2.json', { name: 'fl2', steps: [{ goto: '/flaky2' }, { expectVisible: { role: 'heading', name: 'Ready' } }] }), flags: { timeout: 1500 } }, { file: file('okf.json', { name: 'okf', steps: [{ goto: '/themed' }, { expectVisible: { role: 'heading', name: 'Wallet' } }] }) }] });
+    const a = await run('suite.mjs', ['run', sf, '--nightly']); const q = await run('suite.mjs', ['quarantine', sf]); const ad = path.join(out, 'suite-nightly', 'allure-results'); const n = has(ad) ? fs.readdirSync(ad).filter((x) => x.endsWith('-result.json')).length : 0;
+    const flakyMarked = has(ad) && fs.readdirSync(ad).filter((x) => x.endsWith('-result.json')).some((x) => JSON.parse(read(path.join(ad, x))).statusDetails.flaky);
+    return { code: a.code || q.code, text: `${a.text}\n${q.text}\nallure result files: ${n}\nflaky marked in Allure: ${flakyMarked}` };
+  }, 0, ['shuffled, seed', 'FLAKY flow fl2', 'passed on retry: quarantined', '1 flaky (passed on retry)', 'Allure results:', 'allure result files: 2', 'flaky marked in Allure: true', '- flow fl2: since']],
   ['allowed-host guard blocks other sites', () => exec([path.join(here, 'eye.mjs'), 'look', 'https://example.com'], { ...env, BVT_ALLOWED_HOSTS: 'my-own-site.test' }), 2, ['not in the allowed list']],
 ];
 

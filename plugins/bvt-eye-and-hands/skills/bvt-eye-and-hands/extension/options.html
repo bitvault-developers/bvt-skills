@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>BVT EYE &amp; HANDS</title>
+<style>
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0f0f12;color:#f4f4f5;max-width:680px;margin:32px auto;padding:0 20px}
+h1{font-size:22px;margin:0 0 4px}h1 span{color:#f97316}h2{font-size:16px;margin:28px 0 8px;color:#fdba74}
+.card{background:#1c1c21;border:1px solid #2a2a2f;border-radius:10px;padding:14px 16px;margin:10px 0}
+.pill{display:inline-flex;gap:6px;align-items:center;background:#ea580c;color:#fff;border-radius:999px;padding:3px 10px;font-weight:600;font-size:13px}
+.bar{display:inline-block;background:#fff;color:#111;border-radius:6px;padding:3px 8px;font-size:13px}.bar b{background:#0b57d0;color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
+label{display:block;margin:8px 0}input[type=number]{width:90px;background:#111;color:#fff;border:1px solid #3f3f46;border-radius:6px;padding:4px 6px}
+button{background:#f97316;color:#111;border:0;border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer}
+#st{font-weight:600}.ok{color:#4ade80}.no{color:#fca5a5}small{color:#a1a1aa}
+</style></head><body>
+<h1><span>BVT EYE &amp; HANDS</span> companion</h1>
+<small>Lets your BVT EYE &amp; HANDS skill drive tabs in this Chrome. It talks only to 127.0.0.1 (this computer).</small>
+
+<div class="card">Status: <span id="st">checking...</span> <button id="go">Connect now</button></div>
+
+<h2>What you will see while it works</h2>
+<div class="card"><span class="pill">● BVT EYE &amp; HANDS is working here</span><br>
+The orange badge sits on every tab BVT is clicking and typing in. <b>Stop</b> ends it now. <b>Take over</b> pauses it so you can do a step yourself; <b>Give back</b> lets it continue. Holding <b>Esc</b> for 1.5 seconds also stops it.</div>
+<div class="card"><span class="bar">"BVT EYE &amp; HANDS" started debugging this browser <b>Cancel</b></span><br>
+Chrome itself shows this bar whenever an extension controls a tab. It means BVT is driving your Chrome. The same bar with "Claude" in it means Claude in Chrome is driving it, and BVT will not touch Claude's tabs.</div>
+<div class="card"><b>Cancel</b> on that bar stops BVT at once. It will not reconnect until you start a new run.</div>
+<div class="card">BVT's tabs sit in an orange tab group called "BVT EYE &amp; HANDS". Tabs it opened close when a run finishes normally. After Stop or Cancel they stay open (group turns grey) so you can see where it stopped. Your own tabs are never closed.</div>
+
+<h2>Settings</h2>
+<div class="card">
+<label>Relay port on this computer <input id="port" type="number" min="1024" max="65535"> <small>(default 47321; change only if the skill was started with another port)</small></label>
+<label><input id="busy" type="checkbox"> Refuse tabs that DevTools or another tool is already debugging (recommended; turn off only for automated tests)</label>
+<button id="save">Save</button> <small id="saved"></small>
+</div>
+<script src="options.js"></script>
+</body></html>

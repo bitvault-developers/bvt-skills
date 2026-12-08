@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { assertAllowed, clickCookieBanner, gotoSettled, redact, registerSecret, slug, totp } from './core.mjs';
 import { fromMailbox } from './mail.mjs';
+import { doIntent, solvedCode } from './intent.mjs';
+import { exchangeStep } from './exchange.mjs';
+import { wsChaos, passkey } from './chaos.mjs';
 
 // ---------- locators from plain JSON ----------
 export function loc(root, t) {
@@ -86,6 +89,11 @@ export const abs = (base, u) => (/^https?:\/\//.test(u) ? u : new URL(u, base ||
 export async function doStep(page, step, s) {
   const T = { timeout: s.timeout };
   if (Object.keys(step).every((k) => k === 'note' || k === 'as')) return; // a reminder only
+  // v1.9 steps first: their options (delay, freeze, ...) must not be read as other step types
+  if (step.wsChaos) return wsChaos(page, step, s);
+  if (step.passkey !== undefined || step.expectPasskeys !== undefined) return passkey(page, step, s);
+  if (step.exchangeSnapshot !== undefined || step.exchangeCheck !== undefined) return exchangeStep(page, step, s);
+  if (step.do) return doIntent(page, step, s, (v) => value(v, s.vars, s));
   const wallet = () => { const w = s.wallets && s.wallets[step.as || s.defaultActor]; if (!w) throw new Error('This step needs a "wallet" block in the flow file (see references/packs-crypto.md).'); return w; };
   if (step.walletReject) { wallet().rejectNext(step.walletReject); return; }
   if (step.expectWalletCall) { const w = wallet(); const want = step.count || 1; return poll(async () => { const n = w.calls.filter((c) => c.method === step.expectWalletCall).length; return n >= want || `seen ${n} call(s)`; }, s.timeout, `Expected the page to call ${step.expectWalletCall}`); }
@@ -136,6 +144,15 @@ export function stepCode(step, pg = 'page') {
   if (step.clock) return `await ${pg}.clock.install({ time: new Date(${q(step.clock)}) });`;
   if (step.tick) return `await ${pg}.clock.runFor(${Number(step.tick)});`;
   if (step.offline !== undefined) return `await ${pg}.context().setOffline(${Boolean(step.offline)});`;
+  if (step.do) { const call = { click: 'click()', hover: 'hover()', check: 'check()', uncheck: 'uncheck()', fill: `fill(${valueCode(step.value)})`, select: `selectOption(${valueCode(step.value)})`, expectVisible: null, expectText: null }[step._action];
+    if (!step._code) return `// TODO plain-English step not solved yet: "${String(step.do).replace(/\n/g, ' ')}" (run the flow once; the answer is saved, then codify again)`;
+    if (step._action === 'expectVisible') return `await expect(${pg}.${step._code}.first()).toBeVisible(); // ${step.do}`;
+    if (step._action === 'expectText') return `await expect(${pg}.${step._code}.first()).toContainText(${valueCode(step.text)}); // ${step.do}`;
+    return `await ${pg}.${step._code}.${call}; // ${step.do}`; }
+  if (step.wsChaos) return `// wsChaos on ${q(step.wsChaos)}: live-feed chaos runs in hands.mjs flow (not codified)`;
+  if (step.passkey !== undefined) return step.passkey === 'on' ? `const passkeyCdp = await ${pg}.context().newCDPSession(${pg}); await passkeyCdp.send('WebAuthn.enable'); await passkeyCdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });` : `// passkey ${q(step.passkey)}: see hands.mjs flow`;
+  if (step.expectPasskeys !== undefined) return `// expectPasskeys ${step.expectPasskeys}: checked in hands.mjs flow`;
+  if (step.exchangeSnapshot !== undefined || step.exchangeCheck !== undefined) return `// exchange money-maths check: run it with hands.mjs flow (lib/exchange.mjs)`;
   if (step.goto !== undefined) return `await ${pg}.goto(${valueCode(step.goto)});`;
   for (const a of ['click', 'dblclick', 'hover', 'check', 'uncheck']) if (step[a]) return `await ${locCode(step[a], pg)}.${a}();`;
   if (step.fill) return `await ${locCode(step.fill, pg)}.fill(${valueCode(step.value)});`;
@@ -162,6 +179,10 @@ export function stepCode(step, pg = 'page') {
 
 const ident = (s) => String(s).replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1');
 
+export function withSolved(flow, cache) { // plain-English steps get the locator saved in the intent cache
+  const fix = (st) => { if (!st || !st.do) return st; const c = solvedCode(cache, st); return { ...st, _code: c ? c.code : null, _action: c ? c.action : null }; };
+  return { ...flow, steps: flow.steps.map((st) => (st.together ? { ...st, together: st.together.map(fix) } : fix(st))) };
+}
 export function codify(flow, rows = null) {
   if (rows) return codifyRows(flow, rows);
   const usesTotp = /\$\{TOTP:/.test(JSON.stringify(flow.steps)); const usesMail = /\$\{MAIL(CODE|LINK):/.test(JSON.stringify(flow.steps));

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // BVT EYE & HANDS - EYE: look at a page and audit it. Headless by default.
+import path from 'node:path';
 import { parseArgs, launch, outDir, writeReport, writeStatus, assertAllowed, logRun, slug, ELECTRON_URL } from '../lib/core.mjs';
 import * as A from '../lib/audits-a.mjs';
 import * as B from '../lib/audits-b.mjs';
@@ -7,6 +8,7 @@ import * as C from '../lib/audits-c.mjs';
 import * as D from '../lib/audits-d.mjs';
 import * as E from '../lib/audits-e.mjs';
 import * as F from '../lib/audits-f.mjs';
+import * as G from '../lib/audits-g.mjs';
 
 const AUDITS = {
   look: [A.look, 'Open the page, take desktop + mobile screenshots, save the page structure'],
@@ -30,6 +32,9 @@ const AUDITS = {
   marks: [E.marks, 'Number every control on the picture; each number maps to a stable target (for hands.mjs act)'],
   electron: [F.electron, 'Desktop app security (Electron, with --electron): window settings, what the page can reach, window.open, version'],
   browsers: [E.browsers, 'Same page in Chromium, Firefox and WebKit (Safari engine): errors, layout, missing parts, look'],
+  leaks: [G.leaks, 'Seed phrases, private keys and API secrets in storage, IndexedDB, scripts, responses, console, URLs (--har file.har: scan a recording, no browser)'],
+  dpdp: [G.dpdp, 'India DPDP-style consent: no tracker before a choice, privacy notice, refuse as easy as accept, change your choice later'],
+  zap: [G.zap, 'OWASP ZAP baseline: passive security scan of your own site (needs Docker; or the GitHub Action template)'],
 };
 const ALL = ['errors', 'a11y', 'seo', 'security', 'responsive', 'perf', 'links'];
 // desktop apps (--electron): checks that make sense for an app window
@@ -49,6 +54,9 @@ Common flags:
   --max-pages <n>        page limit (default 25)                  --accept-cookies
   --allow-host <host>    extra allowed host for this run
   --cdp <endpoint>       use a browser that already runs (remote or local) instead of starting one
+  --real-chrome          check pages in your own everyday Chrome (companion extension; setup: real-chrome.mjs setup)
+  --badge / --no-badge   the orange "working here" badge (on with --real-chrome, --headed, a local --cdp)
+  Stop any run: Stop on the badge, Cancel on Chrome's bar, Ctrl+C, or: node real-chrome.mjs stop
   --network slow3g|3g|4g|offline  --cpu 4   slow phone network and CPU (Chromium)   --geo lat,lon   --permissions a,b
 Per command:
   links:  --external (also check other sites, one light request each)  --pages <n>
@@ -63,6 +71,8 @@ Per command:
   map:    --crawl 30  --flows <dir>  --remember
   browsers: --browsers chromium,firefox,webkit  --viewport 1280x800  --full-page  --max-diff 30  --strict
   memory: --heap (also compare two heap snapshots: which objects grew, removed elements still held)
+  leaks:  --wait 2000   or offline: node eye.mjs leaks --har recording.har
+  zap:    --minutes 10 (needs Docker; passive only, your own sites)
 Exit code: 0 = pass, 1 = problems found, 2 = could not run.`);
 }
 
@@ -70,6 +80,10 @@ const { flags, rest } = parseArgs(process.argv.slice(2));
 const cmd = rest[0]; const urls = rest.slice(1).map((u) => (/^(https?|electron):\/\//.test(u) ? u : flags.electron && u === 'app' ? ELECTRON_URL : `http://${u}`));
 if ((flags.electron || process.env.BVT_ELECTRON) && !urls.length) urls.push(ELECTRON_URL); // desktop app: check the window the app opens
 if (!cmd || flags.help || cmd === 'help') { help(); process.exit(0); }
+if (cmd === 'leaks' && flags.har && !urls.length) {
+  const r = G.leaksFromHar(path.resolve(String(flags.har))); const dir = outDir(flags, 'leaks-har'); const files = writeReport(dir, 'leaks', r.data, r.md); writeStatus(dir, 'leaks', r.pass, { har: String(flags.har) });
+  console.log(r.md.join('\n') + `\n\nReport: ${files.md}`); process.exit(r.pass ? 0 : 1);
+}
 if (cmd !== 'all' && !AUDITS[cmd]) { console.error(`Unknown command "${cmd}".\n`); help(); process.exit(2); }
 if (!urls.length) { console.error('Give a URL. Example: node eye.mjs look http://localhost:3000'); process.exit(2); }
 const isElectron = Boolean(flags.electron || process.env.BVT_ELECTRON);

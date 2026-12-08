@@ -87,7 +87,7 @@
     {
       "name": "bvt-eye-and-hands",
       "source": "./plugins/bvt-eye-and-hands",
-      "description": "Claude sees and operates a real browser: tests, audits and automates your own sites, web apps, desktop apps, wallet extensions, dApps and APIs with Playwright, with evidence reports and auto-repair of broken tests.",
+      "description": "Claude sees and operates a real browser: tests, audits and automates your own sites, web apps, desktop apps, wallet extensions, dApps and APIs with Playwright, also in your own Chrome with clear signs and a Stop, with plain-English steps, evidence reports and auto-repair of broken tests.",
       "category": "testing"
     },
     {

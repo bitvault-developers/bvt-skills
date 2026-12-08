@@ -1,4 +1,4 @@
-# Status of BVT EYE & HANDS (version 1.7, 5 Dec 2026)
+# Status of BVT EYE & HANDS (version 1.9, 8 Dec 2026)
 
 Be honest with the user about what is proven and what is not.
 
@@ -14,6 +14,44 @@ Run another browser with `BVT_BROWSER=firefox node S/scripts/selftest.mjs`.
 - `suite.mjs`, `api.mjs` (check JSON or YAML, codify, learn), `journey.mjs`, `report.mjs`, `sheet.mjs`, `notify.mjs` (send and `--check`), `remote.mjs` (Cloudflare Browser Run), `pw.mjs`, `triage.mjs`, `memory.mjs`, `doctor.mjs`, `freshness-check.mjs`, `with-server.mjs`
 - Test-project template on Playwright 1.65.2: isolated retries, `failures` reporter, JUnit with failures only, traces with page structure and screen pictures, Firefox and WebKit projects that run only when named. Also: auth setup, fixtures, seed test, codified specs, wallet fixture, MV3 extension fixture.
 - A package installed for the skill (in `~/.bvt-eye-and-hands`) now wins over a global one, so `doctor.mjs`'s install command really switches the Playwright version.
+
+## New in 1.9: smarter and hybrid (proven here unless marked)
+
+- **Plain-English steps with a 4-gear router** (references/plain-english.md):
+  - The gears: saved answer → word match (no AI) → AI on the page outline → AI on the screenshot.
+  - Answers are saved with the clean Playwright locator (`ariaSnapshot` "ai" mode + `aria-ref` + `locator.normalize()`, all on Playwright 1.63); `--codify` writes it.
+  - **Confidence-scored healing**: a re-found element must be `--heal-min` similar (kind, name, section, place). In the test, a renamed "Sign in" heading was refused, and the run asked instead.
+  - **Agent hand-off**: with no API key, the run stops with exit 4 and Claude answers with `hands.mjs solve`.
+  - **Cost ledger** (`ledger.md`).
+  - The Claude API and vision gears were tested against a stand-in API that answers like the Messages API. **A real Claude API call was not made here**: there is no key, and the workspace cannot reach api.anthropic.com.
+- **Wallet profiles for EIP-5792**: basic, old-wallet (4200), metamask-13 (5710 with no prompt, as MetaMask 13.50 does on Anvil per its public bug report), smart-account (batch + `wallet_getCallsStatus` 200), upgradeable (5750 on refusal). They are mocks that follow EIP-5792 v2.0.0 codes; a real MetaMask was not run.
+- **Exchange money maths** with exact decimals (lib/exchange.mjs):
+  - balances: no negatives, free + locked = total, precision per asset;
+  - order book: not crossed, sorted, positive sizes;
+  - snapshots: `same` and `delta`;
+  - the page matches the API.
+- **Live-feed chaos** (`wsChaos`, Playwright `routeWebSocket`): delay, jitter, drop, repeat, reorder, freeze, cut. It is seeded.
+- **Virtual passkeys** (`passkey` steps, Chromium WebAuthn domain): register, sign in, a failed fingerprint, count.
+- **`eye leaks`**: seed phrases with the BIP-39 list, private keys, 10 kinds of API secrets, across storage, IndexedDB, scripts, responses, console and URLs, plus `--har` offline. Tx hashes and plain English are not flagged.
+- **`eye dpdp`**: stricter consent check for India's DPDP Rules (evidence, not legal advice).
+- **`eye zap`**: OWASP ZAP baseline wrapper plus a GitHub Action template. **Not run here** (no Docker daemon); the no-Docker guidance is tested.
+- **`doctor --upgrade`**: Playwright 1.65 upgrade guard covering Node 22, mismatched versions, `inert`, RFC 6265 cookies, proxy credentials, empty shards, serial tests and sleeps (from the release notes).
+- **Nightly loop**: `suite.mjs --nightly` does a seeded shuffle, one retry, flaky quarantine (released after 5 passes in a row), Allure 3 results and the PDF. **Allure 3.33.0 built a report from them here** and marked the flaky job. There is also a GitHub Actions template (`templates/nightly-suite.yml`).
+- **Real Chrome relay fix**: replies now reach Playwright in the same order as the page events around them. Before, a reply could arrive just after its events, and a run in your own tab (`--tab active`) could hang now and then. Found by the self-test, fixed, then proven with 5 runs in a row. `BVT_RELAY_TRACE=<file>` logs every relay message (method names and ids only) for debugging.
+- **Not built in 1.9** (from the research roadmap):
+  - a real-MetaMask lane with dappwright, because GitHub's API refused this workspace before;
+  - odiff and Argos visual engines;
+  - Chrome DevTools MCP as a lane (its passkey feature is built natively instead; heap analysis already exists in `eye memory`);
+  - all v2.0 items: one flow format for Android/iOS/desktop via Maestro MCP, Midscene vision, Stryker mutation testing, Pact contracts, k6 load, Checkly monitors, BVT-Bench.
+
+## New in 1.8: real Chrome mode, the three signs and one Stop (references/real-chrome.md)
+
+- `--real-chrome`: drive the user's own Chrome through the companion extension (`extension/`, fixed ID `jjcmopaekioajolbekbnfomfmgommmdl`) and a 127.0.0.1 relay (`real-chrome.mjs`). Chrome shows its own bar **"BVT EYE & HANDS" started debugging this browser** with Cancel; BVT's tabs sit in an orange **"BVT EYE & HANDS"** tab group; `--tab active` works in the user's tab and gives it back clean.
+- The orange **"BVT EYE & HANDS is working here"** badge (Stop, Take over, Give back, hold Esc) in every page when a person may be watching (`--real-chrome`, `--headed`, local `--cdp`, `--badge`). It fades while the automation clicks and stays out of screenshots, also on strict-CSP and Trusted-Types pages.
+- One stop controller for every mode: badge Stop, bar Cancel, Ctrl+C (twice = quit now), the STOP file (`real-chrome.mjs stop`), tab or browser closed, `--idle-stop`. Every Playwright action passes a gate; the report says `Stopped by you at step N: <how>`.
+- Refuses tabs in Claude in Chrome's "Claude" group and tabs another debugger holds; never re-attaches after Cancel; swallows "close the browser"; one run at a time; the relay accepts only the token (Playwright side) and the extension's own ID (extension side).
+- Proven here with Playwright 1.63.0 and Chromium 158.0.8127.88 under Xvfb: `selftest-real-chrome.mjs` 14 of 14, including a **real click on Chrome's own Cancel button** (XTest) that ended the run, and Chrome's bar text read off the screen. On Playwright 1.63, `browser.close()` after `connectOverCDP` leaves the other Chrome running (checked against a Chrome that Playwright did not start); BVT still closes only the tabs it opened and never sends "close the browser".
+- Not tried yet: a real Windows PC with branded Google Chrome (the automated test must use Playwright's Chromium, because branded Chrome 137+ ignores `--load-extension`). First run on the PC: `real-chrome.mjs setup`, load the extension, `eye.mjs look <url> --real-chrome`, see the three signs, press Cancel once.
 
 ## Proven against real tools here (outside the self-test)
 
@@ -55,7 +93,7 @@ Run another browser with `BVT_BROWSER=firefox node S/scripts/selftest.mjs`.
 
 ## Not tested here
 
-- Headed mode and Windows (no display here). First run on the PC: `doctor.mjs`, then `selftest.mjs`.
+- Headed mode on Windows and branded Google Chrome (headed Chromium ran here under Xvfb). First run on the PC: `doctor.mjs`, then `selftest.mjs`.
 - A real Cloudflare Browser Run session (needs the user's keys). `--cdp` is tested against a local Chromium with a debugging port.
 - Tauri and Electron tests on Windows and macOS (no such machines here).
 - GitHub release check in `freshness-check.mjs` (GitHub's API refused the workspace).
@@ -68,14 +106,21 @@ Run another browser with `BVT_BROWSER=firefox node S/scripts/selftest.mjs`.
 
 ## Last self-test
 
-5 Dec 2026, version 1.7, Playwright 1.65.2: Chromium 85 of 85, Firefox 77 of 77, WebKit 77 of 77 (8 Chromium-only and Electron checks skipped on each). Playwright 1.63.0: Chromium 80 of 80 (the 4 Electron checks skipped there because that run had no Electron; the Electron audit was then run on 1.63 by hand and worked).
+8 Dec 2026, version 1.9, Playwright 1.63.0, Chromium 158: 99 of 99 (6 checks skipped: Electron not installed for the skill here, Firefox and WebKit not installed). That includes the 13 new v1.9 checks and the real Chrome suite (14 of 14, and 5 clean runs in a row after the relay fix below).
+
+Before: 8 Dec 2026, version 1.8, Playwright 1.63.0, Chromium 158: 86 of 86 (6 checks skipped: Electron not installed for the skill here, Firefox and WebKit not installed), including the real Chrome suite (14 of 14).
+
+Before: 5 Dec 2026, version 1.7, Playwright 1.65.2: Chromium 85 of 85, Firefox 77 of 77, WebKit 77 of 77 (8 Chromium-only and Electron checks skipped on each). Playwright 1.63.0: Chromium 80 of 80 (the 4 Electron checks skipped there because that run had no Electron; the Electron audit was then run on 1.63 by hand and worked).
 
 ## Where the knowledge comes from
 
 - Verified by running it here: everything above marked built, tested or proven, the Playwright 1.63 and 1.65.2 command lines, and the 1.65.2 config option names (read from its type definitions and run).
+- BIP-39 English word list: from @scure/bip39 2.4.0 (MIT), used only to detect leaked seed phrases.
 - From Playwright release notes and vendor pages read on 5 Dec 2026 (not run here): Chrome DevTools MCP abilities, Maestro guidance, Synpress. Cloudflare Browser Run endpoints (CDP, sessions, targets, recordings) from Cloudflare's docs read on 5 Dec 2026; the CDP and sessions endpoints were also reached for real. `@wdio/tauri-service` options from its own package docs (1.5.1 and 2.0.0-next.1). Maestro command names come from Maestro's public docs as known at writing time.
 - Firebase emulator REST paths: proven on the real emulators. Telegram, Slack and Discord: endpoints reached for real (refusals only). PostHog event fields: from its public docs.
 - Versions: `S/pins.json`, checked against the npm registry on 5 Dec 2026.
+- Version 1.9 (8 Dec 2026): Playwright 1.64-1.65 release notes, EIP-5792 v2.0.0 error codes, MetaMask 13.50's 5710 refusal, Allure 3, ZAP baseline and the DPDP timeline come from a research report of 8 Dec 2026 (release notes, vendor docs, India's PIB and a law-firm summary). Run here: everything marked proven above.
+- Real Chrome mode (8 Dec 2026): `chrome.debugger` behaviour (the bar, Cancel = `onDetach` reason `canceled_by_user`, several clients on one tab), tab groups and the relay were run here. Chrome 136+ debugging-port rules, Chrome 144+ consent, Chrome 137+ `--load-extension` and Claude in Chrome's tab group come from Chrome and Anthropic docs and public issue trackers read on 8 Dec 2026, not run here. The relay design follows the public pattern of Playwright MCP's bridge extension; its code was written for this skill.
 
 ## Credits
 

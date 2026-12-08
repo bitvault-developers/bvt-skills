@@ -65,6 +65,20 @@ Extras on any target: `"exact": true`, `"nth": 0`, `"within": { ...parent target
 
 Add `"note": "..."` to any step; it becomes a comment in the codified spec. A step with only a note is a reminder and does nothing.
 
+## Plain-English steps (v1.9)
+
+`{ "do": "click the Sign in button" }`, `{ "do": "type the email", "value": "${ENV:ST_EMAIL}" }`, `{ "do": "see the Dashboard heading" }`. The skill finds the element (saved answer, then word match, then AI), saves what worked, and replays it with no AI next time. If a step stops with exit code 4 (NEEDS A DECISION), answer with `hands.mjs solve`. Full guide: references/plain-english.md.
+
+## Live feed chaos, passkeys, exchange maths (v1.9)
+
+| Step | What it does |
+|---|---|
+| `{ "wsChaos": "**/ws*", "delay": 400, "jitter": 200, "drop": 0.2, "duplicate": 0.1, "reorder": 3, "seed": 7 }` | every matching WebSocket goes through BVT: messages late, lost, repeated or out of order (put it BEFORE the goto) |
+| `{ "wsChaos": "**/ws*", "freeze": 4000, "freezeAfter": 2000 }` | no messages for 4 s after 2 s: does the page say the price is stale? |
+| `{ "wsChaos": "**/ws*", "closeAfter": 6000 }` | cut the connection after 6 s: does the page show "reconnecting" and come back? |
+| `{ "passkey": "on" }` / `"fail"` / `"pass"` / `"off"`, `{ "expectPasskeys": 1 }` | a virtual passkey device (Chromium): register and sign in with passkeys, make the next fingerprint check fail |
+| `{ "exchangeSnapshot": "before" }`, `{ "exchangeCheck": true }`, `{ "exchangeCheck": { "same": "before" } }` | exchange money maths with exact decimals (references/packs-crypto.md) |
+
 ## Edge cases in one flow (fake data, broken API, fake time)
 
 ```json

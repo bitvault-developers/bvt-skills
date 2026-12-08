@@ -5,7 +5,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, launch, contextOptions, attachCollectors, outDir, assertAllowed, logRun, redact, detectDevServers, totp, loadExpect,
   clickCookieBanner, gotoSettled, slug, SKILL_DIR } from '../lib/core.mjs';
-import { readFlow, flowHasSecret, doStep, codify, abs, isSecret, readRows } from '../lib/flow.mjs';
+import { readFlow, flowHasSecret, doStep, codify, withSolved, abs, isSecret, readRows } from '../lib/flow.mjs';
+import { cacheFile, loadCache, saveCache, solve as solveIntent, actionOf } from '../lib/intent.mjs';
+import { wsStatsLine } from '../lib/chaos.mjs';
 import { installWallet } from '../lib/wallet.mjs';
 import { monkey } from '../lib/monkey.mjs';
 import { proposeFix } from '../lib/heal.mjs';
@@ -36,12 +38,28 @@ Commands:
   init-tests [dir] [--electron]   Copy the test project templates (config, login setup, seed test; --electron adds the desktop-app fixture)
   init-tauri [dir] [--apply-rust] Add desktop-app tests to a Tauri 2 project (WebdriverIO; Route A tauri-driver, Route B embedded incl. macOS)
   totp <ENV_NAME>                 Print the current 2FA code for the base32 secret stored in that env var
+  solve <flow> --step n --pick <ref> | --at x,y | --none "why"   Answer a plain-English step that stopped with NEEDS A DECISION (exit 4)
+  intents [flow] [--forget <words>]  What plain-English steps were solved to (saved answers), and forget some
+
+Plain-English steps (v1.9): { "do": "click the Sign in button" }  { "do": "type the email", "value": "\${ENV:ST_EMAIL}" }  { "do": "see the Dashboard heading" }
+  Gears: 1 saved answer -> 2 word match (no AI) -> 3 AI on the page outline -> 4 AI on the screenshot (charts). Answers are saved; later runs need no AI.
+  AI: with ANTHROPIC_API_KEY it asks the Claude API (BVT_AI_MODEL, BVT_AI_PRICE_IN/OUT for cost); without it the run stops (exit 4) and the
+      agent answers with "solve". --ai api|agent|off   --heal-min 0.75 (how similar a re-found element must be)   --intent-cache <file>
+  In your real Chrome, buy/sell/send/withdraw/delete-style presses need "risky": true on the step or --allow-risky.
+Other new steps: { "wsChaos": "**/ws*", "delay": 400, "drop": 0.2, "duplicate": 0.1, "reorder": 3, "freeze": 4000, "closeAfter": 6000 }
+  { "passkey": "on" | "fail" | "off" }  { "expectPasskeys": 1 }   { "exchangeSnapshot": "before" }  { "exchangeCheck": { "same": "before" } }
+  --wallet-profile basic|old-wallet|metamask-13|smart-account|upgradeable   how the test wallet answers EIP-5792 batch calls
 
 Flags:
   --url <url>          start page (run/eval) or base URL (flow)      --out <dir>   output folder (default ./eye-hands-out)
   --state <file>       start logged in from a saved state file       --save-state <file>  save the login state at the end
   --browser, --device, --viewport, --locale, --timezone, --dark, --headed   same as eye.mjs
   --cdp <endpoint>     use a browser that is already running (remote or local) instead of starting one
+  --real-chrome        drive your own everyday Chrome (companion extension; setup: real-chrome.mjs setup). Orange badge,
+                       Chrome's "started debugging" bar and Stop. --tab active = the tab you look at  --keep-tabs  --port <relay>
+  --badge / --no-badge show or hide the orange "working here" badge (on with --real-chrome, --headed, a local --cdp)
+  --idle-stop <min>    stop by itself after this many minutes with no action (default 10 with --real-chrome, 0 = never)
+  Stop any run: Stop on the badge, Cancel on Chrome's bar, Ctrl+C, hold Esc 1.5 s, or: node real-chrome.mjs stop
   --no-trace           do not record a trace (traces can hold typed text; flows with secrets turn tracing off by themselves)
   --trace              force a trace even when the flow types secrets (keep that file private)
   --timeout <ms>       per step timeout (default 10000)              --var name=value   fill \${VAR:name} in a flow (repeat with commas)
@@ -52,7 +70,7 @@ Flags:
   heal:   --tries 3  --write (overwrite the flow file instead of writing .healed.json)  --codify out.ts
   --har <file.har>     record every network call (feed it to: api.mjs learn). The file can hold tokens: keep it private
   monkey: --seconds 20  --seed 1  --max-actions 80  --danger (also press buy/sell/delete style buttons: local or staging test data only)
-Exit code: 0 = done, 1 = a step or check failed, 2 = could not run.`);
+Exit code: 0 = done, 1 = a step or check failed (also: stopped by you), 2 = could not run, 4 = a plain-English step needs a decision (hands.mjs solve).`);
 }
 
 // ---------- session wrapper: one or several users, trace, failure evidence, saved state ----------
@@ -102,7 +120,8 @@ function finish(kind, name, r, extra = []) {
   const errs = r.collected.pageErrors.length + r.collected.consoleErrors.length;
   console.log([...extra, errs ? `Page problems seen: ${r.collected.pageErrors.length} uncaught error(s), ${r.collected.consoleErrors.length} console error(s), ${r.collected.badResponses.length} bad response(s).` : 'No console or page errors seen.',
     ...r.artifacts.map((a) => `Artifact: ${a}`)].join('\n'));
-  logRun({ tool: 'hands', command: kind, name, result: r.failed ? 'fail' : 'pass' });
+  logRun({ tool: 'hands', command: kind, name, result: r.failed ? (r.failed.code === 'BVT_NEEDS_AI' ? 'needs-ai' : 'fail') : 'pass' });
+  if (r.failed && r.failed.code === 'BVT_NEEDS_AI') { console.error(`\nNEEDS A DECISION: ${r.failed.message}`); process.exit(4); }
   if (r.failed) { console.error(`\nFAILED: ${redact(r.failed.message).split('\n')[0]}\nRead error-context.md in ${r.dir} before changing anything.`); process.exit(1); }
   process.exit(0);
 }
@@ -127,7 +146,7 @@ try {
 
   if (cmd === 'codify') {
     if (!rest[1] || !rest[2]) throw new Error('Usage: hands.mjs codify <steps.json> <out.spec.ts | out.yaml --to maestro | out.e2e.mjs --to wdio>');
-    let fl = readFlow(rest[1]); if (fl.marks) fl = resolveMarks(fl, path.resolve(path.dirname(path.resolve(rest[1])), fl.marks)); fs.mkdirSync(path.dirname(path.resolve(rest[2])), { recursive: true });
+    let fl = readFlow(rest[1]); if (fl.marks) fl = resolveMarks(fl, path.resolve(path.dirname(path.resolve(rest[1])), fl.marks)); fl = withSolved(fl, loadCache(cacheFile(flags))); fs.mkdirSync(path.dirname(path.resolve(rest[2])), { recursive: true });
     if (flags.to === 'wdio') {
       const w = toWdio(fl, { target: flags.target === 'web' ? 'web' : 'tauri' }); try { new Function('describe', 'it', 'expect', '$', '$$', 'browser', 'process', `return (async () => {${w.code}})`); } catch (e) { throw new Error(`The WebdriverIO spec does not parse: ${e.message}`); }
       fs.writeFileSync(rest[2], w.code); console.log(`WebdriverIO spec written: ${path.resolve(rest[2])} (syntax checked)\n${w.skipped ? `${w.skipped} step(s) became comments (Playwright-only or page changes). ` : ''}${w.actorsDropped ? `Only the first user's steps were kept (${w.actorsDropped} other user(s) dropped). ` : ''}Run it with the Tauri starter: templates/tauri-e2e (references/packs-platform.md).`); process.exit(0);
@@ -205,6 +224,23 @@ try {
     console.log(made.join('\n') + `\n\nNext (ask the user before installing):\n  npm i -D @playwright/test@${pins.npm['@playwright/test']}\n  npx playwright install chromium\n  BASE_URL=http://localhost:3000 npx playwright test`); process.exit(0);
   }
 
+  if (cmd === 'solve') { // save the agent's answer for a plain-English step that stopped with "needs a decision"
+    if (!rest[1] || !flags.step) throw new Error('Usage: hands.mjs solve <flow.json> --step <n> (--pick <ref> | --at <x>,<y> | --none "<why>")');
+    const fl = readFlow(path.resolve(rest[1])); const reqFile = path.join(outDir(flags, `hands-${slug(fl.name)}`), 'needs-ai', `step-${Number(flags.step)}.json`);
+    if (!fs.existsSync(reqFile)) throw new Error(`No open question for step ${flags.step} (${reqFile}). Run the flow first; it writes the question when a step needs a decision.`);
+    const req = JSON.parse(fs.readFileSync(reqFile, 'utf8')); const out = solveIntent(req, { pick: flags.pick, at: flags.at, none: flags.none }, cacheFile(flags));
+    if (out.saved) fs.renameSync(reqFile, reqFile.replace(/\.json$/, '.answered.json')); console.log(out.message); process.exit(out.saved ? 0 : 1);
+  }
+
+  if (cmd === 'intents') { // what the plain-English steps were solved to (the cache), and forget some
+    const file = cacheFile(flags); const cache = loadCache(file); let list = Object.entries(cache.entries || {});
+    if (rest[1]) { const fl = readFlow(path.resolve(rest[1])); const want = new Set(fl.steps.filter((x) => x.do).map((x) => `${actionOf(x)}|${String(x.do).toLowerCase().replace(/\s+/g, ' ').trim()}`)); list = list.filter(([k]) => want.has(k.split('|').slice(1).join('|'))); }
+    if (flags.forget) { const t = String(flags.forget).toLowerCase(); const gone = list.filter(([k, e]) => flags.forget === true || e.intent.toLowerCase().includes(t)); for (const [k] of gone) delete cache.entries[k]; saveCache(file, cache); console.log(`Forgot ${gone.length} saved answer(s). Those steps are solved again on the next run.`); process.exit(0); }
+    console.log(list.length ? [`Saved answers for plain-English steps (${file}):`, '', '| Step words | Page | Action | Solved as | By | Confidence | Used |', '|---|---|---|---|---|---|---|',
+      ...list.map(([, e]) => `| ${e.intent} | ${e.page} | ${e.action} | ${e.code ? '`' + e.code + '`' : `point ${e.point.x.toFixed(2)},${e.point.y.toFixed(2)}`} | ${e.gear} | ${e.confidence ?? ''} | ${e.uses || 0} |`)].join('\n') : `No saved answers yet (${file}).`);
+    process.exit(0);
+  }
+
   if (cmd === 'flow' || cmd === 'heal') {
     if (!rest[1]) throw new Error(`Usage: hands.mjs ${cmd} <steps.json> [--url base]`);
     const flowFile = path.resolve(rest[1]); let flow = readFlow(flowFile); if (flow.marks) flow = resolveMarks(flow, path.resolve(path.dirname(flowFile), flow.marks)); const base = flags.url || flow.baseUrl || (flags.electron || process.env.BVT_ELECTRON ? ELECTRON_URL : undefined); if (base === ELECTRON_URL && flow.actors && Object.keys(flow.actors).length > 1) throw new Error('A desktop app has one window: several users (actors) do not apply with --electron.'); const secret = flowHasSecret(flow);
@@ -213,16 +249,19 @@ try {
 
     // one run of the flow; onFail sees the live page of the user whose step failed
     const runFlow = async (fl, onFail) => {
-      let done = 0; const wallets = {}; let failure = null;
-      const hooks = fl.wallet ? { onContext: async (context, key, o) => { wallets[key] = await installWallet(context, { ...fl.wallet, ...(o.account ? { account: o.account } : {}) }); } } : {};
+      let done = 0; const wallets = {}; let failure = null; let state = null; const cFile = cacheFile(flags); const cache = loadCache(cFile);
+      const hooks = fl.wallet ? { onContext: async (context, key, o) => { wallets[key] = await installWallet(context, { ...fl.wallet, ...(flags['wallet-profile'] ? { profile: String(flags['wallet-profile']) } : {}), ...(o.account ? { account: o.account } : {}) }); } } : {};
       const r = await session(flags, fl.name, wantTrace, async (s) => {
-        const state = { base, vars, flags, dir: s.dir, artifacts: s.artifacts, timeout: Number(flags.timeout || 10000), wallets, defaultActor: fl.actors ? Object.keys(fl.actors)[0] : '_', startedAt: Date.now() };
+        state = { base, vars, flags, dir: s.dir, artifacts: s.artifacts, timeout: Number(flags.timeout || 10000), wallets, defaultActor: fl.actors ? Object.keys(fl.actors)[0] : '_', startedAt: Date.now(),
+          flowFile, cache, ledger: [], checks: [], exchange: fl.exchange || null, stepIndex: 0 };
         for (const [i, step] of fl.steps.entries()) {
+          state.stepIndex = i;
           try {
             if (step.together) { const jobs = []; for (const x of step.together) jobs.push([(await s.actor(x.as)).page, x]); await Promise.all(jobs.map(([p, x]) => doStep(p, x, state))); }
             else await doStep((await s.actor(step.as)).page, step, state);
             done++; if (i === 0 && flags['accept-cookies']) await clickCookieBanner(s.page, 'accept');
           } catch (e) {
+            if (e.code === 'BVT_NEEDS_AI' || e.code === 'BVT_STOPPED') throw e;
             failure = { index: i, step, message: String(e.message) };
             if (onFail && !step.together) failure.fix = await onFail((await s.actor(step.as)).page, step, e).catch((x) => ({ none: `could not look: ${x.message}` }));
             const shown = JSON.parse(JSON.stringify(step)); for (const x of [shown, ...(shown.together || [])]) if (isSecret(x.value)) x.value = '***';
@@ -230,8 +269,21 @@ try {
           }
         }
       }, fl.actors || null, hooks);
-      const walletLines = Object.entries(wallets).map(([k, w]) => { const n = {}; for (const c of w.calls) n[c.method] = (n[c.method] || 0) + 1; return `Test wallet${k === '_' ? '' : ' (' + k + ')'} ${w.account.slice(0, 10)}...: ${Object.entries(n).map(([m, c]) => `${m} x${c}`).join(', ') || 'no calls'}`; });
-      return { r, done, failure, walletLines };
+      if (state && state.cacheDirty) saveCache(cFile, cache);
+      const extra = [];
+      if (state && state.ledger.length) {
+        const L = state.ledger; const by = {}; const last = new Map(); for (const x of L) last.set(x.step, x); for (const x of last.values()) { const g = x.gear.split(' ')[0]; by[g] = (by[g] || 0) + 1; } const tin = L.reduce((a, x) => a + (x.tokensIn || 0), 0); const tout = L.reduce((a, x) => a + (x.tokensOut || 0), 0);
+        const pin = Number(process.env.BVT_AI_PRICE_IN || 0); const pout = Number(process.env.BVT_AI_PRICE_OUT || 0); const usd = pin || pout ? ` (about $${((tin * pin + tout * pout) / 1e6).toFixed(4)})` : '';
+        fs.writeFileSync(path.join(r.dir, 'ledger.json'), JSON.stringify({ flow: fl.name, at: new Date().toISOString(), cache: cFile, steps: L, tokensIn: tin, tokensOut: tout }, null, 2)); r.artifacts.push(path.join(r.dir, 'ledger.json'));
+        fs.writeFileSync(path.join(r.dir, 'ledger.md'), [`# Plain-English steps and AI cost: ${fl.name}`, '', '| Step | Words | Gear | Time | Tokens in/out | Confidence | Note |', '|---|---|---|---|---|---|---|',
+          ...L.map((x) => `| ${x.step} | ${String(x.intent).replace(/\|/g, '/')} | ${x.gear} | ${x.ms} ms | ${x.tokensIn || 0}/${x.tokensOut || 0} | ${x.confidence ?? ''} | ${x.note || (x.healed ? 'healed' : '')} |`), '', `Total AI tokens: ${tin} in, ${tout} out${usd}. Gear 1 (cache) and gear 2 (match) cost nothing.`].join('\n') + '\n');
+        extra.push(`Plain-English steps: ${last.size} (${Object.entries(by).map(([g, n]) => `${g} ${n}`).join(', ')}). AI tokens: ${tin} in, ${tout} out${usd}.`);
+        for (const x of L) if (x.healed || (x.confidence !== undefined && x.confidence < 0.7) || x.note) extra.push(`  step ${x.step} "${x.intent}": ${x.gear}${x.confidence !== undefined ? `, confidence ${x.confidence}` : ''}${x.note ? ` - ${x.note}` : ''}`);
+      }
+      if (state && state.checks.length) extra.push(...state.checks.map((c) => `Check: ${c}`));
+      if (state && state.wsStats) extra.push(wsStatsLine(state.wsStats));
+      const walletLines = Object.entries(wallets).map(([k, w]) => { const n = {}; for (const c of w.calls) n[c.method] = (n[c.method] || 0) + 1; return `Test wallet${k === '_' ? '' : ' (' + k + ')'}${w.profile && w.profile !== 'basic' ? ` [${w.profile}]` : ''} ${w.account.slice(0, 10)}...: ${Object.entries(n).map(([m, c]) => `${m} x${c}`).join(', ') || 'no calls'}`; });
+      return { r, done, failure, walletLines: [...extra, ...walletLines] };
     };
     const head = (fl, done) => `Flow "${fl.name}": ${done} of ${fl.steps.length} step(s) done${fl.actors ? ` with ${Object.keys(fl.actors).length} user(s): ${Object.keys(fl.actors).join(', ')}` : ''}.`;
 
@@ -278,8 +330,8 @@ try {
     }
 
     const { r, done, walletLines } = await runFlow(flow);
-    if (!r.failed && flags.codify) { fs.mkdirSync(path.dirname(path.resolve(String(flags.codify))), { recursive: true }); fs.writeFileSync(String(flags.codify), codify(flow)); r.artifacts.push(path.resolve(String(flags.codify))); }
-    finish('flow', flow.name, r, [head(flow, done), ...walletLines, r.failed ? `Tip: node hands.mjs heal ${rest[1]}  tries to repair a step whose element moved or was renamed.` : ''].filter(Boolean));
+    if (!r.failed && flags.codify) { fs.mkdirSync(path.dirname(path.resolve(String(flags.codify))), { recursive: true }); fs.writeFileSync(String(flags.codify), codify(withSolved(flow, loadCache(cacheFile(flags))))); r.artifacts.push(path.resolve(String(flags.codify))); }
+    finish('flow', flow.name, r, [head(flow, done), ...walletLines, r.failed && r.failed.code !== 'BVT_NEEDS_AI' ? `Tip: node hands.mjs heal ${rest[1]}  tries to repair a step whose element moved or was renamed.` : ''].filter(Boolean));
   }
 
   if (cmd === 'monkey') {

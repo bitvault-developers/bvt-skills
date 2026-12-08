@@ -3,10 +3,10 @@
 
 # BVT EYE &amp; HANDS
 
-<p align="center"><code>bvt-eye-and-hands</code> · version 1.7.0 · 1 skill · MIT licence · by the BitVault Founding Team</p>
+<p align="center"><code>bvt-eye-and-hands</code> · version 1.9.0 · 1 skill · MIT licence · by the BitVault Founding Team</p>
 <!-- bvt-docs:top:end -->
 
-A Claude plugin that lets Claude see and operate a real browser, to test, audit and automate **your own** websites and apps. It uses Playwright and runs headless by default.
+A Claude plugin that lets Claude see and operate a real browser, to test, audit and automate **your own** websites and apps. It uses Playwright and runs headless by default, or works in your own Chrome when you ask.
 
 ## What it does
 - **EYE, look and judge:** screenshots on desktop and phone, page errors, accessibility, speed, broken links, SEO, security headers, design and theme checks, visual changes since the last run, and Chromium, Firefox and WebKit side by side.
@@ -14,6 +14,9 @@ A Claude plugin that lets Claude see and operate a real browser, to test, audit 
 - **Whole app in one go:** a suite that checks every page and tells you what changed since the last run, auto-explore to find bugs you did not think of, and edge cases (API down, slow network, price 0, midnight).
 - **More than web pages:** API checks from an OpenAPI file, Electron and Tauri desktop apps, live price feeds and memory leaks, and a hand-off to Maestro for the same journey in a mobile app.
 - **Evidence, not claims:** one HTML + PDF report from everything that ran, and auto-repair that fixes only element targets when a button is renamed or moved, never the checks.
+- **In your own Chrome (new in 1.8):** with `--real-chrome` and the small companion extension it works in your everyday Chrome with your real sign-ins, and always shows three signs: an orange "BVT EYE & HANDS is working here" badge, Chrome's own "started debugging this browser" bar with **Cancel**, and an orange tab group. Cancel, the badge's **Stop**, Esc, Ctrl+C or `real-chrome.mjs stop` end it at once. See [`references/real-chrome.md`](skills/bvt-eye-and-hands/references/real-chrome.md).
+- **Plain-English steps (new in 1.9):** a flow step can be words like "click the Sign in button". The element is found from a saved answer, then by matching the page outline, then by Claude (text, then screenshot), and the answer is saved as a normal Playwright locator so the next run is free. Healing has a confidence score and asks instead of guessing. See [`references/plain-english.md`](skills/bvt-eye-and-hands/references/plain-english.md).
+- **New checks in 1.9:** seed-phrase, private-key and API-secret leaks; India DPDP and cookie consent; an OWASP ZAP baseline; wallet batch profiles (EIP-5792); exchange money maths in exact decimals; live-feed chaos (late, frozen, cut); passkeys; a Playwright upgrade guard; and nightly runs that park flaky jobs.
 
 ## Install
 
@@ -35,6 +38,7 @@ Ask Claude, for example:
 - Passwords, tokens and keys come from environment variables and are never printed or saved. Test accounts and test funds only: no real seed phrases, no live orders.
 - It asks before installing packages, using your accounts, deploying or pressing risky buttons.
 - Traces, videos and saved logins can hold private data: keep them out of git.
+- Real Chrome mode only on your own PC and only when you ask. Chrome's bar always shows, it never reconnects after you press Cancel, and it never touches a tab that Claude in Chrome or DevTools is using.
 
 MIT licence. BitVault Founding Team.
 
@@ -115,6 +119,8 @@ Typical users: Developers, testers, founders, designers, product managers and ag
 - “Find every broken link on my site.”
 - “Run an accessibility check and list the fixes.”
 - “My test is failing. Find out why and repair it.”
+- “Do it in my own Chrome.”
+- “Check my exchange page: balances, fees and the order book must add up.”
 
 ## What you get
 
@@ -202,8 +208,10 @@ Reference guides and scripts in the skill's folder. Claude reads or runs them on
 - [`references/modes.md`](skills/bvt-eye-and-hands/references/modes.md): The hybrid router
 - [`references/packs-crypto.md`](skills/bvt-eye-and-hands/references/packs-crypto.md): Packs for exchange, wallet and extension work
 - [`references/packs-platform.md`](skills/bvt-eye-and-hands/references/packs-platform.md): Packs for desktop, mobile, remote browsers, canvas and 3D
+- [`references/plain-english.md`](skills/bvt-eye-and-hands/references/plain-english.md): Plain-English steps: how an element is found, saved and healed
+- [`references/real-chrome.md`](skills/bvt-eye-and-hands/references/real-chrome.md): Real Chrome mode: setup, the three signs, every way to stop
 - [`references/safety.md`](skills/bvt-eye-and-hands/references/safety.md): Safety limits
-- [`references/status.md`](skills/bvt-eye-and-hands/references/status.md): Status of BVT EYE &amp; HANDS (version 1.7, 5 Dec 2026)
+- [`references/status.md`](skills/bvt-eye-and-hands/references/status.md): Status of BVT EYE &amp; HANDS (version 1.9, 8 Dec 2026)
 - [`references/suite-and-auto.md`](skills/bvt-eye-and-hands/references/suite-and-auto.md): The automatic layer: suite, app map, monkey test, resilience
 - [`references/test-runner.md`](skills/bvt-eye-and-hands/references/test-runner.md): Test project (`@playwright/test`)
 - [`scripts/api.mjs`](skills/bvt-eye-and-hands/scripts/api.mjs): API check from an OpenAPI 3 file: call each endpoint, check status and response shape. Read-only (GET) by default.
@@ -216,14 +224,16 @@ Reference guides and scripts in the skill's folder. Claude reads or runs them on
 - [`scripts/memory.mjs`](skills/bvt-eye-and-hands/scripts/memory.mjs): Per-app memory: a small file in the project that makes every later run faster and steadier.
 - [`scripts/notify.mjs`](skills/bvt-eye-and-hands/scripts/notify.mjs): Send a short result summary to Telegram, Slack, Discord or a GitHub issue. Sending is an outside action:
 - [`scripts/pw.mjs`](skills/bvt-eye-and-hands/scripts/pw.mjs): Runs the official Playwright command line from wherever Playwright is installed.
+- [`scripts/real-chrome.mjs`](skills/bvt-eye-and-hands/scripts/real-chrome.mjs): Real Chrome mode: `setup`, `status`, `stop` (stops every run now), `explain` (the three signs), `start`, `relay`, `quit`.
 - [`scripts/remote.mjs`](skills/bvt-eye-and-hands/scripts/remote.mjs): Cloudflare Browser Run helper: check your keys, list running remote browsers, get a Live View link,
 - [`scripts/report.mjs`](skills/bvt-eye-and-hands/scripts/report.mjs): Evidence pack: one HTML page (and a PDF with --pdf) from everything in the output folder.
+- [`scripts/selftest-real-chrome.mjs`](skills/bvt-eye-and-hands/scripts/selftest-real-chrome.mjs): Self-test of real Chrome mode: Chromium with the companion extension under a virtual screen, the three signs and every way to stop.
 - [`scripts/selftest.mjs`](skills/bvt-eye-and-hands/scripts/selftest.mjs): Self-test of BVT EYE &amp; HANDS. Starts a tiny demo site with known faults and checks that every command
 - [`scripts/sheet.mjs`](skills/bvt-eye-and-hands/scripts/sheet.mjs): Contact sheet: many screenshots in ONE image, with names. Reading one image costs far fewer tokens than reading ten.
 - [`scripts/suite.mjs`](skills/bvt-eye-and-hands/scripts/suite.mjs): One command for a whole app: run every page check, flow and API check in a suite file, make the report,
 - [`scripts/triage.mjs`](skills/bvt-eye-and-hands/scripts/triage.mjs): Reads a Playwright JSON report and says, for every failed test, what kind of failure it is and what to do.
 - [`scripts/with-server.mjs`](skills/bvt-eye-and-hands/scripts/with-server.mjs): Starts your dev server(s), waits until they answer, runs one command, then stops the servers.
-- Other folders: `evals/`, `lib/`, `templates/`
+- Other folders: `assets/` (the badge), `evals/`, `extension/` (the companion Chrome extension for real Chrome mode), `lib/`, `templates/`
 
 ## Works well with
 
@@ -246,6 +256,8 @@ Reference guides and scripts in the skill's folder. Claude reads or runs them on
 - **Can it test on Firefox and Safari engines?** Yes, Playwright runs Chromium, Firefox and WebKit.
 - **Do I need to know Playwright?** No. Claude writes and runs the scripts and explains the results.
 - **Can it test my wallet extension?** Yes, it can load your own extension build and test its screens and dApp connections.
+- **Can it work in my own Chrome?** Yes, from version 1.8, on your own PC, after you load its companion extension once. You always see the orange badge and Chrome's "started debugging" bar, and Cancel stops it at once.
+- **Do I have to write steps in code?** No. From version 1.9 a step can be plain English; Claude finds the element once and the next run replays it for free.
 - **Is it free?** Yes. It is open source under the MIT licence. Some skills use outside services or tools that have their own prices and licences; the page says so under What you need.
 - **Does it run by itself?** No. A skill only works when you ask Claude for something it covers. Scripts run only when you or Claude run them, and anything that changes the outside world waits for your OK.
 - **Where do my keys and passwords go?** They stay on your computer. Skills read keys from environment variables and never print them or write them into files.

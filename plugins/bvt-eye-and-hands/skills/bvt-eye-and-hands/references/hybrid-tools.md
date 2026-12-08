@@ -12,7 +12,11 @@ Use a tool only if it is connected in this session. If it is not, do the Playwri
 | CoinGecko | price reference | Compare a price shown in the UI with the reference inside a tolerance (for example 1 percent). Prices move: never demand an exact match. |
 | Gmail / mailbox | OTP and verify-email flows | Only the user's own TEST inbox, only when they say so. Find the newest code mail, take the code, continue the flow. |
 | GitHub Actions | nightly runs | `templates/github-actions.yml`. A scheduled task can read the last run and send a morning summary. |
+| Claude API (user's key) | gears 3 and 4 of plain-English steps run unattended | `ANTHROPIC_API_KEY` set: a step that word matching cannot solve is sent to the Messages API (page outline, then screenshot). Without a key, the agent in chat answers instead (`hands.mjs solve`). |
+| Chrome DevTools MCP | deep debugging | Chrome 149+ (stable since June 2026): heap snapshot queries, logpoints, performance insights, virtual WebAuthn. Use it next to `eye memory` and `triage.mjs` for a hard leak or a slow page; run it with `--no-javascript-evaluation` on pages you do not trust. Passkeys in flows are built in (`passkey` step). |
+| Allure 3 | test history and trends | `suite.mjs --nightly` writes `allure-results`; `npx allure generate` makes the report (quality gates, flaky marks, history). |
 | Claude in Chrome | the user's real logged-in browser | For a site that needs their real session and that they asked you to use. Read mostly. Ask before any action that changes data. |
+| BVT real Chrome mode | the same real browser, through BVT's own extension and scripts | `--real-chrome` on the user's PC (references/real-chrome.md). Chrome shows "BVT EYE & HANDS" started debugging this browser (Claude in Chrome shows the same bar with "Claude"). BVT refuses any tab in Claude's group, so both can run side by side in different tabs. |
 | Built-in browser pane | a visible browser inside the desktop app | Good when the user wants to watch. |
 | Desktop computer use | OS-level screens | File pickers, native dialogs, desktop app windows that Playwright cannot reach. |
 

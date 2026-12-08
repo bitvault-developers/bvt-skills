@@ -1,6 +1,14 @@
 // Test wallet for flows: announces itself by EIP-6963 and window.ethereum and forwards calls to a LOCAL test chain.
 // No extension, no popup, works headless. It refuses any chain that is not on this machine.
 const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/;
+// How the wallet answers EIP-5792 batch calls (wallet_sendCalls). Pick with "wallet": { "profile": "..." } or --wallet-profile.
+export const PROFILES = {
+  basic: { batch: 'none', about: 'no batch support at all (the method is unknown)' },
+  'old-wallet': { batch: 'none', about: 'an older wallet: every wallet_* batch method answers 4200 "not supported"' },
+  'metamask-13': { batch: 'refuse', about: 'MetaMask 13.x on a chain without EIP-7702 (like Anvil): no atomic capability, wallet_sendCalls answers 5710 without asking the user' },
+  'smart-account': { batch: 'supported', about: 'a smart account: atomic batching supported; calls run and wallet_getCallsStatus returns receipts' },
+  upgradeable: { batch: 'ready', about: 'an EIP-7702 wallet that can upgrade: atomic "ready"; rejecting the upgrade answers 5750' },
+};
 
 async function rpc(url, method, params) {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params: params ?? [] }) });
@@ -13,9 +21,13 @@ export async function installWallet(context, opts = {}) {
   let account = opts.account || process.env.TEST_ACCOUNT;
   if (!account) { const a = await rpc(url, 'eth_accounts').catch((e) => ({ error: { message: e.message } })); if (a.error || !a.result || !a.result.length) throw new Error(`No test chain answers at ${url} (${a.error ? a.error.message : 'no unlocked account'}). Start one first, for example: anvil`); account = a.result[0]; }
   const calls = []; const rejects = new Set();
+  const profile = String(opts.profile || process.env.BVT_WALLET_PROFILE || 'basic');
+  if (!PROFILES[profile]) throw new Error(`Unknown wallet profile "${profile}". Use: ${Object.keys(PROFILES).join(', ')}`);
+  const bundles = new Map(); const chainIdOf = async () => { const c = await rpc(url, 'eth_chainId').catch(() => ({})); return c.result || '0x7a69'; };
   await context.exposeFunction('__bvtWalletRpc', async (method, params) => {
     calls.push({ method, params });
-    if (rejects.delete(method)) return { error: { code: 4001, message: 'User rejected the request.' } };
+    if (rejects.delete(method)) return { error: { code: method === 'wallet_sendCalls' && profile === 'upgradeable' ? 5750 : 4001, message: method === 'wallet_sendCalls' && profile === 'upgradeable' ? 'The user rejected the account upgrade.' : 'User rejected the request.' } };
+    if (/^wallet_(getCapabilities|sendCalls|getCallsStatus|showCallsStatus)$/.test(method)) return batchCall(method, params);
     if (method === 'eth_requestAccounts' || method === 'eth_accounts') return { result: [account] };
     if (method === 'wallet_requestPermissions') return { result: [{ parentCapability: 'eth_accounts' }] };
     if (method === 'wallet_switchEthereumChain' || method === 'wallet_addEthereumChain') return { result: null };
@@ -27,6 +39,29 @@ export async function installWallet(context, opts = {}) {
       return r;
     } catch (e) { return { error: { code: -32603, message: `Test chain did not answer: ${e.message}` } }; }
   });
+  // EIP-5792 (wallet_sendCalls) as different real wallets answer it. Error codes from EIP-5792 v2.0.0.
+  async function batchCall(method, params) {
+    const p = PROFILES[profile]; const cid = await chainIdOf();
+    if (p.batch === 'none') return method === 'wallet_getCapabilities' && profile === 'basic' ? { error: { code: -32601, message: `the method ${method} does not exist/is not available` } } : { error: { code: 4200, message: 'The requested method is not supported by this wallet.' } };
+    if (method === 'wallet_getCapabilities') return { result: { [cid]: p.batch === 'refuse' ? {} : { atomic: { status: p.batch === 'ready' ? 'ready' : 'supported' } } } };
+    if (method === 'wallet_showCallsStatus') return bundles.has(params && params[0]) ? { result: null } : { error: { code: 5730, message: 'Unknown bundle id.' } };
+    if (method === 'wallet_getCallsStatus') {
+      const b = bundles.get(params && params[0]); if (!b) return { error: { code: 5730, message: 'Unknown bundle id.' } };
+      const receipts = []; for (const h of b.hashes) { const r = await rpc(url, 'eth_getTransactionReceipt', [h]).catch(() => ({})); if (r.result) receipts.push(r.result); }
+      const failed = receipts.some((r) => r.status === '0x0');
+      return { result: { version: '2.0.0', id: b.id, chainId: cid, status: receipts.length < b.hashes.length ? 100 : failed ? 500 : 200, atomic: true, receipts } };
+    }
+    // wallet_sendCalls
+    if (p.batch === 'refuse') return { error: { code: 5710, message: `EIP-7702 not supported on chain: ${cid}` } }; // MetaMask 13.x on a chain without EIP-7702 (for example Anvil 0x7a69)
+    const req = (params && params[0]) || {};
+    if (req.chainId && String(req.chainId).toLowerCase() !== String(cid).toLowerCase()) return { error: { code: 5710, message: `Unsupported chain id: ${req.chainId}` } };
+    if (!Array.isArray(req.calls) || !req.calls.length) return { error: { code: -32602, message: 'calls must be a non-empty list' } };
+    if (req.id && bundles.has(req.id)) return { error: { code: 5720, message: 'Duplicate bundle id.' } };
+    const hashes = [];
+    for (const c of req.calls) { const r = await rpc(url, 'eth_sendTransaction', [{ from: req.from || account, to: c.to, data: c.data, value: c.value }]); if (r.error) return r; hashes.push(r.result); }
+    const id = req.id || `0x${[...crypto.getRandomValues(new Uint8Array(32))].map((x) => x.toString(16).padStart(2, '0')).join('')}`; bundles.set(id, { id, hashes });
+    return { result: { id } };
+  }
   await context.addInitScript(() => {
     const listeners = {};
     const provider = {
@@ -41,5 +76,5 @@ export async function installWallet(context, opts = {}) {
     window.addEventListener('eip6963:requestProvider', announce); announce();
     if (!window.ethereum) window.ethereum = provider;
   });
-  return { account, rpc: url, calls, rejectNext: (m) => rejects.add(m) };
+  return { account, rpc: url, calls, profile, rejectNext: (m) => rejects.add(m) };
 }

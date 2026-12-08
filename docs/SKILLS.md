@@ -38,7 +38,7 @@ Tap a name to open its page.
 
 ## [BVT EYE &amp; HANDS](../plugins/bvt-eye-and-hands)
 
-`bvt-eye-and-hands` · version 1.7.0 · 1 skill. BVT EYE &amp; HANDS lets Claude see and operate a real browser with Playwright, a free browser automation tool. Claude opens your pages, clicks, types, takes screenshots and reads errors, the same way a careful tester would.
+`bvt-eye-and-hands` · version 1.9.0 · 1 skill. BVT EYE &amp; HANDS lets Claude see and operate a real browser with Playwright, a free browser automation tool. Claude opens your pages, clicks, types, takes screenshots and reads errors, the same way a careful tester would.
 
 | | Skill | What it does |
 |---|---|---|

@@ -1,0 +1,21 @@
+# .github/workflows/zap-baseline.yml - OWASP ZAP baseline scan of YOUR OWN staging site (passive only: it reads, never attacks).
+# Set the repository variable STAGING_URL (Settings -> Variables). Only scan sites you own or are allowed to test.
+name: zap-baseline
+on:
+  schedule:
+    - cron: '0 21 * * 1' # Monday 02:30 India time
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZAP baseline (passive)
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: ${{ vars.STAGING_URL }}
+          allow_issue_writing: true   # one GitHub issue with the findings, updated each run
+          fail_action: false          # report, do not block; make it true once the list is clean

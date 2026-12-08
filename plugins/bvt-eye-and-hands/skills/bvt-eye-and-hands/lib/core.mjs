@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { setupStop, installContext, wrapPage, requestStop, signal, onStop, isStopped, removeBadges, EXPLAIN } from './signs.mjs';
+import { DEFAULT_PORT as RELAY_PORT, RELAY_DIR, readRelayFile, health as relayHealth, relayStatus } from './relay.mjs';
 
 export const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DEPS_DIR = path.join(os.homedir(), '.bvt-eye-and-hands'); // optional extra packages live here
@@ -134,7 +136,8 @@ async function launchElectron(pw, flags) {
   const env = { ...process.env }; let xvfb = null;
   if (process.platform === 'linux' && !hasDisplay()) { xvfb = await startXvfb(); env.DISPLAY = xvfb.display; }
   let app; try { app = await pw._electron.launch({ executablePath, args, env, timeout: 45000 }); } catch (e) { xvfb?.kill(); throw new Error(`Could not start the Electron app: ${String(e.message).split('\n')[0]}`); }
-  try { const w = await app.firstWindow({ timeout: 30000 }); await w.waitForLoadState('load').catch(() => {}); } catch (e) { await app.close().catch(() => {}); xvfb?.kill(); throw new Error(`The Electron app opened no window in 30 s: ${String(e.message).split('\n')[0]}`); }
+  setupStop(flags, { badge: false }); // the stop controller (Ctrl+C, STOP file) works for desktop apps too; no badge in an app window
+  try { const w = await app.firstWindow({ timeout: 30000 }); wrapPage(w); await w.waitForLoadState('load').catch(() => {}); } catch (e) { await app.close().catch(() => {}); xvfb?.kill(); throw new Error(`The Electron app opened no window in 30 s: ${String(e.message).split('\n')[0]}`); }
   const real = app.context(); let warned = false;
   const context = new Proxy(real, { get(t, k) {
     if (k === 'newPage') return async () => app.windows()[0] || app.firstWindow(); // one app window: every check uses it
@@ -147,10 +150,113 @@ async function launchElectron(pw, flags) {
   return { pw, browser, browserName: 'chromium', headed: true, electron: app };
 }
 
+// ---------- the badge and the stop controller for every mode (lib/signs.mjs) ----------
+function badgeWanted(flags, byDefault) {
+  if (flags['no-badge'] || flags.badge === 'off' || process.env.BVT_BADGE === '0') return false;
+  if (flags.badge || process.env.BVT_BADGE === '1') return true;
+  return byDefault;
+}
+function withSigns(browser, flags, { badge, idleMinutes = 0, guardClose = true } = {}) {
+  setupStop(flags, { badge, idleMinutes });
+  const orig = browser.newContext.bind(browser); // every context a script opens gets the gate (and the badge when on)
+  browser.newContext = async (o) => installContext(await orig(o), { badge });
+  if (guardClose) {
+    let closing = false; const close = browser.close.bind(browser);
+    browser.close = async (...a) => { closing = true; return Promise.race([close(...a), new Promise((r) => setTimeout(r, 5000))]); };
+    browser.on('disconnected', () => { if (!closing) requestStop('browser_closed'); });
+  }
+  return browser;
+}
+
+// ---------- real Chrome mode (--real-chrome): your own Chrome through the companion extension ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function ensureRelay(port = RELAY_PORT, { quiet = false } = {}) {
+  if (!(await relayHealth(port))) {
+    const logFile = path.join(RELAY_DIR, 'relay.log'); fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    const fd = fs.openSync(logFile, 'a');
+    const child = spawn(process.execPath, [path.join(SKILL_DIR, 'scripts', 'real-chrome.mjs'), 'relay', '--port', String(port)], { detached: true, stdio: ['ignore', fd, fd], windowsHide: true });
+    child.unref();
+    for (let i = 0; i < 40 && !(await relayHealth(port)); i++) await sleep(150);
+    if (!(await relayHealth(port))) throw new Error(`Could not start the BVT relay on 127.0.0.1:${port}. Another program may use that port: pick another with --port, and set the same port in the extension's options. Log: ${logFile}`);
+    if (!quiet) console.error(`[eye&hands] Started the BVT relay on 127.0.0.1:${port} (it keeps running; stop it with: node real-chrome.mjs quit)`);
+  }
+  const f = readRelayFile();
+  if (!f || f.port !== port || !f.token) throw new Error(`A relay answers on port ${port}, but ~/.bvt-eye-and-hands/relay.json does not match it (${path.join(RELAY_DIR, 'relay.json')}). Stop it (node real-chrome.mjs quit) and try again.`);
+  return f;
+}
+export async function waitForExtension(port, token, seconds = 45) {
+  let st = await relayStatus(port, token); if (st && st.extension) return st;
+  console.error(`[eye&hands] Waiting for the BVT EYE & HANDS extension in your Chrome (up to ${seconds} s). Click its orange eye icon in Chrome's toolbar to connect at once.\n            Not installed yet? Run: node "${path.join(SKILL_DIR, 'scripts', 'real-chrome.mjs')}" setup`);
+  const end = Date.now() + seconds * 1000;
+  while (Date.now() < end) { await sleep(500); st = await relayStatus(port, token); if (st && st.extension) return st; }
+  throw new Error('The BVT EYE & HANDS extension did not connect. Check: Chrome is open, the extension is loaded and turned on (chrome://extensions), and its port matches (options page). Setup steps: node real-chrome.mjs setup');
+}
+
+async function launchRealChrome(pw, flags) {
+  const port = Number(flags.port || process.env.BVT_RELAY_PORT || RELAY_PORT);
+  const { token } = await ensureRelay(port);
+  await waitForExtension(port, token, Number(flags['wait-ext'] || 45));
+  const badge = badgeWanted(flags, true);
+  setupStop(flags, { badge, idleMinutes: 10 });
+  const control = new WebSocket(`ws://127.0.0.1:${port}/control?token=${token}`);
+  await new Promise((res, rej) => { control.onopen = res; control.onerror = () => rej(new Error('Could not open the relay control channel.')); setTimeout(() => rej(new Error('The relay control channel did not open in 5 s.')), 5000); });
+  let closing = false;
+  control.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'stopped') requestStop(m.by); else if (m.type === 'signal') signal(m.by); else if (m.type === 'tab_closed' && !closing) requestStop('tab_closed');
+  };
+  onStop((by) => { try { control.send(JSON.stringify({ type: 'stopping', by })); } catch { /* relay gone */ } });
+  const mode = flags.tab === 'active' || flags.tab === 'current' ? 'active' : 'new';
+  let browser;
+  try { browser = await pw.chromium.connectOverCDP(`ws://127.0.0.1:${port}/cdp?token=${token}&tab=${mode}${flags['keep-tabs'] ? '&keep=1' : ''}`, { timeout: 30000 }); }
+  catch (e) {
+    try { control.close(); } catch { /* fine */ }
+    const m = String(e.message);
+    const why = (m.match(/(BUSY:[^\n"]+|CANCELLED:[^\n"]+|BVT EYE & HANDS cannot control[^\n"]+|No active tab[^\n"]+)/) || [])[1];
+    if (why) throw new Error(why.replace(/\\"/g, '"'));
+    if (/409/.test(m)) throw new Error('Another BVT EYE & HANDS run is using your real Chrome right now. Wait for it to finish, or stop it: node real-chrome.mjs stop');
+    if (/503/.test(m)) throw new Error('The BVT EYE & HANDS extension is not connected. Setup steps: node real-chrome.mjs setup');
+    throw new Error(`Could not connect to your Chrome through the relay: ${m.split('\n')[0]}`);
+  }
+  const real = browser.contexts()[0];
+  await installContext(real, { badge });
+  if (!process.env.BVT_QUIET_SIGNS) console.error(`[eye&hands] Working in your own Chrome. You will see an orange "BVT EYE & HANDS is working here" badge and Chrome's bar "BVT EYE & HANDS" started debugging this browser.\n            To stop: Stop on the badge, Cancel on Chrome's bar, Ctrl+C here, or: node real-chrome.mjs stop`);
+  const owned = new Set(); let handed = false; let warned = false;
+  const makeCtx = (o = {}) => {
+    const mine = new Set();
+    if (!warned && (o.storageState || o.isMobile || o.userAgent || o.locale || o.timezoneId || o.recordHar || o.geolocation || o.colorScheme)) { warned = true; console.error('[eye&hands] Real Chrome mode uses your Chrome as it is (your logins, language, device and settings). Saved-login, device, locale, location, dark-mode and HAR options are ignored; only a window size is applied.'); }
+    const size = o.viewport && !(o.viewport.width === 1440 && o.viewport.height === 900) ? o.viewport : null;
+    return new Proxy(real, { get(t, k) {
+      if (k === 'newPage') return async () => {
+        let p; if (mode === 'active' && !handed && real.pages()[0]) { handed = true; p = real.pages()[0]; } else { p = await real.newPage(); owned.add(p); mine.add(p); }
+        if (size) await p.setViewportSize(size).catch(() => {}); return p;
+      };
+      if (k === 'close') return async () => { if (!isStopped()) for (const p of mine) { await p.close().catch(() => {}); owned.delete(p); } mine.clear(); };
+      const v = Reflect.get(t, k, t); return typeof v === 'function' ? v.bind(t) : v;
+    } });
+  };
+  const ctx0 = makeCtx();
+  browser.on('disconnected', () => { if (!closing) requestStop('browser_closed'); });
+  const wrapped = {
+    realChrome: true, isConnected: () => browser.isConnected(), version: () => browser.version(), browserType: () => browser.browserType(),
+    contexts: () => [ctx0], newContext: async (o) => makeCtx(o), on: (...a) => browser.on(...a), once: (...a) => browser.once(...a),
+    close: async () => {
+      if (closing) return; closing = true;
+      if (!isStopped()) for (const p of owned) await p.close().catch(() => {}); // tabs it opened close; after a stop they stay so you can see where it stopped
+      await removeBadges(real.pages().filter((p) => !owned.has(p)));
+      try { control.close(); } catch { /* fine */ }
+      await Promise.race([browser.close(), sleep(3000)]).catch(() => {});
+    },
+  };
+  return { pw, browser: wrapped, browserName: 'chromium', headed: true, remote: false, realChrome: true };
+}
+export const SIGNS_EXPLAIN = EXPLAIN;
+
 export async function launch(flags = {}) {
   ACTIVE = { network: flags.network, cpu: flags.cpu };
   const pw = loadPlaywright();
   if (flags.electron || process.env.BVT_ELECTRON) return launchElectron(pw, { ...flags, electron: flags.electron || process.env.BVT_ELECTRON });
+  if (flags['real-chrome'] || process.env.BVT_REAL_CHROME === '1') return launchRealChrome(pw, flags);
   const name = flags.browser || process.env.BVT_BROWSER || 'chromium';
   if (!pw[name]) throw new Error(`Unknown browser "${name}". Use chromium, firefox or webkit.`);
   // A browser that already runs somewhere (remote grid, the user's PC, a local Chrome with a debugging port).
@@ -169,6 +275,8 @@ export async function launch(flags = {}) {
     if (flags['live-view'] && (flags.remote || process.env.BVT_REMOTE) === 'cloudflare') { // a link to watch (and take over) the remote browser
       try { const c = browser.contexts()[0] || (await browser.newContext()); const p = c.pages()[0] || (await c.newPage()); const s = await c.newCDPSession(p); const v = await s.send('Cloudflare.getLiveView', { mode: 'tab', expiresInMs: 600000 }); console.log(`Live View (watch the remote browser, 10 minutes): ${v.devtoolsFrontendUrl}`); } catch (e) { console.error(`[eye&hands] Live View not available: ${String(e.message).split('\n')[0]}`); }
     }
+    const local = /^(https?|wss?):\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(String(cdp || ws));
+    withSigns(browser, flags, { badge: badgeWanted(flags, local) }); // a Chrome on this PC shows the badge; a cloud browser does not (--badge turns it on)
     return { pw, browser, browserName: cdp ? 'chromium' : name, headed: false, remote: true };
   }
   let headed = Boolean(flags.headed) || process.env.BVT_HEADED === '1';
@@ -179,6 +287,7 @@ export async function launch(flags = {}) {
   const channel = flags.channel || process.env.BVT_CHANNEL; if (channel) opts.channel = channel;
   if (flags.slowmo) opts.slowMo = Number(flags.slowmo);
   const browser = await pw[name].launch(opts);
+  withSigns(browser, flags, { badge: badgeWanted(flags, headed) }); // headed = a person may be watching: show the badge
   return { pw, browser, browserName: name, headed };
 }
 

@@ -38,6 +38,18 @@ Use these to check that the skill loads when it should and stays quiet when it s
 32. Turn my web login test into a Maestro test for the app
 33. What does my trade page show when the price API returns 0?
 34. Test the buy flow for these 20 coin pairs
+35. Run my login check in my own Chrome where I am already signed in
+36. What is this orange "BVT EYE & HANDS is working here" badge on my tab?
+37. Chrome says "BVT EYE & HANDS" started debugging this browser, what does Cancel do?
+38. Stop the BVT run in my Chrome right now
+39. Write the login test in plain English, I don't know the selectors
+40. Does my exchange lose a cent when I place and cancel an order?
+41. What does my trading page show when the price feed freezes?
+42. Check my site for leaked seed phrases or API keys
+43. Is our cookie banner OK for India's DPDP rules?
+44. Test passkey login on staging
+45. Run the whole suite every night and tell me only what is new
+46. We are upgrading Playwright, what will break?
 35. How fast is my site on a slow 3G phone?
 36. Add end-to-end tests to my Tauri wallet desktop app
 37. Run my staging check in a Cloudflare remote browser and let me watch it
@@ -70,4 +82,4 @@ Use these to check that the skill loads when it should and stays quiet when it s
 
 ## Task checks (the real regression test)
 
-`node scripts/selftest.mjs` runs 85 checks (81 without Electron installed for the skill) (fewer on Firefox and WebKit, where Chromium-only checks are skipped: `BVT_BROWSER=firefox node scripts/selftest.mjs`) against a built-in demo site with planted faults. Run it after every change to the skill and after every Playwright upgrade. A change is good only if all checks still pass.
+`node scripts/selftest.mjs` runs 103 checks (99 without Electron installed for the skill; the real Chrome part runs `selftest-real-chrome.mjs`, 14 checks, and skips itself where no screen or full Chromium is available) (fewer on Firefox and WebKit, where Chromium-only checks are skipped: `BVT_BROWSER=firefox node scripts/selftest.mjs`) against a built-in demo site with planted faults. Run it after every change to the skill and after every Playwright upgrade. A change is good only if all checks still pass.

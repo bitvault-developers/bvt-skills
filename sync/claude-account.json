@@ -1,7 +1,7 @@
 {
  "tool": "claude_sync.py 1.2.1",
- "generatedAt": "2026-12-06T17:57:37+00:00",
- "accountSyncedAt": "2026-12-06T17:55:44+00:00",
+ "generatedAt": "2026-12-08T05:36:22+00:00",
+ "accountSyncedAt": "2026-12-07T23:13:28+00:00",
  "summary": {
   "ownSkills": 139,
   "ownPlugins": 2,
@@ -542,7 +542,7 @@
    "files": 1,
    "public": "bvt-rtl-layout",
    "plugin": "bvt-i18n-playbooks",
-   "repoUpdated": "2026-11-22T05:14:39+05:30",
+   "repoUpdated": "2026-12-08T02:48:49+05:30",
    "changedSinceLastSync": false,
    "status": "in_sync",
    "note": "GitHub copy is up to date."
@@ -729,9 +729,9 @@
   },
   {
    "name": "bvt-eye-and-hands",
-   "updatedAt": "2026-12-06T17:27:49.587876Z",
-   "hash": "15aef0a17624",
-   "files": 76,
+   "updatedAt": "2026-12-07T23:12:46.357839Z",
+   "hash": "a72278b8aa25",
+   "files": 101,
    "public": "bvt-eye-and-hands",
    "plugin": "bvt-eye-and-hands",
    "repoUpdated": "2026-12-05T18:55:48+05:30",
@@ -809,7 +809,7 @@
    "public": "bvt-security-audit",
    "plugin": "bvt-security",
    "repoUpdated": "2026-12-06T17:36:21+05:30",
-   "changedSinceLastSync": true,
+   "changedSinceLastSync": false,
    "pin": "d5f32a0",
    "status": "in_sync",
    "note": "The Claude copy loads the latest GitHub version."
@@ -822,7 +822,7 @@
    "public": null,
    "plugin": null,
    "repoUpdated": null,
-   "changedSinceLastSync": true,
+   "changedSinceLastSync": false,
    "status": "old_name",
    "note": "Old name of bvt-stop-rea. Remove it from Claude so only the new one stays."
   },
@@ -1848,9 +1848,9 @@
    },
    {
     "name": "bvt-eye-and-hands",
-    "version": "1.7.0",
+    "version": "1.9.0",
     "skills": 1,
-    "description": "BVT EYE & HANDS: Claude sees and operates a real browser to test, audit and automate your own websites, web apps, Electron and Tauri desktop apps, wallet extensions, dApps and APIs with Playwright. Screenshots, errors, accessibility, speed, SEO, security, visual and cross-browser checks, login, 2FA, email-code and two-user flows, reports, and auto-repair of broken tests."
+    "description": "BVT EYE & HANDS: Claude sees and operates a real browser to test, audit and automate your own websites, web apps, Electron and Tauri desktop apps, wallet extensions, dApps and APIs with Playwright, also in your own Chrome with an orange working badge, Chrome's debugging bar and Stop. Steps can be plain English. Screenshots, errors, accessibility, speed, SEO, security, secret and seed-phrase leaks, consent, visual and cross-browser checks, login, 2FA, email-code, passkey and multi-user flows, wallet batch and exchange-maths checks, nightly suites, reports, and auto-repair of broken tests."
    },
    {
     "name": "bvt-i18n-playbooks",

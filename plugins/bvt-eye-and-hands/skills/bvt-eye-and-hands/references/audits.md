@@ -30,6 +30,14 @@ Check many pages with `--sitemap https://site/sitemap.xml` or `--crawl 20` (same
 
 Desktop apps: with `--electron` these audits run inside the app window: look (one window picture), marks, errors, a11y, perf, design, visual, memory, resilience, ws, electron. Website-only audits (links, seo, security, responsive, consent, pwa, map, browsers, lighthouse, i18n) are refused with a clear message; run them on the app's web build URL instead.
 
+## New in 1.9
+
+| Audit | What it checks | Notes |
+|---|---|---|
+| `leaks` | seed phrases (12-24 BIP-39 words in a row), private keys (PEM, 64-hex next to a key-like name), AWS, Stripe, GitHub, Slack, Telegram, Anthropic, OpenAI, SendGrid secrets in localStorage, sessionStorage, IndexedDB, script-readable cookies, every script and JSON response, the console and request URLs. Login tokens in storage and Firebase web keys are NOTE | values are masked; a transaction hash is not a key. Offline: `eye.mjs leaks --har recording.har` |
+| `dpdp` | the consent check made stricter for India's DPDP Rules: no tracker before a choice, a privacy-notice link on the first screen, Reject next to Accept, no tracker or third-party cookie after Reject, a "cookie settings / withdraw" control, page language | evidence, not legal advice; notice and consent duties apply from about May 2027 |
+| `zap` | OWASP ZAP baseline: a passive scan of your own site (headers, cookies, info leaks), High/Medium/Low counts and the HTML report | needs Docker; without it, it prints the command and `templates/zap-baseline.yml` (GitHub Action) |
+
 ## Real-world conditions (any audit)
 
 `--network slow3g|3g|4g|offline` (or `down/up/latency` like `1000/500/200` in kbit/s and ms) and `--cpu 4` (4 times slower) slow the browser down; Chromium only, except `offline`. Use them with `perf`, `look`, `resilience`, `ws` and flows to see the app the way a user on a cheap phone and a weak mobile network sees it. The perf report says when it was slowed down. `--geo 28.61,77.21` sets the location; `--permissions notifications,clipboard-read` grants permissions.

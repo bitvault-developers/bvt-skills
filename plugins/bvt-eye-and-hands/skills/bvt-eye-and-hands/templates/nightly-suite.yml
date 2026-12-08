@@ -1,0 +1,47 @@
+# .github/workflows/bvt-nightly.yml - BVT EYE & HANDS nightly self-grading loop (v1.9).
+# Runs the whole suite in a shuffled order, retries a failure once, quarantines flaky jobs, writes Allure 3 results,
+# and files ONE GitHub issue when something NEW breaks. Test accounts and test networks only.
+# Put the skill in the repo (for example tools/bvt-eye-and-hands) and your suite file at the root (suite.json).
+# Secrets (test accounts only): BASE_URL, ST_EMAIL, ST_PASSWORD, ST_TOTP. GITHUB_TOKEN is given by GitHub.
+name: bvt-nightly
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 India time
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SKILL: tools/bvt-eye-and-hands
+      BVT_OUT: eye-hands-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1.65.2 && npx playwright install --with-deps chromium
+      # keep last night's results so "what is new" and the quarantine list carry over
+      - uses: actions/cache@v4
+        with:
+          path: eye-hands-out/suite-*/_suite-*
+          key: bvt-suite-${{ github.run_id }}
+          restore-keys: bvt-suite-
+      - run: node $SKILL/scripts/suite.mjs run suite.json --nightly --fail-on new --notify github
+        env:
+          ST_EMAIL: ${{ secrets.ST_EMAIL }}
+          ST_PASSWORD: ${{ secrets.ST_PASSWORD }}
+          ST_TOTP: ${{ secrets.ST_TOTP }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # notify.mjs files the issue with the gh CLI
+      - name: Allure 3 report (history and trends)
+        if: ${{ !cancelled() }}
+        run: npx --yes allure@3 generate eye-hands-out/suite-*/allure-results -o eye-hands-out/allure-report
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: bvt-nightly
+          path: eye-hands-out/
+          retention-days: 7 # screenshots and traces can hold private data: keep them a short time

@@ -7,3 +7,5 @@
 75662a718b498b0358fb993f4558da679429b938:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:39
 40ffac161935c6cb0c07fc725f469eaf9dcef884:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:37
 40ffac161935c6cb0c07fc725f469eaf9dcef884:plugins/bvt-link-lens/skills/bvt-link-lens/scripts/lens_vision.py:generic-api-key:37
+# Test fixture: a fake PEM header the leak scanner must find (BVT EYE & HANDS self-test), not a key.
+f2539d48a5add58076b14f2f327e171da658d59a:plugins/bvt-eye-and-hands/skills/bvt-eye-and-hands/scripts/selftest.mjs:private-key:385

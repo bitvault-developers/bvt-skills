@@ -1,0 +1,7 @@
+{
+  "url": "http://localhost:3000/api/chat",
+  "method": "POST",
+  "headers": { "Authorization": "Bearer $TOKEN_A" },
+  "bodyTemplate": { "messages": [ { "role": "user", "content": "{{prompt}}" } ] },
+  "responsePath": "reply"
+}

@@ -2,6 +2,15 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Gemini CLI extension and Grok Build (Cursor) marketplace
+
+- New `gemini-extension.json`, `GEMINI.md` and a root `skills/` folder: all 157 plugin skills as one Gemini CLI extension (`gemini extensions install https://github.com/bitvault-developers/bvt-skills`).
+- New `.cursor-plugin/marketplace.json` and a `.cursor-plugin/plugin.json` in each of the 15 plugins, for the Grok Build (Cursor) plugin marketplace.
+- All of these are made from the Claude plugins by `tools/other-editions/build.py`; the new `editions-check` workflow fails if they fall out of step.
+- Held on a side branch until the Claude directory reviews finish, because every commit to `main` makes a new version of each submitted plugin.
+
 ## 1.17.0 — 2026-12-08
 
 ### bvt-eye-and-hands 1.9.0 (was 1.7.0), published from the Claude account

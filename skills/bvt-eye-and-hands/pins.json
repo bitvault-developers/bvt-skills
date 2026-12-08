@@ -1,0 +1,50 @@
+{
+  "checked": "2026-12-05",
+  "realChrome": { "extension": "1.8.0", "extensionId": "jjcmopaekioajolbekbnfomfmgommmdl", "minimumChrome": "125", "relayPort": 47321 },
+  "note": "Versions this skill was written for. scripts/freshness-check.mjs compares them with the newest releases. Bump a pin only after the self-test passes.",
+  "testedWith": {
+    "playwright": "1.65.2 and 1.63.0 (real Chrome mode v1.8 and v1.9 features: 1.63.0 with Chromium 158)",
+    "node": "22"
+  },
+  "npm": {
+    "playwright": "1.65.2",
+    "@playwright/test": "1.65.2",
+    "@playwright/cli": "0.1.25",
+    "@playwright/mcp": "0.0.86",
+    "chrome-devtools-mcp": "1.15.0",
+    "axe-core": "4.14.1",
+    "@axe-core/playwright": "4.14.1",
+    "@synthetixio/synpress": "4.1.2",
+    "@cloudflare/playwright": "1.4.0",
+    "lighthouse": "13.7.0",
+    "@tenkeylabs/dappwright": "2.13.20",
+    "firebase-tools": "15.38.1",
+    "electron": "45.6.1",
+    "allure": "3.33.0",
+    "@scure/bip39": "2.4.0"
+  },
+  "github": {
+    "lackeyjb/playwright-skill": "v5.0.0",
+    "mobile-dev-inc/Maestro": "2.13.0"
+  },
+  "wdio": {
+    "note": "Tauri desktop tests (init-tauri). The line is picked from the app's Tauri version: 1.5.1 builds with Tauri up to 2.12 (gtk 0.18) and needs WebdriverIO 9; Tauri 2.13+ (gtk 0.19) needs the 2.0.0-next line, proven with WebdriverIO 10.2.0.",
+    "esbuild": "0.28.2",
+    "forTauriUpTo2_12": {
+      "npm": "1.5.1",
+      "crate": "1.5.1",
+      "cli": "9.33.1"
+    },
+    "forTauri2_13Plus": {
+      "npm": "2.0.0-next.1",
+      "crate": "2.0.0-next.1",
+      "cli": "10.2.0"
+    }
+  },
+  "cargo": {
+    "tauri-driver": "2.2.0",
+    "tauri": "2.13.0",
+    "tauri-plugin-wdio": "2.0.0-next.1",
+    "tauri-plugin-wdio-webdriver": "2.0.0-next.1"
+  }
+}

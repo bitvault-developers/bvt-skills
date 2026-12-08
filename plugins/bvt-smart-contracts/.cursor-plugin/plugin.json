@@ -1,0 +1,23 @@
+{
+  "name": "bvt-smart-contracts",
+  "description": "7 smart contract and wallet-connection playbooks: ethers v6, safe upgrades, EVM storage surgery, pre-audit checklist, dapp connectivity (EIP-6963, WalletConnect), MetaMask fixes and Manifest V3 extension limits.",
+  "version": "1.0.0",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-smart-contracts#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "solidity",
+    "evm",
+    "ethers",
+    "smart-contracts",
+    "security",
+    "metamask",
+    "walletconnect"
+  ],
+  "skills": "skills/",
+  "logo": ".claude-plugin/icon.png"
+}

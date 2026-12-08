@@ -1,0 +1,21 @@
+{
+  "name": "bvt-save-token",
+  "description": "BVT SAVE TOKEN: saves Claude usage with short replies, diff-only code, chat handoff notes and a setup audit.",
+  "version": "1.0.0",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-save-token#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "tokens",
+    "usage",
+    "save tokens",
+    "handoff",
+    "context"
+  ],
+  "skills": "skills/",
+  "logo": ".claude-plugin/icon.png"
+}

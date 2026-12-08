@@ -1,0 +1,25 @@
+# BVT SHIELD & HACK CI check. Copy to .github/workflows/shield-hack.yml and vendor the skill's scripts/ and assets/ folders into tools/shield-hack/.
+# Actions are pinned to full commit SHAs (looked up 2026-12-05). Tags can be moved to malicious code; SHAs cannot.
+# To update: check the action's release page, then replace the SHA and the version comment together (Renovate or Dependabot can do this).
+name: shield-hack
+on:
+  pull_request:            # never pull_request_target for untrusted code
+  push: { branches: [main] }
+  schedule: [{ cron: "17 3 * * *" }]   # daily advisory check
+permissions:
+  contents: read
+  security-events: write   # only to upload SARIF
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce    # v7.2.0
+        with: { node-version: 22 }
+      # No secrets are passed to this job on purpose: scanners never need them.
+      - run: node tools/shield-hack/scripts/scan-all.mjs . --online --history
+      - run: node tools/shield-hack/scripts/score.mjs --gate     # fails on confirmed critical/high
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934   # v4.39.5
+        if: always()
+        with: { sarif_file: .shieldhack/findings.sarif }

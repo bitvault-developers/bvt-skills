@@ -1,0 +1,24 @@
+{
+  "name": "bvt-multi-language",
+  "description": "BVT Multi Language: adds a language switcher and a full multilingual system to any website or app, translates it into as many languages as possible, and checks quality before release.",
+  "version": "1.1.0",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-multi-language#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "i18n",
+    "localization",
+    "translation",
+    "multilingual",
+    "language switcher",
+    "rtl",
+    "flutter",
+    "wordpress"
+  ],
+  "skills": "skills/",
+  "logo": ".claude-plugin/icon.png"
+}

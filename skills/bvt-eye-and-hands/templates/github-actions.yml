@@ -1,0 +1,38 @@
+# .github/workflows/e2e.yml - runs the tests on every push and every night.
+# Secrets to add in GitHub (test accounts only): BASE_URL, TEST_EMAIL, TEST_PASSWORD, TEST_TOTP_SECRET
+name: e2e
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 India time, every night
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env:
+          CI: 'true'
+          BASE_URL: ${{ secrets.BASE_URL }}
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          TEST_TOTP_SECRET: ${{ secrets.TEST_TOTP_SECRET }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7 # traces can hold cookies: keep them a short time

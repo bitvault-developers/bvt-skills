@@ -1,0 +1,22 @@
+{
+  "name": "bvt-i18n-playbooks",
+  "description": "15 localization playbooks for crypto apps: i18n architecture, ICU messages, RTL, fonts, number, currency and date formats, seed phrase language rules, store listings, regulatory translation, AI translation QA and testing.",
+  "version": "1.0.0",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-i18n-playbooks#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "i18n",
+    "localization",
+    "translation",
+    "rtl",
+    "icu",
+    "crypto"
+  ],
+  "skills": "skills/",
+  "logo": ".claude-plugin/icon.png"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "bvt-skill-loaders",
+  "description": "43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, Three.js, Blender, GSAP, Expo, Firebase, OpenZeppelin, Trail of Bits and more), each pinned to a reviewed commit, plus Openverse sound search.",
+  "version": "1.0.1",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-skill-loaders#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "loader",
+    "firecrawl",
+    "posthog",
+    "threejs",
+    "blender",
+    "security",
+    "video",
+    "design"
+  ],
+  "skills": "skills/",
+  "logo": ".claude-plugin/icon.png"
+}

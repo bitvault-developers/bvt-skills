@@ -1,0 +1,89 @@
+{
+  "name": "bvt-skills",
+  "owner": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "metadata": {
+    "description": "Free Claude skills and plugins from the BitVault team: 157 skills in 15 plugins, plus text-only guide editions of 8 of them. Multilingual apps, token saving, iPhone and Mac apps with no Mac, crypto exchange, wallet, smart contract and chain playbooks, loaders for 40+ popular open-source skill packs, Link Lens, which studies any post, link, file or recording into a PDF, in any language, Open Stack: ten free open-source tools that replace paid ones, and a security kit: audits of your own code, an install guard that checks a skill before you add it, Firebase rules tests, app and own-server checks, secret, dependency and code scans, and smart-contract tests.",
+    "version": "1.17.0",
+    "pluginRoot": "plugins"
+  },
+  "plugins": [
+    {
+      "name": "bvt-multi-language",
+      "source": "bvt-multi-language",
+      "description": "BVT Multi Language: adds a language switcher and a full multilingual system to any website or app, translates it into as many languages as possible, and checks quality before release."
+    },
+    {
+      "name": "bvt-save-token",
+      "source": "bvt-save-token",
+      "description": "BVT SAVE TOKEN: saves Claude usage with short replies, diff-only code, chat handoff notes and a setup audit."
+    },
+    {
+      "name": "bvt-crypto-architecture",
+      "source": "bvt-crypto-architecture",
+      "description": "19 architecture playbooks for crypto exchanges, wallets and token platforms: matching engine, market data, trading API, liquidity, ledger, custody, deposits, fiat ramps, India VASP rules, stablecoins, oracles, bridges, wrapped tokens, mining pools, explorers and indexing."
+    },
+    {
+      "name": "bvt-i18n-playbooks",
+      "source": "bvt-i18n-playbooks",
+      "description": "15 localization playbooks for crypto apps: i18n architecture, ICU messages, RTL, fonts, number, currency and date formats, seed phrase language rules, store listings, regulatory translation, AI translation QA and testing."
+    },
+    {
+      "name": "bvt-app-playbooks",
+      "source": "bvt-app-playbooks",
+      "description": "29 engineering playbooks for crypto wallet and exchange apps on mobile, desktop, web and browser extension: secure storage, biometrics, seed phrase UX, RPC resilience, React Native and Expo, Tauri, PWA, testing, store release and more."
+    },
+    {
+      "name": "bvt-chain-ops",
+      "source": "bvt-chain-ops",
+      "description": "9 blockchain operations playbooks: Solidity standard, multisig plus timelock governance, PoW L1 and Besu Clique operations, chain relaunch, edge ops, incident runbooks, repo hygiene and project documentation rules."
+    },
+    {
+      "name": "bvt-smart-contracts",
+      "source": "bvt-smart-contracts",
+      "description": "7 smart contract and wallet-connection playbooks: ethers v6, safe upgrades, EVM storage surgery, pre-audit checklist, dapp connectivity (EIP-6963, WalletConnect), MetaMask fixes and Manifest V3 extension limits."
+    },
+    {
+      "name": "bvt-apple-builder",
+      "source": "bvt-apple-builder",
+      "description": "Build, sign and ship iPhone, iPad and Mac apps with no Mac: Claude writes the code and build files, a cloud Mac builds them, Claude reads the build log and fixes errors. Expo, Tauri, Flutter and SwiftUI."
+    },
+    {
+      "name": "bvt-skill-loaders",
+      "source": "bvt-skill-loaders",
+      "description": "43 loaders for popular open-source skill packs (Firecrawl, PostHog, Composio, gstack, Ponytail, Three.js, Blender, GSAP, Expo, Firebase, OpenZeppelin, Trail of Bits and more), each pinned to a reviewed commit, plus Openverse sound search."
+    },
+    {
+      "name": "bvt-link-lens",
+      "source": "bvt-link-lens",
+      "description": "BVT Link Lens: paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: AI shot finding (8-bit, for clips up to 25 minutes), optional rich frame descriptions (SmolVLM2), smart frame picking, shot types, neutral captions, style facts and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects, speech under loud music; optional cloud engines with your own keys), who speaks, the text on screen (PP-OCRv6), on-device translation (Hy-MT3, 102 languages), and charts. Also runs as an MCP server, with a one-click MCPB bundle for the MCP Registry."
+    },
+    {
+      "name": "bvt-open-stack",
+      "source": "bvt-open-stack",
+      "description": "Swap paid apps for free open-source ones: Open Generative AI and the open video director (Higgsfield), VoiceStudio (ElevenLabs), OpenSEO (Semrush), AppFlowy (Notion), OpenWhispr (Wispr Flow), OpenProject (Asana), Cal.diy (Calendly), Chatwoot (Intercom) and Cap (Loom). Each checked at a reviewed commit, with safe install, self-hosting, secrets and licence notes."
+    },
+    {
+      "name": "bvt-security",
+      "source": "bvt-security",
+      "description": "Security kit for your own code and crypto apps: an install guard that vets third-party skills, plugins and MCP servers before you add them (2026 attack indicators, writes to AI assistant settings) and shows what an install changed, Firebase security-rules lint and emulator tests, risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, ownership-gated checks of your own servers (headers, TLS, ZAP baseline, Nuclei, Trivy, Syft, Grype), secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, Foundry invariant testing for BVM20 tokens, and a six-phase audit (Cloudflare's MIT method). Defensive and local: no live probing, no secrets printed."
+    },
+    {
+      "name": "bvt-stop-rea",
+      "source": "bvt-stop-rea",
+      "description": "BVT STOP REA (was BVT SHIELD): make your own apps hard to copy and make copies useless, including against AI reverse-engineering agents. Thin shell with the real logic on your server, Clone Guard (device attestation and signed requests, with a drop-in kit for web, React Native, Tauri and Node), per-build hardening, honeytokens, clone detection, WASM core and watermarking."
+    },
+    {
+      "name": "bvt-eye-and-hands",
+      "source": "bvt-eye-and-hands",
+      "description": "BVT EYE & HANDS: Claude sees and operates a real browser to test, audit and automate your own websites, web apps, Electron and Tauri desktop apps, wallet extensions, dApps and APIs with Playwright, also in your own Chrome with an orange working badge, Chrome's debugging bar and Stop. Steps can be plain English. Screenshots, errors, accessibility, speed, SEO, security, secret and seed-phrase leaks, consent, visual and cross-browser checks, login, 2FA, email-code, passkey and multi-user flows, wallet batch and exchange-maths checks, nightly suites, reports, and auto-repair of broken tests."
+    },
+    {
+      "name": "bvt-shield-and-hack",
+      "source": "bvt-shield-and-hack",
+      "description": "BVT SHIELD & HACK: protect websites and apps built with AI from hackers. Builds defences in while you code, scans code, secrets, packages and config, proves access control with a two-user test, attack-tests only apps you own, fixes, retests, scores, monitors, and has an \"I've been hacked\" mode."
+    }
+  ]
+}

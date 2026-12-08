@@ -1,0 +1,32 @@
+{
+  "name": "bvt-eye-and-hands",
+  "description": "BVT EYE & HANDS: Claude sees and operates a real browser to test, audit and automate your own websites, web apps, Electron and Tauri desktop apps, wallet extensions, dApps and APIs with Playwright, also in your own Chrome with an orange working badge, Chrome's debugging bar and Stop. Steps can be plain English. Screenshots, errors, accessibility, speed, SEO, security, secret and seed-phrase leaks, consent, visual and cross-browser checks, login, 2FA, email-code, passkey and multi-user flows, wallet batch and exchange-maths checks, nightly suites, reports, and auto-repair of broken tests.",
+  "version": "1.9.0",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-eye-and-hands#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "playwright",
+    "browser automation",
+    "testing",
+    "e2e",
+    "accessibility",
+    "visual regression",
+    "electron",
+    "tauri",
+    "dapp",
+    "wallet",
+    "api testing",
+    "chrome extension",
+    "real chrome",
+    "plain english",
+    "passkeys",
+    "nightly tests"
+  ],
+  "skills": "skills/",
+  "logo": ".claude-plugin/icon.png"
+}

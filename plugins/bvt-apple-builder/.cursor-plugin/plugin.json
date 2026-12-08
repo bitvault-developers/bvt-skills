@@ -1,0 +1,25 @@
+{
+  "name": "bvt-apple-builder",
+  "description": "Build, sign and ship iPhone, iPad and Mac apps with no Mac: Claude writes the code and build files, a cloud Mac builds them, Claude reads the build log and fixes errors. Expo, Tauri, Flutter and SwiftUI.",
+  "version": "0.3.0",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-apple-builder#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "ios",
+    "ipados",
+    "macos",
+    "testflight",
+    "expo",
+    "tauri",
+    "flutter",
+    "swiftui",
+    "no-mac"
+  ],
+  "skills": "skills/",
+  "logo": ".claude-plugin/icon.png"
+}

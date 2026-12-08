@@ -1,0 +1,29 @@
+# Copy to .github/workflows/firebase-rules.yml in each app's repo (one Firebase project per app).
+# "demo-" project ids never touch a real Firebase project. Actions are pinned to full commit SHAs.
+name: firebase-rules
+on:
+  push:
+    paths: ["firestore.rules", "storage.rules", "database.rules.json", "tests/**", "firebase.json", "package*.json", "rules_lint.py"]
+  pull_request:
+    paths: ["firestore.rules", "storage.rules", "database.rules.json", "tests/**", "firebase.json", "package*.json", "rules_lint.py"]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - run: npm ci
+      # rules_lint.py (copied next to firebase.json) fails the job only for rules open to everyone (exit 2)
+      - run: python3 rules_lint.py . || [ $? -eq 1 ]
+      - run: npx firebase emulators:exec --only firestore,storage,database --project demo-bvt-rules "npm test"

@@ -1,0 +1,21 @@
+{
+  "name": "bvt-crypto-architecture",
+  "description": "19 architecture playbooks for crypto exchanges, wallets and token platforms: matching engine, market data, trading API, liquidity, ledger, custody, deposits, fiat ramps, India VASP rules, stablecoins, oracles, bridges, wrapped tokens, mining pools, explorers and indexing.",
+  "version": "1.1.0",
+  "author": {
+    "name": "BitVault Founding Team",
+    "email": "support@bitvault.club"
+  },
+  "homepage": "https://github.com/bitvault-developers/bvt-skills/tree/main/plugins/bvt-crypto-architecture#readme",
+  "repository": "https://github.com/bitvault-developers/bvt-skills",
+  "license": "MIT",
+  "keywords": [
+    "crypto",
+    "exchange",
+    "wallet",
+    "ledger",
+    "bip39",
+    "security"
+  ],
+  "skills": "skills/"
+}

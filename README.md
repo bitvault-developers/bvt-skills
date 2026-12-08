@@ -120,6 +120,20 @@ npx skills add bitvault-developers/bvt-skills
 
 or copy a folder from `plugins/<plugin>/skills/` into your agent's skills folder.
 
+### Gemini CLI
+
+All 157 skills as one Gemini CLI extension:
+
+```bash
+gemini extensions install https://github.com/bitvault-developers/bvt-skills
+```
+
+The extension's `skills/` folder is a copy of the plugin skills, made by `tools/other-editions/build.py`. Change skills in `plugins/`, never in `skills/`.
+
+### Grok Build (Cursor)
+
+The 15 plugins are listed in `.cursor-plugin/marketplace.json`, with a `.cursor-plugin/plugin.json` in each plugin folder. Add the repository as a plugin marketplace, or install a plugin from the marketplace once it is listed.
+
 ## Good to know
 
 - **Made for everyone.** Every skill is free and public under the MIT license. The playbooks started as the BitVault team's own rules and were rewritten to be generic: swap the example tokens, chains and app names for your own.

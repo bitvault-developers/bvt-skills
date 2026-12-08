@@ -1,0 +1,58 @@
+# BitVault starter rules for Opengrep / Semgrep CE (Solidity support is experimental there). MIT. Own contracts only.
+# These are quick checks; run Slither, Aderyn and Foundry tests (bvt-contracts-bvm20) for real coverage.
+rules:
+  - id: bvt-sol-tx-origin-auth
+    languages: [solidity]
+    severity: ERROR
+    message: "tx.origin for access control can be tricked by a malicious contract the owner interacts with. Use msg.sender."
+    metadata: {cwe: "CWE-477", category: security}
+    pattern-either:
+      - pattern: require(tx.origin == $X, ...)
+      - pattern: require($X == tx.origin, ...)
+      - pattern: if (tx.origin == $X) { ... }
+      - pattern: if (tx.origin != $X) { ... }
+  - id: bvt-sol-delegatecall
+    languages: [solidity]
+    severity: WARNING
+    message: "delegatecall runs another contract's code with this contract's storage and balance. The target must be fixed or strictly controlled (upgrade proxies only, behind a timelock)."
+    metadata: {cwe: "CWE-829", category: security}
+    pattern: $T.delegatecall(...)
+  - id: bvt-sol-unchecked-low-level-call
+    languages: [solidity]
+    severity: ERROR
+    message: "The result of a low-level call is ignored: a failed transfer looks successful. Check the returned bool, or use OpenZeppelin Address.sendValue / SafeERC20."
+    metadata: {cwe: "CWE-252", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: "$T.call{value: $V}($D)"
+          - pattern: $T.call($D)
+          - pattern: $T.send($V)
+      - pattern-not-inside: "(bool $OK, ) = $E;"
+      - pattern-not-inside: "(bool $OK, bytes memory $RET) = $E;"
+      - pattern-not-inside: "bool $OK = $E;"
+      - pattern-not-inside: "$OK = $E;"
+      - pattern-not-inside: require(...);
+      - pattern-not-inside: if (<... $E ...>) { ... }
+      - pattern-not-inside: return $E;
+  - id: bvt-sol-weak-randomness
+    languages: [solidity]
+    severity: ERROR
+    message: "block.timestamp, blockhash and prevrandao are known to or chosen by block producers. Never use them for lotteries, winners or token IDs that matter; use a commit-reveal scheme or a verifiable random source."
+    metadata: {cwe: "CWE-330", category: security}
+    pattern-either:
+      - pattern: keccak256(abi.encodePacked(..., block.timestamp, ...))
+      - pattern: keccak256(abi.encodePacked(..., block.prevrandao, ...))
+      - pattern: keccak256(abi.encodePacked(..., blockhash($N), ...))
+      - pattern: block.timestamp % $M
+  - id: bvt-sol-selfdestruct
+    languages: [solidity]
+    severity: WARNING
+    message: "selfdestruct is deprecated and dangerous: remove it, or guard it behind multisig and timelock governance."
+    metadata: {cwe: "CWE-284", category: security}
+    pattern: selfdestruct(...)
+  - id: bvt-sol-raw-ecrecover
+    languages: [solidity]
+    severity: WARNING
+    message: "Raw ecrecover returns address(0) on bad input and accepts malleable signatures. Use OpenZeppelin ECDSA.recover and add a nonce, deadline and chain id (EIP-712)."
+    metadata: {cwe: "CWE-347", category: security}
+    pattern: ecrecover(...)

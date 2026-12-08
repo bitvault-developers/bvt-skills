@@ -7,3 +7,6 @@
 75662a718b498b0358fb993f4558da679429b938:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:39
 40ffac161935c6cb0c07fc725f469eaf9dcef884:dist/bvt-link-lens.zip!bvt-link-lens/scripts/lens_vision.py:generic-api-key:37
 40ffac161935c6cb0c07fc725f469eaf9dcef884:plugins/bvt-link-lens/skills/bvt-link-lens/scripts/lens_vision.py:generic-api-key:37
+# Same two false alarms in the Gemini CLI copies under skills/ (identical files).
+310f1924f526900d10e3fb38ccbd61a3d6c25a87:skills/bvt-eye-and-hands/scripts/selftest.mjs:private-key:385
+310f1924f526900d10e3fb38ccbd61a3d6c25a87:skills/bvt-link-lens/scripts/lens_vision.py:generic-api-key:37

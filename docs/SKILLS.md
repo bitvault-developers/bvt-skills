@@ -30,7 +30,7 @@ Tap a name to open its page.
 
 ## [BVT Link Lens](../plugins/bvt-link-lens)
 
-`bvt-link-lens` · version 1.9.0 · 1 skill. BVT Link Lens studies one link or one file and writes a full PDF report about it. You paste a link to a post, reel, video, image or web page, or you attach a file such as a PDF, an Office document, a zip, a voice note or a film. Claude fetches it, watches the…
+`bvt-link-lens` · version 1.9.1 · 1 skill. BVT Link Lens studies one link or one file and writes a full PDF report about it. You paste a link to a post, reel, video, image or web page, or you attach a file such as a PDF, an Office document, a zip, a voice note or a film. Claude fetches it, watches the…
 
 | | Skill | What it does |
 |---|---|---|
@@ -38,7 +38,7 @@ Tap a name to open its page.
 
 ## [BVT EYE &amp; HANDS](../plugins/bvt-eye-and-hands)
 
-`bvt-eye-and-hands` · version 1.9.0 · 1 skill. BVT EYE &amp; HANDS lets Claude see and operate a real browser with Playwright, a free browser automation tool. Claude opens your pages, clicks, types, takes screenshots and reads errors, the same way a careful tester would.
+`bvt-eye-and-hands` · version 1.9.1 · 1 skill. BVT EYE &amp; HANDS lets Claude see and operate a real browser with Playwright, a free browser automation tool. Claude opens your pages, clicks, types, takes screenshots and reads errors, the same way a careful tester would.
 
 | | Skill | What it does |
 |---|---|---|
@@ -62,7 +62,7 @@ Tap a name to open its page.
 
 ## [BVT Security](../plugins/bvt-security)
 
-`bvt-security` · version 1.3.1 · 9 skills. BVT Security is a kit of nine security skills for your own code and crypto apps. Each one does one job: check a skill before installing it, test Firebase rules, check app and server settings, scan for secrets, check packages, scan code, test token contracts…
+`bvt-security` · version 1.3.2 · 9 skills. BVT Security is a kit of nine security skills for your own code and crypto apps. Each one does one job: check a skill before installing it, test Firebase rules, check app and server settings, scan for secrets, check packages, scan code, test token contracts…
 
 | | Skill | What it does |
 |---|---|---|

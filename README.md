@@ -131,6 +131,19 @@ or copy a folder from `plugins/<plugin>/skills/` into your agent's skills folder
 - **Copies on other platforms.** GitHub is the home. The same code is mirrored automatically to GitLab, Bitbucket, Gitopia, Radicle, Protocol.Land and Software Heritage when they are switched on; see [MIRRORS.md](MIRRORS.md).
 - **Guidance, not a guarantee.** The architecture, app and chain playbooks are engineering guidance. They are not a security audit and not legal advice (bvt-security helps, but it does not replace an independent audit): have a real exchange or wallet audited, and check the law in every country you serve.
 
+## Secret environment variables
+
+You need none of these for normal use. Set one only for the feature it unlocks, on your own computer. The code reads it from the environment, never writes it into files, logs or reports, and sends it only to the service named here. No value ships in this repository.
+
+| Variable | Used by | What it is for |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | bvt-eye-and-hands, bvt-multi-language | Your Claude API key. EYE & HANDS uses it for plain-English test steps (`--ai api`): it sends a short outline of the page to the Claude API to pick the button or field you described, once, and saves the answer. bvt-multi-language uses it when you choose Claude as the translation engine in `mt_translate.py`. |
+| `BVT_HTTP_PASS` | bvt-eye-and-hands | The password for a test site behind an HTTP sign-in box (Basic auth), together with `BVT_HTTP_USER`. Use it for your own staging site only. |
+| `CF_API_TOKEN` | bvt-eye-and-hands | A Cloudflare API token for running the browser in Cloudflare (Browser Run) with `--remote cloudflare` and `remote.mjs`, together with `CF_ACCOUNT_ID`. |
+| `CLOUDFLARE_API_TOKEN` | bvt-eye-and-hands | The same token under Cloudflare's usual name. It is read only when `CF_API_TOKEN` is not set (with `CLOUDFLARE_ACCOUNT_ID`). |
+
+Link Lens can also use cloud speech engines, off by default, with `GROQ_API_KEY`, `SARVAM_API_KEY` or `ELEVENLABS_API_KEY`. See its [README](plugins/bvt-link-lens/README.md).
+
 ## Contributing
 
 Issues and pull requests are welcome: a recipe for your framework, a glossary for your language, or a fix. See [CONTRIBUTING.md](CONTRIBUTING.md). Questions and ideas go in [Discussions](https://github.com/bitvault-developers/bvt-skills/discussions). Changes are listed in [CHANGELOG.md](CHANGELOG.md).

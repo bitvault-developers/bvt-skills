@@ -3,7 +3,7 @@
 
 # BVT secrets scan
 
-`bvt-secrets-scan` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-secrets-scan` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Find leaked API keys, passwords, tokens and private keys in your own code and its whole git history with Betterleaks (MIT), never printing a secret and never testing keys online.
 

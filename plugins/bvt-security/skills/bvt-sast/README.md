@@ -3,7 +3,7 @@
 
 # BVT static code scan
 
-`bvt-sast` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-sast` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Static code scan of your own JavaScript/TypeScript, Electron, Chrome extension, Python and Solidity code with BitVault's MIT rules on Semgrep CE or Opengrep: shell and eval injection, XSS, weak randomness for keys, wallet secrets in localStorage, TLS off, unsafe Electron settings, tx.origin, unchecked calls.
 
@@ -24,7 +24,7 @@ Some bugs follow patterns a tool can spot in source code: unsafe HTML, command i
 - **Install an engine (once):** Either engine runs these rules offline. Both are LGPL-2.1 (fine to run on private code).
 - **Scan:** semgrep scan --config &lt;skill dir&gt;/rules/ --metrics=off --error &lt;project folder&gt;
 - **Read the results:** For each hit, open the file and decide whether a lower-trust person can reach that line with their own input.
-- **Write more rules:** Add a rule to the right .yml, add // ruleid: &lt;id&gt; and // ok: &lt;id&gt; lines to the matching test file, and run semgrep --test &lt;skill dir&gt;/rules/ until it passes.
+- **Write more rules:** Add a rule to the right .yml, add // ruleid: &lt;id&gt; and // ok: &lt;id&gt; lines to the matching test file in fixtures/, and run semgrep --test --config &lt;skill dir&gt;/rules/ &lt;skill dir&gt;/fixtures/ until it passes.
 
 <details>
 <summary><b>Inside the skill, part by part</b> (from its own instructions in <code>SKILL.md</code>)</summary>
@@ -33,7 +33,7 @@ Some bugs follow patterns a tool can spot in source code: unsafe HTML, command i
 
 **Rules shipped here (MIT, BitVault Founding Team)**
 
-- `rules/` in this skill's folder, each with a test file (`semgrep --test rules/` passes 24 of 24):
+- `rules/` in this skill's folder. Their test cases sit in `fixtures/` (sample code with known holes, never run; `semgrep --test --config rules/ fixtures/` passes 24 of 24):
 - **javascript.yml:** eval and `new Function` on run-time values; shell commands built from variables; HTML injection (innerHTML, `dangerouslySetInnerHTML`, `document.write`); `Math.random()` for tokens, keys, seeds, nonces; TLS checks off; `jwt.verify` without an algorithms list; seed phrases or private keys in localStorage/sessionStorage; `postMessage(…, "*")`; message listeners that never check `event.origin`…
 - **python.yml:** `shell=True`, `os.system` and `os.popen` on variables; eval/exec; pickle, marshal, shelve and unsafe YAML loading; `verify=False` and unverified SSL contexts; the `random` module for secrets; Flask `debug=True`; services bound to `0.0.0.0` (info)
 - **solidity.yml:** `tx.origin` for access control; `delegatecall`; ignored low-level call results; `block.timestamp`, `blockhash` or `prevrandao` as randomness; `selfdestruct`; raw `ecrecover`
@@ -59,7 +59,7 @@ Some bugs follow patterns a tool can spot in source code: unsafe HTML, command i
 
 **Write more rules**
 
-- Add a rule to the right `.yml`, add `// ruleid: ` and `// ok: ` lines to the matching test file, and run `semgrep --test /rules/` until it passes. Keep rules MIT and written from scratch, never copied from the Semgrep registry.
+- Add a rule to the right `.yml`, add `// ruleid: <id>` and `// ok: <id>` lines to the matching test file in `fixtures/`, and run `semgrep --test --config <skill dir>/rules/ <skill dir>/fixtures/` until it passes. Keep rules MIT and written from scratch, never copied from the Semgrep registry.
 
 **Rules**
 
@@ -148,7 +148,7 @@ Typical users: Developers, founders, security owners, DevOps engineers, auditors
 - Opengrep (the open fork of Semgrep CE, adds free taint tracking within a file) installs from its own script, pinned and signature-checked.
 - Semgrep's own registry rules (--config auto, p/default and the semgrep-rules repo) moved to the Semgrep Rules License v1.0 in December 2024: internal business use only, no redistribution, no offering them as a...
 - CodeQL is free for open-source code only; private commercial code needs GitHub Advanced Security. Do not run it on private BitVault code without that licence.
-- Add a rule to the right .yml, add // ruleid: &lt;id&gt; and // ok: &lt;id&gt; lines to the matching test file, and run semgrep --test &lt;skill dir&gt;/rules/ until it passes.
+- Add a rule to the right .yml, add // ruleid: &lt;id&gt; and // ok: &lt;id&gt; lines to the matching test file in fixtures/, and run semgrep --test --config &lt;skill dir&gt;/rules/ &lt;skill dir&gt;/fixtures/ until it passes.
 - Only code, apps and servers you own or are allowed to test.
 - Scanners miss things; a clean scan is not proof of safety.
 

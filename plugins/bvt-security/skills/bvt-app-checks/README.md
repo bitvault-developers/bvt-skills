@@ -3,7 +3,7 @@
 
 # BVT app checks
 
-`bvt-app-checks` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-app-checks` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Find risky settings in your own desktop, browser-extension and phone apps: Tauri 2 capabilities, Electron window settings, Chrome MV3 manifests, Expo/React Native config and storage, Android manifests and APKs.
 

@@ -3,7 +3,7 @@
 
 # BVT contracts check (EVM and BVM20)
 
-`bvt-contracts-bvm20` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-contracts-bvm20` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Test and scan your own EVM / BVM20 token and DeFi contracts on a local copy: Foundry invariant fuzzing (ready template), forge lint, Slither, Echidna, Medusa and Halmos, with what each finds and their AGPL limits.
 

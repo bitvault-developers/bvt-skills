@@ -3,7 +3,7 @@
 
 # BVT Link Lens
 
-<p align="center"><code>bvt-link-lens</code> · version 1.9.0 · 1 skill · MIT licence · by the BitVault Founding Team</p>
+<p align="center"><code>bvt-link-lens</code> · version 1.9.1 · 1 skill · MIT licence · by the BitVault Founding Team</p>
 <!-- bvt-docs:top:end -->
 
 A Claude plugin that studies a post, a link or a file for you. Paste the link to a post, image, video or web page, or attach a file of any type, and Claude opens it, looks at the pictures and pages, reads the words, listens for speech, and writes a full description as a PDF report.
@@ -11,6 +11,7 @@ A Claude plugin that studies a post, a link or a file for you. Paste the link to
 ## What it does
 - **Works with many platforms:** Instagram, Facebook, WhatsApp Channels, YouTube, TikTok, X, Threads, LinkedIn, Reddit, Pinterest, Snapchat, Telegram and more.
 - **Watches the video:** picks the key frames, lays them out with their times, and looks at each one.
+- **Clear MCP tool labels (new in 1.9.1):** each of the 8 MCP tools now tells your AI app what it does: whether it only reads, whether it can delete or replace files, whether calling it twice changes anything more, and whether it goes online. `lens_doctor`, `lens_find_moment`, `lens_translate` and `lens_make_pdf` say that they start the local Link Lens helper program. Every tool has its own test (`tests/test_mcp_tools.py`), and the PDF is now built with the network blocked.
 - **Richer frame descriptions (new in 1.9):** `--vision rich` adds two or three sentences per key frame from SmolVLM2 500M (Apache-2.0, on your computer, about 4.5 seconds a frame on 2 CPU cores), with the same neutral wording rules: nobody's identity, age, gender or mood.
 - **Windows one-click setup (new in 1.9):** double-click `setup/install-linklens.cmd` (add `-Translate`, and `-Gpu` for AMD cards such as the RX 580). It installs uv and ffmpeg with winget, the exact tested Python packages, a `linklens` command, and optionally llama.cpp checked by SHA-256.
 - **Translates on your computer (new in 1.8):** `lens.py translate` turns what was said and written into your language with Tencent's Hy-MT3 1.8B (Apache-2.0, 102 languages, including 15 of India's 22 scheduled languages, Arabic dialects, Chinese and Cantonese), through llama.cpp. On 2 CPU cores it averaged 1.5 seconds a line in tests. Languages it does not know are left for Claude to translate. Also a `lens_translate` MCP tool.
@@ -290,12 +291,12 @@ Reference guides and scripts in the skill's folder. Claude reads or runs them on
 - [`references/listening-guide.md`](skills/bvt-link-lens/references/listening-guide.md): Listening guide
 - [`references/platforms.md`](skills/bvt-link-lens/references/platforms.md): Platforms and routes
 - [`references/report-guide.md`](skills/bvt-link-lens/references/report-guide.md): Report guide
-- [`scripts/lens.py`](skills/bvt-link-lens/scripts/lens.py): BVT Link Lens engine 1.9.0: study one post, link or file of any type and build a PDF report.
+- [`scripts/lens.py`](skills/bvt-link-lens/scripts/lens.py): BVT Link Lens engine 1.9.1: study one post, link or file of any type and build a PDF report.
 - [`scripts/lens_asr.py`](skills/bvt-link-lens/scripts/lens_asr.py): BVT Link Lens speech engines 1.9.0: specialist models beside Whisper, so every language gets the model that hears it best.
 - [`scripts/lens_audio.py`](skills/bvt-link-lens/scripts/lens_audio.py): BVT Link Lens listener 1.9.0: hear the whole sound track of a video, short film or voice note.
 - [`scripts/lens_cloud.py`](skills/bvt-link-lens/scripts/lens_cloud.py): BVT Link Lens cloud speech engines 1.5.0: optional, with YOUR OWN keys, off unless you switch them on.
 - [`scripts/lens_files.py`](skills/bvt-link-lens/scripts/lens_files.py): BVT Link Lens file reader 1.2.0: read any attached file safely and pull out what Claude needs to describe it.
-- [`scripts/lens_mcp.py`](skills/bvt-link-lens/scripts/lens_mcp.py): BVT Link Lens MCP server 1.9.0: use Link Lens from Claude Desktop, Claude Code, Cursor or any MCP client.
+- [`scripts/lens_mcp.py`](skills/bvt-link-lens/scripts/lens_mcp.py): BVT Link Lens MCP server 1.9.1: use Link Lens from Claude Desktop, Claude Code, Cursor or any MCP client.
 - [`scripts/lens_ocr.py`](skills/bvt-link-lens/scripts/lens_ocr.py): BVT Link Lens on-screen text reader 1.9.0: burned-in subtitles, titles and captions written on the video.
 - [`scripts/lens_translate.py`](skills/bvt-link-lens/scripts/lens_translate.py): BVT Link Lens translator 1.9.0: translate what was heard and read into the user's language, on this computer.
 - [`scripts/lens_vision.py`](skills/bvt-link-lens/scripts/lens_vision.py): BVT Link Lens picture engine 1.9.0: finds the cuts, picks the frames worth looking at, and describes them.

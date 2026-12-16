@@ -3,7 +3,7 @@
 
 # Security Audit
 
-`bvt-security-audit` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-security-audit` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): recon, coverage-led hunting, independent verification, validated findings.json and reports.
 

@@ -25,7 +25,7 @@ Some bugs follow patterns a tool can spot in source code: unsafe HTML, command i
 
 **Rules shipped here (MIT, BitVault Founding Team)**
 
-- `rules/` in this skill's folder, each with a test file (*(a full-edition tool: do this step by hand)* passes 24 of 24):
+- `rules/` in the full edition's folder, with their test cases in `fixtures/` (*(a full-edition tool: do this step by hand)* passes 24 of 24):
 - **javascript.yml:** eval and `new Function` on run-time values; shell commands built from variables; HTML injection (innerHTML, `dangerouslySetInnerHTML`, `document.write`); `Math.random()` for tokens, keys, seeds, nonces; TLS checks off; `jwt.verify` without an algorithms list; seed phrases or private keys in localStorage/sessionStorage; `postMessage(…, "*")`; message listeners that never check `event.origin`…
 - **python.yml:** `shell=True`, `os.system` and `os.popen` on variables; eval/exec; pickle, marshal, shelve and unsafe YAML loading; `verify=False` and unverified SSL contexts; the `random` module for secrets; Flask `debug=True`; services bound to `0.0.0.0` (info)
 - **solidity.yml:** `tx.origin` for access control; `delegatecall`; ignored low-level call results; `block.timestamp`, `blockhash` or `prevrandao` as randomness; `selfdestruct`; raw `ecrecover`

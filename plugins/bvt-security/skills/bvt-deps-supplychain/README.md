@@ -3,7 +3,7 @@
 
 # BVT dependencies and supply chain
 
-`bvt-deps-supplychain` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-deps-supplychain` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Check your own project's dependencies and CI for supply-chain risk: known vulnerabilities (osv-scanner, npm audit, pip-audit), typosquats, git and URL dependencies, install scripts, dependency confusion, and unsafe GitHub Actions (zizmor).
 

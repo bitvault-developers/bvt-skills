@@ -9,7 +9,7 @@ A fast, offline pattern scan of the user's own code. It finds the bug shapes tha
 
 ## Rules shipped here (MIT, BitVault Founding Team)
 
-`rules/` in this skill's folder, each with a test file (`semgrep --test rules/` passes 24 of 24):
+`rules/` in this skill's folder. Their test cases sit in `fixtures/` (sample code with known holes, never run; `semgrep --test --config rules/ fixtures/` passes 24 of 24):
 
 | File | Rules |
 |---|---|
@@ -55,7 +55,7 @@ For each hit, open the file and decide whether a lower-trust person can reach th
 
 ## Write more rules
 
-Add a rule to the right `.yml`, add `// ruleid: <id>` and `// ok: <id>` lines to the matching test file, and run `semgrep --test <skill dir>/rules/` until it passes. Keep rules MIT and written from scratch, never copied from the Semgrep registry.
+Add a rule to the right `.yml`, add `// ruleid: <id>` and `// ok: <id>` lines to the matching test file in `fixtures/`, and run `semgrep --test --config <skill dir>/rules/ <skill dir>/fixtures/` until it passes. Keep rules MIT and written from scratch, never copied from the Semgrep registry.
 
 ## Rules
 

@@ -3,7 +3,7 @@
 
 # BVT EYE &amp; HANDS
 
-<p align="center"><code>bvt-eye-and-hands</code> · version 1.9.0 · 1 skill · MIT licence · by the BitVault Founding Team</p>
+<p align="center"><code>bvt-eye-and-hands</code> · version 1.9.1 · 1 skill · MIT licence · by the BitVault Founding Team</p>
 <!-- bvt-docs:top:end -->
 
 A Claude plugin that lets Claude see and operate a real browser, to test, audit and automate **your own** websites and apps. It uses Playwright and runs headless by default, or works in your own Chrome when you ask.

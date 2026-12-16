@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BVT Link Lens engine 1.9.0: study one post, link or file of any type and build a PDF report.
+"""BVT Link Lens engine 1.9.1: study one post, link or file of any type and build a PDF report.
 
   lens.py doctor                         check tools, fonts and which sites this machine can reach
   lens.py identify <url>                 which platform and what kind of link this is
@@ -1509,7 +1509,10 @@ def to_pdf(html_path, pdf_path):
             for exe in exes:
                 try:
                     b = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
-                    pg = b.new_page(); pg.goto(Path(html_path).resolve().as_uri())
+                    pg = b.new_page()
+                    # the report is built offline: only the local page and embedded pictures may load
+                    pg.route("**/*", lambda r: r.continue_() if r.request.url.startswith(("file:", "data:", "about:")) else r.abort())
+                    pg.goto(Path(html_path).resolve().as_uri())
                     kw = dict(path=str(pdf_path), format="A4", print_background=True, prefer_css_page_size=True)
                     try:
                         pg.pdf(tagged=True, outline=True, **kw)

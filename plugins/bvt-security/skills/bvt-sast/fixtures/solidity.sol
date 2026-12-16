@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Test cases for solidity.yml: `semgrep --test rules/`
+// Test cases for rules/solidity.yml, not code to run. `semgrep --test --config rules/ fixtures/`
 pragma solidity ^0.8.24;
 
 contract Samples {

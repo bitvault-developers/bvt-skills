@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, launch, contextOptions, attachCollectors, outDir, assertAllowed, logRun, redact, detectDevServers, totp, loadExpect,
-  clickCookieBanner, gotoSettled, slug, SKILL_DIR } from '../lib/core.mjs';
+  clickCookieBanner, gotoSettled, slug, SKILL_DIR, syntaxError } from '../lib/core.mjs';
 import { readFlow, flowHasSecret, doStep, codify, withSolved, abs, isSecret, readRows } from '../lib/flow.mjs';
 import { cacheFile, loadCache, saveCache, solve as solveIntent, actionOf } from '../lib/intent.mjs';
 import { wsStatsLine } from '../lib/chaos.mjs';
@@ -148,7 +148,7 @@ try {
     if (!rest[1] || !rest[2]) throw new Error('Usage: hands.mjs codify <steps.json> <out.spec.ts | out.yaml --to maestro | out.e2e.mjs --to wdio>');
     let fl = readFlow(rest[1]); if (fl.marks) fl = resolveMarks(fl, path.resolve(path.dirname(path.resolve(rest[1])), fl.marks)); fl = withSolved(fl, loadCache(cacheFile(flags))); fs.mkdirSync(path.dirname(path.resolve(rest[2])), { recursive: true });
     if (flags.to === 'wdio') {
-      const w = toWdio(fl, { target: flags.target === 'web' ? 'web' : 'tauri' }); try { new Function('describe', 'it', 'expect', '$', '$$', 'browser', 'process', `return (async () => {${w.code}})`); } catch (e) { throw new Error(`The WebdriverIO spec does not parse: ${e.message}`); }
+      const w = toWdio(fl, { target: flags.target === 'web' ? 'web' : 'tauri' }); const bad = syntaxError(w.code); if (bad) throw new Error(`The WebdriverIO spec does not parse: ${bad}`);
       fs.writeFileSync(rest[2], w.code); console.log(`WebdriverIO spec written: ${path.resolve(rest[2])} (syntax checked)\n${w.skipped ? `${w.skipped} step(s) became comments (Playwright-only or page changes). ` : ''}${w.actorsDropped ? `Only the first user's steps were kept (${w.actorsDropped} other user(s) dropped). ` : ''}Run it with the Tauri starter: templates/tauri-e2e (references/packs-platform.md).`); process.exit(0);
     }
     if (flags.to === 'maestro') {

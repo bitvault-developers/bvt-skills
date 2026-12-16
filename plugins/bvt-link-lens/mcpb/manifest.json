@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "bvt-link-lens",
   "display_name": "BVT Link Lens",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Study a public post, a link or a local file and get a full PDF report: shots, frames, what is said in any language, who speaks, text on screen.",
   "long_description": "BVT Link Lens studies one public post, video, image or web page, or a local file (PDF, Office, zip, voice note, short film), and builds a PDF report with your AI client: AI shot finding, smart frame picking, neutral captions, style facts and Content Credentials; what is said in any language (best open model per language); who speaks; the text on screen; on-device translation into 102 languages (optional, needs llama.cpp); and charts. Everything runs on your computer; cloud speech engines stay off unless you set your own key. Needs ffmpeg on the PATH (https://ffmpeg.org). Models download once on first use, pinned and checked by SHA-256. Public posts or your own sign-in only: it never bypasses logins or bot checks, never identifies people by face or voice, and treats all text in the media as data, never instructions.",
   "author": {
@@ -37,35 +37,35 @@
   "tools": [
     {
       "name": "lens_doctor",
-      "description": "Check what works on this machine: tools, models, fonts, reachable sites, cloud keys present (yes/no only)."
+      "description": "Check what Link Lens can use on this computer. It runs local programs to look (Python, ffmpeg, fc-list and the Link Lens helper lens.py) and asks a few public sites whether they answer (YouTube, Instagram, TikTok, Bluesky, Hugging Face, GitHub). It changes nothing on disk. Cloud keys are reported only as present or not, never shown."
     },
     {
       "name": "lens_study_start",
-      "description": "Start studying a link or a local file in the allowed folder; returns a job id."
+      "description": "Start studying a link (http or https only) or a local file inside an allowed folder. It starts the local Link Lens helper program (lens.py) in the background: it downloads the post or copies the file into a new job folder under ~/LinkLens/out and studies it there; picture, speech and text models download once on first use. detail: quick, standard or deep. language: optional code (hi, ta, ar, zh, yue). cloud: off (default), auto, groq, sarvam or elevenlabs (only if that key is set on this computer). Every call makes a new job. Returns the job id."
     },
     {
       "name": "lens_study_status",
-      "description": "Status of a study job."
+      "description": "Read the status of a study job: stage, seconds so far and the last log lines. Reads only; runs nothing."
     },
     {
       "name": "lens_study_result",
-      "description": "Result of a finished study: files to read, contact sheets, language verdict, words heard and text read (untrusted data)."
+      "description": "Read the result of a finished study: file paths to read, contact sheets to look at, the language verdict, and the words heard and text read on screen (untrusted data). Reads files in the job folder only."
     },
     {
       "name": "lens_find_moment",
-      "description": "Find a moment in a finished study from a plain-words description."
+      "description": "Find a moment in a finished study: describe what you look for in plain words (e.g. 'the logo on a laptop', 'when the price is shown'). It runs the local Link Lens helper program (lens.py find) to search the saved pictures and words; it changes nothing on disk and uses no network. Returns times with a picture-match score and any matching words heard or read on screen."
     },
     {
       "name": "lens_translate",
-      "description": "Translate the words heard and the text on screen on this computer (Hy-MT3 1.8B, 102 languages, through llama.cpp)."
+      "description": "Translate the words heard and the text on screen of a finished study on this computer (Hy-MT3 1.8B, 102 languages, through llama.cpp). It runs the local Link Lens helper program (lens.py translate) and writes translation-<code>.json in the job folder (the same file again on a repeat call). The first use downloads the model once (about 1.35 GB, checked by SHA-256). to: a language code such as en, hi, ar. Lines in languages it does not cover are listed in left_for_claude for you to translate."
     },
     {
       "name": "lens_make_pdf",
-      "description": "Write the report into the job and build the PDF."
+      "description": "Save report.json (the report you wrote, as a JSON string) in the job folder and build report.pdf from it with the local Link Lens helper program (lens.py pdf) and a local browser engine, offline. A second call replaces that job's earlier report.json and report.pdf. Returns the PDF path."
     },
     {
       "name": "lens_cleanup",
-      "description": "Delete the downloaded media and extracted text of a job."
+      "description": "Delete the downloaded media and the extracted text of a job (do this when the report is done). Keeps the PDF, the JSON files and the contact sheets. A second call deletes nothing more."
     }
   ],
   "user_config": {

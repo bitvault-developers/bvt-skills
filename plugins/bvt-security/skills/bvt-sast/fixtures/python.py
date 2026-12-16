@@ -1,4 +1,4 @@
-# Test cases for python.yml: `semgrep --test rules/`
+# Test cases for rules/python.yml, not code to run. `semgrep --test --config rules/ fixtures/`
 import os, pickle, random, secrets, subprocess, ssl
 import requests, yaml
 from flask import Flask

@@ -3,7 +3,7 @@
 
 # BVT Security
 
-<p align="center"><code>bvt-security</code> · version 1.3.1 · 9 skills · MIT licence · by the BitVault Founding Team</p>
+<p align="center"><code>bvt-security</code> · version 1.3.2 · 9 skills · MIT licence · by the BitVault Founding Team</p>
 <!-- bvt-docs:top:end -->
 
 A security kit for your own code and crypto apps, as Claude skills. Everything runs on your machine, reads your code, and never probes live sites or prints a secret.
@@ -44,7 +44,7 @@ Run against the repos this collection already pins (1 Dec 2026): Cloudflare secu
 
 ```bash
 python3 -m unittest discover -s tests          # guard, Firebase rules lint, app checks, server scan, dependency checker, secrets wrapper (51 tests)
-semgrep --test skills/bvt-sast/rules/           # 24 rule tests
+semgrep --test --config skills/bvt-sast/rules/ skills/bvt-sast/fixtures/   # 24 rule tests
 ```
 
 ## Rules

@@ -1,6 +1,6 @@
 // BVT EYE & HANDS - shared core. Headless first. No dependencies except Playwright.
 import { createRequire } from 'node:module';
-import { execSync, spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,12 +14,52 @@ export const DEPS_DIR = path.join(os.homedir(), '.bvt-eye-and-hands'); // option
 export const MEMORY_DIR = '.bvt-eye-hands'; // per-app memory + baselines, inside the project folder
 
 // ---------- package resolution (works for global, local and NODE_PATH installs) ----------
+// No shell anywhere: programs are found by reading PATH, and npm is started as `node npm-cli.js` with an argument list.
+export function which(bin) {
+  if (!/^[\w.+-]+$/.test(String(bin))) return ''; // a plain program name only
+  const exts = process.platform === 'win32' ? ['', ...(process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean)] : [''];
+  for (const dir of String(process.env.PATH || '').split(path.delimiter).filter(Boolean)) {
+    for (const ext of exts) {
+      const f = path.join(dir, bin + ext);
+      try { fs.accessSync(f, process.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK); if (fs.statSync(f).isFile()) return f; } catch { /* not here */ }
+    }
+  }
+  return '';
+}
+
+export function npmCli() { // npm's own JavaScript entry, run with this Node: works on Windows without npm.cmd or a shell
+  const nodeDir = path.dirname(process.execPath);
+  const tries = [path.join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js'), path.join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js')];
+  const npm = which('npm');
+  if (npm) { try { tries.push(path.join(path.dirname(fs.realpathSync(npm)), 'npm-cli.js')); } catch { /* no link */ } }
+  return tries.find((f) => fs.existsSync(f)) || '';
+}
+
+export function runNpm(args, opts = {}) { // returns stdout ('' when npm is missing or fails)
+  const cli = npmCli();
+  try {
+    if (cli) return execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000, ...opts }).trim();
+    if (process.platform !== 'win32' && which('npm')) return execFileSync(which('npm'), args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000, ...opts }).trim();
+  } catch { /* no answer */ }
+  return '';
+}
+
+export function syntaxError(code) { // parse generated test code without running it: `node --check` on a temp file
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bvt-check-'));
+  const f = path.join(dir, 'spec.cjs');
+  try {
+    fs.writeFileSync(f, `(async () => {\n${code}\n})();\n`);
+    execFileSync(process.execPath, ['--check', f], { encoding: 'utf8', stdio: ['ignore', 'ignore', 'pipe'], timeout: 30000 });
+    return '';
+  } catch (e) {
+    const err = String(e.stderr || e.message || e).split(/\r?\n/).find((l) => /Error/.test(l)) || 'syntax error';
+    return err.trim();
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
 let globalRoot;
 function npmGlobalRoot() {
-  if (globalRoot === undefined) {
-    try { globalRoot = execSync('npm root -g', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
-    catch { globalRoot = ''; }
-  }
+  if (globalRoot === undefined) globalRoot = runNpm(['root', '-g']);
   return globalRoot;
 }
 
@@ -108,7 +148,7 @@ export function hasDisplay() {
 // ---------- Electron desktop apps (--electron <app folder | main.js | packaged executable>) ----------
 export const ELECTRON_URL = 'electron://app'; // "the app window as the app opened it": a goto to it reloads the window
 async function startXvfb() { // Electron needs a screen; on a Linux server start a virtual one for this run
-  const bin = (() => { try { return execSync('command -v Xvfb', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } })();
+  const bin = which('Xvfb');
   if (!bin) throw new Error('Electron needs a screen and none is here. Install Xvfb (sudo apt install xvfb) and it is started for you, or run the command with: xvfb-run -a');
   for (let n = 90; n < 130; n++) {
     if (fs.existsSync(`/tmp/.X11-unix/X${n}`) || fs.existsSync(`/tmp/.X${n}-lock`)) continue;
@@ -310,7 +350,7 @@ export function contextOptions(pw, flags = {}) {
   if (process.env.BVT_EXTRA_HEADERS) {
     try { o.extraHTTPHeaders = JSON.parse(process.env.BVT_EXTRA_HEADERS); } catch { console.error('[eye&hands] BVT_EXTRA_HEADERS is not valid JSON, ignored.'); }
   }
-  if (process.env.BVT_HTTP_USER) o.httpCredentials = { username: process.env.BVT_HTTP_USER, password: process.env.BVT_HTTP_PASS || '' };
+  if (process.env.BVT_HTTP_USER) { registerSecret(process.env.BVT_HTTP_PASS); o.httpCredentials = { username: process.env.BVT_HTTP_USER, password: process.env.BVT_HTTP_PASS || '' }; }
   return o;
 }
 

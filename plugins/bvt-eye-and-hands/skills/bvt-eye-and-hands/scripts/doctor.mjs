@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-import { execSync } from 'node:child_process';
 import os from 'node:os';
 import { createRequire } from 'node:module';
 // Checks that this machine can run BVT EYE & HANDS and prints the exact fix for anything missing.
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolvePkg, pkgVersion, hasDisplay, loadPlaywright, SKILL_DIR, DEPS_DIR } from '../lib/core.mjs';
+import { resolvePkg, pkgVersion, hasDisplay, loadPlaywright, SKILL_DIR, DEPS_DIR, which } from '../lib/core.mjs';
 
 const pins = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, 'pins.json'), 'utf8'));
 const rows = []; const fixes = [];
@@ -47,7 +46,6 @@ if (pwv) { const core = resolvePkg('playwright-core'); agentCli = Boolean(core &
 add('Official agent CLI (explore mode)', agentCli ? true : null, agentCli ? 'built into this Playwright: node scripts/pw.mjs cli open <url>' : `needs Playwright 1.62+ or: npm i -g @playwright/cli@${pins.npm['@playwright/cli']}`);
 
 // desktop apps (init-tauri): optional, only reported
-const which = (b) => { try { return execSync(process.platform === 'win32' ? `where ${b}` : `command -v ${b}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/)[0].trim(); } catch { return ''; } };
 const tdrv = which('tauri-driver') || (fs.existsSync(path.join(os.homedir(), '.cargo', 'bin', 'tauri-driver')) ? path.join(os.homedir(), '.cargo', 'bin', 'tauri-driver') : '');
 const native = process.platform === 'linux' ? which('WebKitWebDriver') : process.platform === 'win32' ? which('msedgedriver') : 'not needed';
 add('Tauri app tests, Route A (init-tauri)', process.platform === 'darwin' ? null : tdrv && native ? true : null, process.platform === 'darwin' ? 'macOS: use Route B (embedded driver), no driver install needed' : tdrv && native ? `tauri-driver + ${process.platform === 'linux' ? 'WebKitWebDriver' : 'msedgedriver'} found` : `optional: ${tdrv ? '' : `cargo install tauri-driver --locked@${pins.cargo?.['tauri-driver'] || ''} `}${native ? '' : process.platform === 'linux' ? '+ sudo apt install webkit2gtk-driver' : '+ msedgedriver.exe matching your Edge version'}`.replace('--locked@', '--locked --version '));

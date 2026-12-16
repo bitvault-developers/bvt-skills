@@ -2,6 +2,34 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.17.1 — 2026-12-16
+
+Security release from the M8ven audit of commit 5a603ee (m8ven.ai/mcp/bitvault-developers/bvt-skills).
+
+### bvt-link-lens 1.9.1 (MCP bundle `bvt-link-lens-mcp-1.9.1.mcpb`)
+
+- **Tool annotations:** all 8 MCP tools declare `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, checked against what each handler really does, plus a title. Two differ from the audit's suggestion, after reading the code: `lens_find_moment` is read-only (it starts `lens.py find`, which writes nothing), and `lens_translate` is open-world (its first use downloads the translation model). `lens_make_pdf` is destructive because a second call replaces that job's `report.json` and `report.pdf`.
+- **Honest descriptions:** `lens_doctor` says it runs local programs and asks a few public sites whether they answer, and changes nothing on disk. `lens_find_moment` says it runs the local helper program, changes nothing on disk and uses no network. `lens_study_start`, `lens_translate` and `lens_make_pdf` say the same about what they start and write. The bundle manifest uses the same texts.
+- **Tests:** `tests/test_mcp_tools.py` calls each of the 8 tools by name through the real MCP server, with a stand-in helper (no models, no network). It checks the annotations and the behaviour behind them: read-only tools leave the job folder unchanged, a second cleanup deletes nothing, a second PDF replaces the first. Passes on mcp 2.3.0 and 1.30.0. Link Lens tests: 95 (was 85).
+- **Offline PDF:** the Playwright path of `lens.py pdf` blocks every request except the local page and embedded pictures.
+- The helper's output pipe is now closed after each step.
+- Bundle smoke test (unpack → `uv sync --frozen` → stdio `tools/list`) also checks that every tool carries the four annotations.
+
+### bvt-eye-and-hands 1.9.1
+
+- **No shell in the core:** `lib/core.mjs` finds programs by reading PATH (`which`) and runs npm as `node npm-cli.js` with an argument list (was `npm root -g` and `command -v Xvfb` through a shell). `doctor.mjs` uses the same lookup. `freshness-check.mjs` uses argument lists for npm and cargo and `fetch` for GitHub (was `curl` through a shell), and accepts only plain package names.
+- **No `new Function`:** `hands.mjs codify --to wdio` checks the generated spec with `node --check` on a temporary file. It parses the code and never runs it.
+- `with-server.mjs` starts a plain dev-server command as a program with an argument list. It uses your shell only for a command line that needs one (`&&`, pipes, quotes) or for a Windows `.cmd` starter, and that text is always the `--cmd` you typed.
+- The HTTP sign-in password (`BVT_HTTP_PASS`) is now hidden in logs and reports like the other secrets.
+
+### bvt-security 1.3.2
+
+- **bvt-sast:** the rule test cases (sample code with known holes, including the `eval` and `child_process.exec` lines the rules must catch) moved from `rules/` to `fixtures/`. Run them with `semgrep --test --config rules/ fixtures/`: 24 of 24 pass on Semgrep 1.187.0.
+
+### README
+
+- New "Secret environment variables" section: `ANTHROPIC_API_KEY`, `BVT_HTTP_PASS`, `CF_API_TOKEN`, `CLOUDFLARE_API_TOKEN`, what each is for and which plugin reads it.
+
 ## 1.17.0 — 2026-12-08
 
 ### bvt-eye-and-hands 1.9.0 (was 1.7.0), published from the Claude account

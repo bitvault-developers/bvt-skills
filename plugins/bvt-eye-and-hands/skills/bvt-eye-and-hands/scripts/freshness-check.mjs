@@ -1,32 +1,35 @@
 #!/usr/bin/env node
 // Compares the versions in pins.json with the newest releases. Run it once a month.
 // It only reads: npm registry, crates.io (cargo search) and the GitHub releases API. It changes nothing.
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { SKILL_DIR, pkgVersion } from '../lib/core.mjs';
+import { SKILL_DIR, pkgVersion, runNpm, which } from '../lib/core.mjs';
 
 const pins = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, 'pins.json'), 'utf8'));
-const sh = (c) => { try { return execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(); } catch { return ''; } };
+// No shell: npm runs as `node npm-cli.js <args>`, cargo with an argument list, GitHub through fetch.
+const NAME = /^[@\w./-]+$/; // package, repo and crate names from pins.json only
+const npmView = (...args) => (args.every((a) => NAME.test(a)) ? runNpm(['view', ...args]) : '');
+const cargoSearch = (crate) => { const cargo = which('cargo'); if (!cargo || !NAME.test(crate)) return ''; try { return execFileSync(cargo, ['search', crate, '--limit', '1'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(); } catch { return ''; } };
+const latestTag = async (repo) => { if (!NAME.test(repo)) return ''; try { const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30000) }); return r.ok ? (await r.json()).tag_name || '' : ''; } catch { return ''; } };
 const rows = [];
 
 for (const [pkg, pinned] of Object.entries(pins.npm)) {
-  const latest = sh(`npm view ${pkg} version`);
+  const latest = npmView(pkg, 'version');
   rows.push({ what: pkg, pinned, latest: latest || 'could not check', state: !latest ? '?' : latest === pinned ? 'same' : 'NEWER' });
 }
 for (const [repo, pinned] of Object.entries(pins.github)) {
-  let tag = '';
-  try { tag = JSON.parse(sh(`curl -sL -H "Accept: application/vnd.github+json" https://api.github.com/repos/${repo}/releases/latest`) || '{}').tag_name || ''; } catch { /* no answer */ }
+  const tag = await latestTag(repo);
   rows.push({ what: repo, pinned, latest: tag || 'could not check', state: !tag ? '?' : tag.includes(String(pinned).replace(/^v/, '')) ? 'same' : 'NEWER' });
 }
 if (pins.wdio) { // Tauri desktop tests (init-tauri)
   const cmp = (what, pinned, latest) => rows.push({ what, pinned, latest: latest || 'could not check', state: !latest ? '?' : latest === pinned ? 'same' : 'NEWER' });
-  cmp('@wdio/cli (Tauri 2.13+ line)', pins.wdio.forTauri2_13Plus.cli, sh('npm view @wdio/cli version')); // the 1.5.1 line stays on WebdriverIO 9
-  let tags = {}; try { tags = JSON.parse(sh('npm view @wdio/tauri-service dist-tags --json') || '{}'); } catch { /* no answer */ }
+  cmp('@wdio/cli (Tauri 2.13+ line)', pins.wdio.forTauri2_13Plus.cli, npmView('@wdio/cli', 'version')); // the 1.5.1 line stays on WebdriverIO 9
+  let tags = {}; try { tags = JSON.parse(npmView('@wdio/tauri-service', 'dist-tags', '--json') || '{}'); } catch { /* no answer */ }
   cmp('@wdio/tauri-service (latest, Tauri <= 2.12)', pins.wdio.forTauriUpTo2_12.npm, tags.latest); cmp('@wdio/tauri-service (next, Tauri 2.13+)', pins.wdio.forTauri2_13Plus.npm, tags.next);
 }
 for (const [crate, pinned] of Object.entries(pins.cargo || {})) {
-  const latest = (sh(`cargo search ${crate} --limit 1`).match(new RegExp(`^${crate} = "([^"]+)"`)) || [])[1] || '';
+  const latest = (cargoSearch(crate).match(new RegExp(`^${crate} = "([^"]+)"`)) || [])[1] || '';
   const pre = latest.includes('-') && !String(pinned).includes('-'); // a newer pre-release (alpha/beta) is not a reason to bump a stable pin
   rows.push({ what: `crate ${crate}`, pinned, latest: latest ? `${latest}${pre ? ' (pre-release)' : ''}` : 'could not check (needs cargo)', state: !latest ? '?' : latest === pinned ? 'same' : pre ? 'pre' : 'NEWER' });
 }

@@ -1,4 +1,4 @@
-// Test cases for javascript.yml: `semgrep --test rules/` (ruleid = must match, ok = must not match)
+// Test cases for rules/javascript.yml, not code to run. `semgrep --test --config rules/ fixtures/` (ruleid = must match, ok = must not match)
 const cp = require("child_process");
 const jwt = require("jsonwebtoken");
 const { shell, BrowserWindow } = require("electron");

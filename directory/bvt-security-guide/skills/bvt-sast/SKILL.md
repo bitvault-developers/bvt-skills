@@ -11,7 +11,7 @@ A fast, offline pattern scan of the user's own code. It finds the bug shapes tha
 
 ## Rules shipped here (MIT, BitVault Founding Team)
 
-`rules/` in this skill's folder, each with a test file (*(a full-edition tool: do this step by hand)* passes 24 of 24):
+`rules/` in the full edition's folder, with their test cases in `fixtures/` (*(a full-edition tool: do this step by hand)* passes 24 of 24):
 
 | File | Rules |
 |---|---|

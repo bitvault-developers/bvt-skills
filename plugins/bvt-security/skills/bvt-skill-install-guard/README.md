@@ -3,7 +3,7 @@
 
 # BVT skill install guard
 
-`bvt-skill-install-guard` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-skill-install-guard` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Vet a Claude skill, plugin or MCP server before installing it: owner and pin, programs and archives, scripts that run, 2026 attack indicators, writes to AI assistant settings, hidden prompt-injection text, look-alike names; then check what an install changed.
 

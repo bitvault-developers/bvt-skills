@@ -4,7 +4,7 @@
   python3 smoke_test.py <unpacked bundle folder>
 
 Runs `uv sync --frozen` in the folder (installs the locked packages), starts `uv run --frozen src/lens_mcp.py` over stdio,
-sends initialize and tools/list, and checks every tool in manifest.json is offered. Exit 0 on success.
+sends initialize and tools/list, and checks every tool in manifest.json is offered with its four annotations. Exit 0 on success.
 """
 import json, subprocess, sys, time
 from pathlib import Path
@@ -40,13 +40,18 @@ def main(folder):
         info = recv(1)["result"]["serverInfo"]
         send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         send({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-        got = {t["name"] for t in recv(2)["result"]["tools"]}
+        listed = recv(2)["result"]["tools"]
+        got = {t["name"] for t in listed}
+        hints = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+        unmarked = [t["name"] for t in listed if any(not isinstance((t.get("annotations") or {}).get(h), bool) for h in hints)]
     finally:
         p.terminate()
     missing = want - got
     print(f"server {info.get('name')} answered; tools: {', '.join(sorted(got))}")
     if missing:
         raise SystemExit(f"missing tools: {sorted(missing)}")
+    if unmarked:
+        raise SystemExit(f"tools without all four annotations: {unmarked}")
     return 0
 
 

@@ -3,7 +3,7 @@
 
 # BVT Firebase rules
 
-`bvt-firebase-rules` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-firebase-rules` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
 
 > Find and prove holes in Firebase security rules (Firestore, Storage, Realtime Database): a lint for open, signed-in-only and test-mode rules, then emulator tests where four people try every door, and a CI job.
 

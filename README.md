@@ -10,6 +10,7 @@
 [![Claude Code plugins](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-f2b705?style=flat-square&labelColor=0b0b0e)](#install)
 [![Release](https://img.shields.io/github/v/release/bitvault-developers/bvt-skills?style=flat-square&color=f2b705&labelColor=0b0b0e)](https://github.com/bitvault-developers/bvt-skills/releases)
 [![Stars](https://img.shields.io/github/stars/bitvault-developers/bvt-skills?style=flat-square&color=f2b705&labelColor=0b0b0e)](https://github.com/bitvault-developers/bvt-skills/stargazers)
+[![M8ven Score](https://m8ven.ai/badge/mcp/bitvault-developers-bvt-skills-zdauzs?v=255a83e10f4a1e6d701029a75aa2a387)](https://m8ven.ai/mcp/bitvault-developers-bvt-skills-zdauzs?s=readme)
 
 Made by the [BitVault](https://bitvault.club) team. If one of these saves you time, a ⭐ helps other people find it.
 

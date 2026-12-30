@@ -3,7 +3,7 @@
 
 # BVT Security
 
-<p align="center"><code>bvt-security</code> · version 1.3.2 · 9 skills · MIT licence · by the BitVault Founding Team</p>
+<p align="center"><code>bvt-security</code> · version 1.4.0 · 9 skills · MIT licence · by the BitVault Founding Team</p>
 <!-- bvt-docs:top:end -->
 
 A security kit for your own code and crypto apps, as Claude skills. Everything runs on your machine, reads your code, and never probes live sites or prints a secret.
@@ -18,7 +18,7 @@ A security kit for your own code and crypto apps, as Claude skills. Everything r
 | <img src="../../docs/icons/bvt-deps-supplychain.svg" width="28" alt=""> [`bvt-deps-supplychain`](skills/bvt-deps-supplychain) | find typosquats, git and URL dependencies, install scripts, dependency confusion, known vulnerabilities and unsafe GitHub Actions | `scripts/deps_check.py` (offline), osv-scanner 2.7.1, npm audit, pip-audit 2.10.1, zizmor 1.33.1 | MIT; Apache-2.0 |
 | <img src="../../docs/icons/bvt-sast.svg" width="28" alt=""> [`bvt-sast`](skills/bvt-sast) | quick static scan of JS/TS, Electron, Chrome extension, Python and Solidity code | BitVault rules (`rules/`, 24 rule tests) on Semgrep CE 1.187.0 or Opengrep 1.33.1 | rules MIT; engines LGPL-2.1 |
 | <img src="../../docs/icons/bvt-contracts-bvm20.svg" width="28" alt=""> [`bvt-contracts-bvm20`](skills/bvt-contracts-bvm20) | test BVM20 tokens and DeFi contracts before deploy | Foundry invariant template (compiles with solc 0.8.28, forge-std 1.17.0, OpenZeppelin 5.4.0), forge lint, solhint 6.2.5, Wake 5.0.0, Slither, Echidna, Medusa, Halmos, Mythril (optional) | template MIT; tools MIT or AGPL (local use only) |
-| <img src="../../docs/icons/bvt-security-audit.svg" width="28" alt=""> [`bvt-security-audit`](skills/bvt-security-audit) | answer security questions or run a full six-phase audit with a fresh verifier for every finding | Cloudflare's security-audit skill at `c1c8a8c` (copied unchanged except the name and BVT notes) | MIT (Cloudflare) |
+| <img src="../../docs/icons/bvt-security-audit.svg" width="28" alt=""> [`bvt-security-audit`](skills/bvt-security-audit) | answer security questions, review one change, check dependencies, or run a unit review or a full six-phase audit with a fresh verifier for every finding | Cloudflare's security-audit skill at `ff8913c` (copied unchanged except the name and BVT notes) | MIT (Cloudflare) |
 
 ## Why the install guard comes first
 

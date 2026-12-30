@@ -3,7 +3,7 @@
 
 # BVT static code scan
 
-`bvt-sast` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-sast` · part of [BVT Security](../../) 1.4.0 · MIT licence · by the BitVault Founding Team
 
 ## What it is
 

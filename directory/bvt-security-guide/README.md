@@ -17,7 +17,7 @@ This is the **guide edition** of the `bvt-security` plugin. It holds the same in
 | `bvt-firebase-rules` | Find and prove holes in Firebase security rules (Firestore, Storage, Realtime Database): a lint for open, signed-in-only and test-mode rules, then emulator tests where four… |
 | `bvt-sast` | Static code scan of your own JavaScript/TypeScript, Electron, Chrome extension, Python and Solidity code with BitVault's MIT rules on Semgrep CE or Opengrep: shell and eval… |
 | `bvt-secrets-scan` | Find leaked API keys, passwords, tokens and private keys in your own code and its whole git history with Betterleaks (MIT), never printing a secret and never testing keys online. |
-| `bvt-security-audit` | Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): recon… |
+| `bvt-security-audit` | Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): workflow… |
 | `bvt-server-scan` | Check your own websites, APIs and servers after proving they are yours: security headers, cookies, CORS, TLS and certificate expiry, then pinned OWASP ZAP baseline, Nuclei… |
 | `bvt-skill-install-guard` | Vet a Claude skill, plugin or MCP server before installing it: owner and pin, programs and archives, scripts that run, 2026 attack indicators, writes to AI assistant settings… |
 

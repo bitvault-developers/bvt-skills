@@ -3,15 +3,15 @@
 
 # Security Audit
 
-`bvt-security-audit` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-security-audit` · part of [BVT Security](../../) 1.4.0 · MIT licence · by the BitVault Founding Team
 
-> Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): recon, coverage-led hunting, independent verification, validated findings.json and reports.
+> Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): workflow advice, unit review, review of one change (diff, branch or pull request), dependency check, six-phase audit with independent verification, validated findings and reports.
 
 ## What it is
 
 A full security audit of code you own by Cloudflare's security-audit method (MIT): recon, coverage-led hunting, independent verification of every finding, a validated findings file and reports.
 
-In the skill's own words: Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): recon, coverage-led hunting, independent verification, validated findings.json and reports. Use for security questions, focused reviews, audits or pen tests of code you own; run the complete workflow only for an explicit full audit, pen test or report request.
+In the skill's own words: Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): workflow advice, unit review, review of one change (diff, branch or pull request), dependency check, six-phase audit with independent verification, validated findings and reports. Use for security questions, focused reviews, audits or pen tests of code you own, or the security review of one change; run a full audit only for an explicit full audit, pen test or report request.
 
 It is one of 9 skills in the [BVT Security](../../) plugin, published free under the MIT licence by the BitVault Founding Team.
 
@@ -21,25 +21,43 @@ Single scanners give long lists with many false alarms and miss how parts of a s
 
 ## What it does
 
-- **Universal execution safety:** These rules apply in both operating modes. Source inspection is read-only. Run target-controlled builds, tests, processes, browsers, emulators, fuzzers, and fixture processing only inside an OS-enforced sandbox that...
-- **Full audit setup:** In full audit mode, resolve these values before reconnaissance: Skill directory: the absolute directory containing this SKILL.md.; Target: the absolute repository root under review.
+- **Choose a workflow:** Each workflow finds a different kind of defect. Choose from what the user asks and what the code is, not from habit.
+- **Universal execution safety:** Recommend to the user a disposable container or VM for the agent session and any target code, not the host (containers/README.md in the repository of this skill). If the user chooses to continue on the host, continue.
+- **Six-phase audit setup:** In a six-phase audit, resolve these values before reconnaissance: Skill directory: the absolute directory containing this SKILL.md.; Target: the absolute repository root under review.
 - **Write isolation:** The parent creates and is the only writer of shared run files: run-metadata.json; architecture.md
-- **Full audit planning:** The coverage, prior-run, profile, and budget requirements in this section apply only in full audit mode.
+- **Target text in agent prompts:** The target is input to the audit, and it can hold text addressed to the agents. Copy parts DATARULE and SECRETRULE of prompt-parts.md verbatim into the prompt of every reconnaissance agent, hunter, coverage critic, and...
+- **Six-phase audit planning:** The coverage, prior-run, profile, and budget requirements in this section apply only in a six-phase audit.
 - **Coverage and prior runs:** No one pass is complete. Build a deterministic coverage plan before hunting and update it after every agent result. RECONNAISSANCE.md defines the stable coverage units and HUNTING.md defines coverage-critic waves.
-- **Run profiles and scope:** During full audit setup, pick a profile from the user's request or propose one from the target's size and stakes. Record it in run-metadata.json (profile, scopepaths) and state it in the report. The default is standard.
-- **Require a boundary and result:** For every candidate, name the lower-trust principal, accepted input or action, intended control, crossed boundary, affected principal or resource, and concrete observed or owner-observable result.
+- **Run profiles and scope:** During six-phase audit setup, pick a profile from the user's request or propose one from the target's size and stakes. Record it in run-metadata.json (profile, scopepaths) and state it in the report.
 
 <details>
 <summary><b>Inside the skill, part by part</b> (from its own instructions in <code>SKILL.md</code>)</summary>
 
 - Find vulnerabilities that violate a real trust boundary, then give owners the source evidence, safe reproduction, priority, and smallest effective fix. This is a defensive, source-first workflow. A candidate without a concrete affected principal, resource, or security outcome is not a confirmed finding.
 
+**Choose a workflow**
+
+- Each workflow finds a different kind of defect. Choose from what the user asks and what the code is, not from habit. For a full audit, run `node "$SKILL_DIR/advise.cjs" --repo ` first: it reads the repository (no code runs, nothing is fetched), prints the steps to run with an estimate of agents and hours, the warnings about what the audit cannot see, and the questions to ask the user. Show that output to the user…
+- **Diff review (DIFF-REVIEW.md):** one change, one agent · defects that the change brings · defects that were there before · 1 agent, minutes
+- **Unit review (UNIT-REVIEW.md):** about 12 files; one reviewer each, with the ordinary attack classes of ATTACK-CLASSES.md and the companion sections that fit its code in its packet · defects whose cause and missing control are in the same few files · a defect that needs two units, or a fact outside the repository · one agent per unit: 50-65 agents, 1-1.5 h for 50-80k lines
+- **+ second unit pass:** the third of the units that the first pass left most open, or all units · what one pass missed: each pass misses some of what another finds · nothing new in kind · one agent per unit of the pass: a third of the units, or all
+- **+ second check:** every finding of each step · false positives, a severity that is off, and primitives: real weaknesses that need another defect · new defects · 1 agent per 10 findings
+- **+ cross-unit pass, round 1:** the open questions of the units: leads, `open` conditions, inferred steps, dropped candidates · the answer to what a unit reviewer suspected; duplicate root causes · defects that no reviewer suspected · 1 agent per 40 items: 4-5 agents
+- **+ cross-unit pass, round 2:** the items still unresolved, with the context repositories or dependency sources that the user allows · a defect that a fact in another repository or a dependency decides · deployed settings · 1 agent per 10 items: 3-4 agents
+- **+ lifecycle pass:** one stored state family: sessions, tokens, grants, codes, factors, identity links, cached decisions. It applies the lifecycle blocks of the attack-class files (session, credential rotation, account lifecycle, step-up, deletion and revocation, state machine, races, timing) with the whole repository in reach · a state that is ended, expired, or rebound and still accepted; a race against an end…
+- …and 18 more points in this part of `SKILL.md`.
+
 **Operating modes**
 
-- This skill is guidance by default. Loading it does not authorize the complete audit workflow or file creation.
-- **Guidance mode**: For security questions, focused reviews, methodology, triage, or investigation of specific findings, use only the relevant parts of this skill. Do not automatically run all six phases, create an output directory, or write audit artifacts. You may launch focused agents when useful; they return results to the current task.
-- **Full audit mode**: Use the complete workflow when the user explicitly asks to audit or pen-test a codebase, asks for a full, comprehensive, or end-to-end security review, or requests report artifacts. Run all six phases and write the files defined below.
-- If the request could mean either mode, ask one focused question before creating files or starting the complete workflow.
+- This skill is guidance by default. Loading it does not authorize a full audit or file creation.
+- **Guidance mode**: For security questions, focused reviews, methodology, triage, or investigation of specific findings, use only the relevant parts of this skill: ATTACK-CLASSES.md lists the class documents with the subject of each, HUNTING.md gives the method, and VALIDATION-AND-REPORTING.md the rules for a finding. Do not automatically run a full audit, create an output directory, or write audit artifacts. You may…
+- **Full audit mode**: Use when the user explicitly asks to audit or pen-test a codebase, asks for a full, comprehensive, or end-to-end security review, or requests report artifacts. A full audit has two workflows:
+  - **Unit review** (the default). A script divides the files into units. One read-only reviewer reads each unit completely. A second script merges the results into one report, one findings file, and one baseline. Then the second check, the cross-unit pass (round 1, and round 2 with context), and the lifecycle pass when the code stores states that grant access: see `Choose a workflow`. It does not execute code. Follow…
+  - **Six-phase audit**. Use it when the user asks for it by name, or asks for something that only it gives: the reproduction of findings in a sandbox, a coverage ledger, the independent verification of each final record, or the six-phase report files. Use it also after a unit review, with a scope, for the parts of the code where the owners need that evidence. Run all six phases and write the files defined below. The…
+- **Diff review mode**: Use when the request is the security review of one change: a diff, a branch, a merge request, a pull request, or uncommitted work, in a session or in a pipeline. One agent does one bounded read-only pass over the change, guided by the repository's threat model, and a gate script checks the result. Follow DIFF-REVIEW.md. Do not run the six phases, start sub-agents for the review, or write audit…
+- **Threat model draft**: Use when the user asks for a threat model file for a repository. Follow `Write the first version` in THREAT-MODEL.md: one bounded read-only pass, and no audit. The request allows one new file: write the draft where the user says, or as `THREAT-MODEL.md` at the root of the repository, and write nothing else. When the repository has a threat model file, do not replace it: show the user the…
+- The unit review and the diff review are one design. They use the same reviewer rules, the same finding contract, and the same threat model. The unit review reads the code that exists and writes the baseline. The diff review reads each change against that baseline. The next unit review reads only the units that changed.
+- …and 1 more points in this part of `SKILL.md`.
 
 **Platform terminology**
 
@@ -49,21 +67,23 @@ Single scanners give long lists with many false alarms and miss how parts of a s
 - **`research` agent** is a delegated agent for focused source exploration and factual verification.
 - **`general` agent** is a delegated agent for broad investigation and bounded local execution.
 - **`subagent_type:`** in a heading names which of these two delegated agent roles runs that work.
-- Use equivalent platform capabilities while preserving role, write-isolation, prompt, and independence boundaries.
+- Choose the delegation path for the current harness before starting reviewers. In Oh My Pi (OMP), use native OMP reviewers; if setup fails, report the blocker without switching to OpenCode. For other harnesses, use the options in DELEGATION.md; when you cannot start a subagent, tell the user the probable cause and the two ways to continue: a setting of your harness, or agent processes. Preserve the role, write…
 
 **Universal execution safety**
 
-- These rules apply in both operating modes. Source inspection is read-only. Run target-controlled builds, tests, processes, browsers, emulators, fuzzers, and fixture processing only inside an OS-enforced sandbox that provides all of these controls:
+- Recommend to the user a disposable container or VM for the agent session and any target code, not the host (`containers/README.md` in the repository of this skill). If the user chooses to continue on the host, continue. The four controls below stay the acceptance test for running target code.
+- These rules apply in every operating mode. Diff review mode and the unit review are stricter: they do not execute target code at all. Source inspection is read-only. Run target-controlled builds, tests, processes, browsers, emulators, fuzzers, and fixture processing only inside an OS-enforced sandbox that provides all of these controls:
 - no external network; use only an isolated loopback namespace when the check needs local client/server traffic;
 - an empty environment populated from an explicit allowlist with safe values, with scratch-local `HOME`, temporary directories, and caches;
 - a read-only target and toolchain, with the target-controlled process able to write only inside its assigned `scratch/` directory; and
 - explicit low CPU, memory, process, file-size, disk, and wall-clock limits.
-- The agent, outside the target-controlled process, may make a disposable source copy in an assigned `scratch/` directory when a build must write beside source. In guidance mode, do not retain target-controlled files. In full audit mode, only trusted parent-side code may promote the minimum non-secret result to retained `artifacts/` using the procedure under Write isolation. Never expose a retained output directory…
-- Use dummy principals, fixtures, and secrets. Do not probe deployed endpoints, external services, shared infrastructure, production identities, other users' data, or live control planes. Do not test availability against a live or shared process, publish artifacts, alter releases, spend paid API quota, or continue beyond the minimum local effect needed to establish a defect. If the decisive fact is outside source or…
+- Make the scratch-local `HOME`, temporary directories, and caches new, empty directories under `scratch/`, and point the variables at them. Never delete, move, empty, or reset anything that you did not create for this run to get a clean environment: the real home directory, caches, interpreters, package managers, and credential stores are not yours to change.
+- The agent, outside the target-controlled process, may make a disposable source copy in an assigned `scratch/` directory when a build must write beside source. In guidance mode, do not retain target-controlled files. In a six-phase audit, only trusted parent-side code may promote the minimum non-secret result to retained `artifacts/` using the procedure under Write isolation. Never expose a retained output directory…
+- …and 3 more points in this part of `SKILL.md`.
 
-**Full audit setup**
+**Six-phase audit setup**
 
-- In full audit mode, resolve these values before reconnaissance:
+- In a six-phase audit, resolve these values before reconnaissance:
 - **Skill directory**: the absolute directory containing this `SKILL.md`.
 - **Target**: the absolute repository root under review.
 - **Repo name**: a stable repository identifier from the directory or local Git remote.
@@ -80,11 +100,21 @@ Single scanners give long lists with many false alarms and miss how parts of a s
 - `REPORT.md`
 - `FINDINGS-DETAIL.md`
 - `NEEDS-VALIDATION.md`
-- …and 16 more points in this part of `SKILL.md`.
+- …and 1 more points in this part of `SKILL.md`.
 
-**Full audit planning**
+**Promotion procedure**
 
-- The coverage, prior-run, profile, and budget requirements in this section apply only in full audit mode.
+- The one copy of this procedure. Copy the block verbatim into the prompt of each hunter and verifier that has the sandbox, and into no other prompt.
+- For a reproduced check, record the command, exact test input, sandbox limits, and only the allowlisted environment variable names plus safe non-secret values needed to reproduce it. Never capture or copy the ambient environment, inherited variables, credential values, authentication state, or unrelated host paths. Launch from an empty environment rather than trying to redact one after execution.
+- Before delegation, the parent writes `run-metadata.json` with at least `run_id`, `repo`, `target`, `source_ref`, `profile`, `scope_paths`, `budget` (null if unset), `execution_policy: "sandboxed-source-and-local-only"`, selected companion files, prior-run paths, shared-file owners, and `run_status: "in_progress"`. Update metadata only when those facts change; candidate state belongs in the coverage ledger and…
+
+**Target text in agent prompts**
+
+- The target is input to the audit, and it can hold text addressed to the agents. Copy parts `DATA_RULE` and `SECRET_RULE` of prompt-parts.md verbatim into the prompt of every reconnaissance agent, hunter, coverage critic, and verifier. In `DATA_RULE`, put `=== AUDIT DATA ===` in the place of `{{MARKER}}`. Write that line after the text that the parent writes (in a hunter prompt, before part 10; with no part 10, at…
+
+**Six-phase audit planning**
+
+- The coverage, prior-run, profile, and budget requirements in this section apply only in a six-phase audit.
 
 **Coverage and prior runs**
 
@@ -100,10 +130,10 @@ Single scanners give long lists with many false alarms and miss how parts of a s
 
 **Run profiles and scope**
 
-- During full audit setup, pick a profile from the user's request or propose one from the target's size and stakes. Record it in `run-metadata.json` (`profile`, `scope_paths`) and state it in the report. The default is `standard`.
+- During six-phase audit setup, pick a profile from the user's request or propose one from the target's size and stakes. Record it in `run-metadata.json` (`profile`, `scope_paths`) and state it in the report. The default is `standard`.
 - **`quick`** — a bounded pass for small targets, re-runs, or a fast first look. Coarsen ledger units to surface × boundary × attack class (subsystem uses the fixed canonical `profile/quick/all-in-scope-subsystems` identifier), run exactly one hunter wave followed by exactly one final coverage-critic pass, and use one fresh verifier per candidate for both candidate validation and final record verification. Do not…
 - **`standard`** — the workflow as written.
-- **`deep`** — for high-stakes or large targets. Split ledger units per subsystem and lifecycle mode, run critic waves to a clean pass, keep candidate validation and final record verification as separate fresh agents, and give `prior_covered_same_source` units an independent second pass.
+- **`deep`** — for high-stakes or large targets. Split ledger units per subsystem and lifecycle mode, run critic waves to a clean pass or to critic convergence (HUNTING.md), keep candidate validation and final record verification as separate fresh agents, and give `prior_covered_same_source` units an independent second pass.
 - A **scoped run** audits a subset: named paths, one subsystem, one companion domain, or the diff between two source refs. Seed ledger units only for in-scope surfaces and record everything else as `out_of_scope` — never as `covered`. A scoped or `quick` run must present itself as partial coverage.
 - Profiles change breadth and redundancy, never the evidence bar. Do not scale away the candidate gate, the source/local execution boundary, `needs_validation` discipline, schema validation, or independent verification of `confirmed` records.
 
@@ -119,47 +149,15 @@ Single scanners give long lists with many false alarms and miss how parts of a s
 - Before wave 1, update the pre-recon estimate with seeded units, implied hunter count, mandatory critic calls, validation reserve, and whether the remaining budget covers the plan. If it clearly cannot, say so and propose either a tighter scope or a coarser profile instead of silently thinning evidence. If later facts consume the required final-critic reserve, launch no hunters, mark all planned work deferred, set…
 - …and 1 more points in this part of `SKILL.md`.
 
-**Require a boundary and result**
-
-- For every candidate, name the lower-trust principal, accepted input or action, intended control, crossed boundary, affected principal or resource, and concrete observed or owner-observable result. Do not elevate a missing best practice, guessed deployment behavior, generic parser crash, or self-impact into a security finding.
-
-**Use bounded local evidence**
-
-- Static analysis establishes the source path. Sandboxed local tests resolve behavior when all execution controls are available: a minimal function harness, existing unit test, small parser fixture, dummy-tenant integration test, locally rendered configuration, or bounded isolated-loopback client. Stop at a wrong return value, unauthorized dummy record, sanitizer finding, policy difference, or other minimum effect. Do…
-
-**Respect source visibility**
-
-- Deployment controls, proxy behavior, provider settings, browser headers, identity policy, broker ACLs, packaging, and topology are real controls. If they are required and absent from the repository, do not assume either presence or absence. Use `needs_validation` with the exact missing fact and a safe owner-observed or local plan.
-
-**Separate priority from certainty**
-
-- Only `confirmed` records receive severity. Likelihood and impact must reflect the demonstrated conditions and result; overall severity cannot exceed demonstrated impact. `needs_validation` means a specific source-grounded boundary hypothesis is blocked, not a low-confidence confirmed vulnerability, and it has no severity.
-- Calibrate overall severity with these anchors:
-- **critical** — an unauthenticated actor gains code execution, full data-store access, or takeover of arbitrary accounts.
-- **high** — an actor fully defeats an explicit security control with real consequences: authentication bypass, cross-tenant read or write, stored script execution affecting other users, authenticated code execution, or an unauthenticated remote stop of a shared service.
-- **medium** — a real boundary violation with limited blast radius, uncommon preconditions, or consequences confined to a narrow resource set.
-- **low** — disclosure of non-secret internals, or an effect requiring sustained effort for minimal gain.
-- **informational** — a confirmed but minimal-impact observation, useful mainly as a prerequisite inside a larger finding.
-- The high/medium discriminator: does the demonstrated result fully defeat an explicit control for an action with real consequences, or only weaken it? If you cannot state the concrete damage, the severity is lower than it feels.
-
-**Recommend the smallest effective source fix**
-
-- For each confirmed finding, identify the invariant the code must enforce and the narrowest source change that enforces it at the last trusted decision point. Prefer specific repository-relative changes and regression tests over generic hardening advice. The audit describes fixes; it does not modify target source.
-
-**Full audit workflow**
-
-- In full audit mode, follow all six phases in order:
-- **Reconnaissance** — map the source, trust boundaries, local build paths, companion selections, prior evidence, and initial deterministic coverage ledger with RECONNAISSANCE.md.
-- **Coverage-led hunting waves** — assign isolated hunters from the ledger and collect structured candidate results with HUNTING.md, ATTACK-CLASSES.md, and the selected domain companions.
-- **Candidate validation** — consolidate fingerprints and give every candidate to a fresh source verifier as defined in VALIDATION-AND-REPORTING.md.
-- **Structured output** — write all final `confirmed`, `needs_validation`, and `rejected` records to `findings.json`; validate it with `report-schema.json` and `validate-findings.cjs`, and validate the coverage claim with `validate-coverage-ledger.cjs`.
-- **Independent record verification** — use fresh agents to verify final source claims and reconcile corrections or state changes.
-- **Target-neutral report** — derive `REPORT.md`, `FINDINGS-DETAIL.md`, and `NEEDS-VALIDATION.md` from the final records, with no live-probe instructions.
-- Do not end the run before one of exactly two terminal states: (a) all Phase 6 artifacts are written and both validators pass, or (b) `run_status: "incomplete"` is recorded with its exact reason and the gap is disclosed in the report. Never stop mid-phase.
-
 The skill's own file continues with more detail.
 
 </details>
+
+## Files that come with it
+
+Reference guides and scripts in the skill's folder. Claude reads or runs them only when the task needs them.
+
+- Other folders: `delegate/`, `deps/`, `diff-review/`, `examples/`, `unit-review/`
 
 ## How it works
 
@@ -176,7 +174,7 @@ The skill's own file continues with more detail.
 - A focused review of one part
 - A full audit before launch
 - A pen test report of your own service
-- When to use it, from the skill: Use for security questions, focused reviews, audits or pen tests of code you own; run the complete workflow only for an explicit full audit, pen test or report request.
+- When to use it, from the skill: Use for security questions, focused reviews, audits or pen tests of code you own, or the security review of one change; run a full audit only for an explicit full audit, pen test or report request.
 
 ## Help points
 
@@ -226,15 +224,15 @@ Typical users: Developers, founders, security owners, DevOps engineers, auditors
 
 ## What you need
 
-- Tools it may use: Node, WSL.
+- Tools it may use: Node.
 
 ## Rules and limits
 
 - Guidance by default; the full six-phase audit runs only when you ask for it.
-- Guidance mode: For security questions, focused reviews, methodology, triage, or investigation of specific findings, use only the relevant parts of this skill.
-- These rules apply in both operating modes. Source inspection is read-only. Run target-controlled builds, tests, processes, browsers, emulators, fuzzers, and fixture processing only inside an OS-enforced...
-- no external network; use only an isolated loopback namespace when the check needs local client/server traffic;
-- a read-only target and toolchain, with the target-controlled process able to write only inside its assigned scratch/ directory; and
+- Guidance mode: For security questions, focused reviews, methodology, triage, or investigation of specific findings, use only the relevant parts of this skill: ATTACK-CLASSES.md lists the class documents with...
+- Unit review (the default). A script divides the files into units. One read-only reviewer reads each unit completely. A second script merges the results into one report, one findings file, and one baseline.
+- Six-phase audit. Use it when the user asks for it by name, or asks for something that only it gives: the reproduction of findings in a sandbox, a coverage ledger, the independent verification of each final...
+- Diff review mode: Use when the request is the security review of one change: a diff, a branch, a merge request, a pull request, or uncommitted work, in a session or in a pipeline.
 - Only code, apps and servers you own or are allowed to test.
 - Scanners miss things; a clean scan is not proof of safety.
 
@@ -255,7 +253,7 @@ Typical users: Developers, founders, security owners, DevOps engineers, auditors
 
 - **How is it different from the code scan?** The scan matches patterns. The audit reasons about the whole system and verifies each finding.
 - **Does it replace a paid audit?** No, but it makes one faster and cheaper.
-- **Does it send my code anywhere?** No. The tools run locally.
+- **Does it send my code anywhere?** No. The scripts read your code on your machine. One optional step, the dependency check, sends the names and versions of public packages to public advisory services, and only after you say yes.
 - **Will it scan any website?** Only after you prove the site is yours.
 - **Is it free?** Yes. It is open source under the MIT licence. Some skills use outside services or tools that have their own prices and licences; the page says so under What you need.
 - **Does it run by itself?** No. A skill only works when you ask Claude for something it covers. Scripts run only when you or Claude run them, and anything that changes the outside world waits for your OK.

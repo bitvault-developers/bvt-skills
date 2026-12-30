@@ -62,7 +62,7 @@ Tap a name to open its page.
 
 ## [BVT Security](../plugins/bvt-security)
 
-`bvt-security` · version 1.3.2 · 9 skills. BVT Security is a kit of nine security skills for your own code and crypto apps. Each one does one job: check a skill before installing it, test Firebase rules, check app and server settings, scan for secrets, check packages, scan code, test token contracts…
+`bvt-security` · version 1.4.0 · 9 skills. BVT Security is a kit of nine security skills for your own code and crypto apps. Each one does one job: check a skill before installing it, test Firebase rules, check app and server settings, scan for secrets, check packages, scan code, test token contracts…
 
 | | Skill | What it does |
 |---|---|---|
@@ -72,7 +72,7 @@ Tap a name to open its page.
 | <img src="icons/bvt-firebase-rules.svg" width="36" alt=""> | [**BVT Firebase rules**](../plugins/bvt-security/skills/bvt-firebase-rules)<br>`bvt-firebase-rules` | Find and prove holes in Firebase security rules (Firestore, Storage, Realtime Database): a lint for open, signed-in-only and test-mode rules, then emulator tests where four people try every door, and… |
 | <img src="icons/bvt-sast.svg" width="36" alt=""> | [**BVT static code scan**](../plugins/bvt-security/skills/bvt-sast)<br>`bvt-sast` | Static code scan of your own JavaScript/TypeScript, Electron, Chrome extension, Python and Solidity code with BitVault's MIT rules on Semgrep CE or Opengrep: shell and eval injection, XSS, weak… |
 | <img src="icons/bvt-secrets-scan.svg" width="36" alt=""> | [**BVT secrets scan**](../plugins/bvt-security/skills/bvt-secrets-scan)<br>`bvt-secrets-scan` | Find leaked API keys, passwords, tokens and private keys in your own code and its whole git history with Betterleaks (MIT), never printing a secret and never testing keys online. |
-| <img src="icons/bvt-security-audit.svg" width="36" alt=""> | [**Security Audit**](../plugins/bvt-security/skills/bvt-security-audit)<br>`bvt-security-audit` | Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): recon, coverage-led hunting… |
+| <img src="icons/bvt-security-audit.svg" width="36" alt=""> | [**Security Audit**](../plugins/bvt-security/skills/bvt-security-audit)<br>`bvt-security-audit` | Security guidance and vulnerability review for your own codebases, APIs, services, CLI tools, libraries and daemons, by Cloudflare's security-audit method (MIT): workflow advice, unit review, review… |
 | <img src="icons/bvt-server-scan.svg" width="36" alt=""> | [**BVT server scan**](../plugins/bvt-security/skills/bvt-server-scan)<br>`bvt-server-scan` | Check your own websites, APIs and servers after proving they are yours: security headers, cookies, CORS, TLS and certificate expiry, then pinned OWASP ZAP baseline, Nuclei, Trivy, Syft and Grype. |
 | <img src="icons/bvt-skill-install-guard.svg" width="36" alt=""> | [**BVT skill install guard**](../plugins/bvt-security/skills/bvt-skill-install-guard)<br>`bvt-skill-install-guard` | Vet a Claude skill, plugin or MCP server before installing it: owner and pin, programs and archives, scripts that run, 2026 attack indicators, writes to AI assistant settings, hidden prompt-injection… |
 

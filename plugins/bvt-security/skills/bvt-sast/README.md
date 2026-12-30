@@ -3,7 +3,7 @@
 
 # BVT static code scan
 
-`bvt-sast` · part of [BVT Security](../../) 1.3.2 · MIT licence · by the BitVault Founding Team
+`bvt-sast` · part of [BVT Security](../../) 1.4.0 · MIT licence · by the BitVault Founding Team
 
 > Static code scan of your own JavaScript/TypeScript, Electron, Chrome extension, Python and Solidity code with BitVault's MIT rules on Semgrep CE or Opengrep: shell and eval injection, XSS, weak randomness for keys, wallet secrets in localStorage, TLS off, unsafe Electron settings, tx.origin, unchecked calls.
 

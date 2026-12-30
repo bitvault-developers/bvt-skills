@@ -2,6 +2,16 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.18.0 — 2026-12-30
+
+### bvt-security 1.4.0
+
+- **bvt-security-audit: Cloudflare's security-audit skill brought up to date.** The copy moves from Cloudflare commit `c1c8a8c` (14 Sep 2026) to `ff8913c` (17 Dec 2026), about 100 upstream commits. Every upstream file is byte-for-byte the upstream file; only the name, the description and the "BVT notes" section in `SKILL.md` differ.
+- **New in the method:** advice on which workflow fits a repository and what it costs (`advise.cjs`), unit review, the security review of one change (a diff, branch or pull request, also in CI), a dependency check of the lock files, a threat model step, framework defaults, and rules for starting reviewer agents.
+- **Asks first:** two scripts can reach outside the machine or start other programs, and both stop until they get `--yes`. The dependency check can send the names and versions of public packages to api.osv.dev and the public registries. The agent launcher can start opencode, Claude Code, Codex, Antigravity or GitHub Copilot as read-only reviewers with your own accounts. The BVT notes tell Claude to show what will happen and get your yes for every run.
+- **Review:** every script was searched for program starts, network, file writes, environment variables and code built at run time, and the flagged parts were read (`UPSTREAM.md` has the notes and says what was not read line by line). Upstream's own tests on Node 22: 554 of 556 pass; the 2 that fail come from the test machine's `tar`, which saves outward links as plain files.
+- The skill's page, the BVT Security page and the skill index are updated. The guide edition and `dist/bvt-security-audit.zip` are rebuilt.
+
 ## 1.17.1 — 2026-12-16
 
 Security release from the M8ven audit of commit 5a603ee (m8ven.ai/mcp/bitvault-developers/bvt-skills).

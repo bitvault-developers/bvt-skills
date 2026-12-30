@@ -3,7 +3,7 @@
 
 # BVT contracts check (EVM and BVM20)
 
-`bvt-contracts-bvm20` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-contracts-bvm20` · part of [BVT Security](../../) 1.4.0 · MIT licence · by the BitVault Founding Team
 
 ## What it is
 

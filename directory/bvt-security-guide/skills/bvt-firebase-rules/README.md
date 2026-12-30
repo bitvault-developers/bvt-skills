@@ -1,6 +1,6 @@
 <!-- This page is made from the BVT Skills guide data. The skill itself is SKILL.md in this folder. -->
 
-`bvt-firebase-rules` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-firebase-rules` · part of [BVT Security](../../) 1.4.0 · MIT licence · by the BitVault Founding Team
 
 ## What it is
 

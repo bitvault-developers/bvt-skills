@@ -3,7 +3,7 @@
 
 # BVT server scan
 
-`bvt-server-scan` · part of [BVT Security](../../) 1.3.1 · MIT licence · by the BitVault Founding Team
+`bvt-server-scan` · part of [BVT Security](../../) 1.4.0 · MIT licence · by the BitVault Founding Team
 
 ## What it is
 

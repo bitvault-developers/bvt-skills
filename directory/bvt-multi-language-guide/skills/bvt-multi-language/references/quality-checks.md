@@ -12,7 +12,7 @@ All must pass:
 3. Pseudo-locale build looks right: every string bracketed and accented, nothing clipped.
 4. RTL check (Arabic or Hebrew) and one complex-script check (Hindi, Thai or Chinese) on key screens.
 5. Plural forms complete for each language (Arabic needs 6 categories, Polish/Russian 3–4). `check_locales.py validate --registry languages.json` reports missing i18next forms. List what each language needs with:
-   `node -e 'for (const l of process.argv.slice(1)) console.log(l, new Intl.PluralRules(l).resolvedOptions().pluralCategories.join(","))' ar ru ja`
+   *(a full-edition tool: do this step by hand)*
 6. Claude review done for every Tier B language; native-speaker sign-off for Tier A.
 7. Public sites: hreflang reciprocal, `x-default` present, codes valid, sitemap lists all languages.
 8. Accessibility: `lang` and `dir` correct on every page/screen and each switcher option.

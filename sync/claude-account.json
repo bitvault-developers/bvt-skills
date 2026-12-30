@@ -1,21 +1,23 @@
 {
  "tool": "claude_sync.py 1.2.1",
- "generatedAt": "2026-12-08T05:36:22+00:00",
- "accountSyncedAt": "2026-12-07T23:13:28+00:00",
+ "generatedAt": "2026-12-30T19:36:23+00:00",
+ "accountSyncedAt": "2026-12-30T19:13:23+00:00",
  "summary": {
-  "ownSkills": 139,
+  "ownSkills": 157,
   "ownPlugins": 2,
-  "builtinSkills": 25,
-  "otherPlugins": 38,
+  "builtinSkills": 27,
+  "otherPlugins": 37,
   "githubSkills": 157,
   "githubPlugins": 15,
   "repoOnly": 18,
   "byStatus": {
-   "in_sync": 133,
+   "in_sync": 131,
+   "new": 18,
    "old_name": 3,
+   "github_newer": 2,
+   "pin_differs": 1,
    "private": 3,
-   "alias": 1,
-   "github_newer": 1
+   "alias": 1
   }
  },
  "skills": [
@@ -54,6 +56,18 @@
    "changedSinceLastSync": false,
    "status": "in_sync",
    "note": "Same upstream pin as GitHub."
+  },
+  {
+   "name": "app-store-compliance",
+   "updatedAt": "2026-12-29T07:48:21.791474Z",
+   "hash": "2f06d7cdfc2d",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
   },
   {
    "name": "automation-recommender",
@@ -734,10 +748,22 @@
    "files": 101,
    "public": "bvt-eye-and-hands",
    "plugin": "bvt-eye-and-hands",
-   "repoUpdated": "2026-12-05T18:55:48+05:30",
-   "changedSinceLastSync": true,
+   "repoUpdated": "2026-12-16T18:39:22+05:30",
+   "changedSinceLastSync": false,
    "status": "in_sync",
-   "note": "Same content as the GitHub copy."
+   "note": "GitHub copy is up to date."
+  },
+  {
+   "name": "bvt-fast",
+   "updatedAt": "2026-12-26T07:53:55.141203Z",
+   "hash": "28bc55e2d188",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
   },
   {
    "name": "bvt-fortress",
@@ -770,11 +796,11 @@
    "files": 1,
    "public": "bvt-link-lens",
    "plugin": "bvt-link-lens",
-   "repoUpdated": "2026-12-02T03:01:35+05:30",
+   "repoUpdated": "2026-12-16T18:39:22+05:30",
    "changedSinceLastSync": false,
    "pin": "bd8e969",
-   "status": "in_sync",
-   "note": "The Claude copy loads the latest GitHub version."
+   "status": "github_newer",
+   "note": "The Claude copy loads BVT Skills commit bd8e969 (2026-12-05); GitHub has 1 newer change(s) in bvt-link-lens (latest 5b3d78e on 2026-12-16): update the pin in Claude."
   },
   {
    "name": "bvt-multi-language",
@@ -802,15 +828,63 @@
    "note": "The Claude copy loads the latest GitHub version."
   },
   {
+   "name": "bvt-pretty",
+   "updatedAt": "2026-12-26T07:54:06.724856Z",
+   "hash": "58234831e45a",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
+   "name": "bvt-reliable",
+   "updatedAt": "2026-12-26T07:54:02.991723Z",
+   "hash": "9028b1210050",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
+   "name": "bvt-scalable",
+   "updatedAt": "2026-12-26T07:54:09.649865Z",
+   "hash": "c58fb90ebcf7",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
+   "name": "bvt-secure",
+   "updatedAt": "2026-12-26T07:53:59.163260Z",
+   "hash": "03728b9d6a36",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
    "name": "bvt-security-audit",
-   "updatedAt": "2026-12-06T17:26:36.876950Z",
-   "hash": "bdcf15227f61",
+   "updatedAt": "2026-12-30T16:41:01.679077Z",
+   "hash": "1e70e65e7e8e",
    "files": 1,
    "public": "bvt-security-audit",
    "plugin": "bvt-security",
-   "repoUpdated": "2026-12-06T17:36:21+05:30",
-   "changedSinceLastSync": false,
-   "pin": "d5f32a0",
+   "repoUpdated": "2026-12-30T20:59:06+05:30",
+   "changedSinceLastSync": true,
+   "pin": "028a325",
    "status": "in_sync",
    "note": "The Claude copy loads the latest GitHub version."
   },
@@ -849,6 +923,18 @@
    "changedSinceLastSync": false,
    "status": "in_sync",
    "note": "Checked by hand: this Claude copy differs from the GitHub copy only in private names."
+  },
+  {
+   "name": "bvt-video-stack",
+   "updatedAt": "2026-12-30T13:25:57.917678Z",
+   "hash": "dcdf377abd50",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
   },
   {
    "name": "bvtex-exchange-architecture",
@@ -897,6 +983,18 @@
    "changedSinceLastSync": false,
    "status": "in_sync",
    "note": "Same content as the GitHub copy."
+  },
+  {
+   "name": "chrome-devtools",
+   "updatedAt": "2026-12-25T09:15:11.881966Z",
+   "hash": "d587f8a58f0c",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
   },
   {
    "name": "cli-anything",
@@ -1007,6 +1105,18 @@
    "note": "Same upstream pin as GitHub."
   },
   {
+   "name": "elephant-goldfish-model",
+   "updatedAt": "2026-12-30T12:16:35.939995Z",
+   "hash": "e2e46eb91c20",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
    "name": "ethers-v6-conventions",
    "updatedAt": "2026-08-20T20:16:15.383870Z",
    "hash": "f8d99c34b9c8",
@@ -1055,6 +1165,18 @@
    "note": "Same upstream pin as GitHub."
   },
   {
+   "name": "fast-anything",
+   "updatedAt": "2026-12-30T14:50:29.460863Z",
+   "hash": "f4fa22069d40",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
    "name": "fiat-ramp-and-card",
    "updatedAt": "2026-08-20T20:16:19.291152Z",
    "hash": "23d854b052a4",
@@ -1067,16 +1189,28 @@
    "note": "Same content as the GitHub copy."
   },
   {
+   "name": "find-skills",
+   "updatedAt": "2026-12-30T08:42:20.230333Z",
+   "hash": "e268339d1d97",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
    "name": "firebase",
-   "updatedAt": "2026-11-21T21:49:04.720483Z",
-   "hash": "3ad242c83a5c",
+   "updatedAt": "2026-12-25T09:15:16.263715Z",
+   "hash": "11af331b38c7",
    "files": 1,
    "public": "firebase",
    "plugin": "bvt-skill-loaders",
    "repoUpdated": "2026-11-28T05:18:36+05:30",
-   "changedSinceLastSync": false,
-   "status": "in_sync",
-   "note": "Same upstream pin as GitHub."
+   "changedSinceLastSync": true,
+   "status": "pin_differs",
+   "note": "Claude pins 0cda37b; GitHub pins b76be96. Make them the same."
   },
   {
    "name": "firecrawl",
@@ -1283,6 +1417,18 @@
    "note": "Same content as the GitHub copy."
   },
   {
+   "name": "n8n-skills",
+   "updatedAt": "2026-12-29T12:35:35.469420Z",
+   "hash": "ca4a63d4beac",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
    "name": "openverse-sounds",
    "updatedAt": "2026-11-21T21:45:19.152501Z",
    "hash": "919ed25a59b2",
@@ -1367,16 +1513,40 @@
    "note": "Comes with the ponytail loader on GitHub."
   },
   {
-   "name": "ponytail-review",
-   "updatedAt": "2026-11-03T19:41:05.040965Z",
-   "hash": "1a3cf217a815",
+   "name": "ponytail-debt",
+   "updatedAt": "2026-12-30T12:18:23.378223Z",
+   "hash": "65cdb849d6a3",
    "files": 1,
    "public": null,
    "plugin": null,
    "repoUpdated": null,
    "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
+   "name": "ponytail-review",
+   "updatedAt": "2026-12-30T12:18:08.983056Z",
+   "hash": "84768bf81450",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": true,
    "status": "private",
    "note": "Comes with the ponytail loader on GitHub."
+  },
+  {
+   "name": "ponytail-task-to-pr",
+   "updatedAt": "2026-12-30T14:08:07.736158Z",
+   "hash": "cf423c4690ac",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
   },
   {
    "name": "posthog",
@@ -1389,6 +1559,18 @@
    "changedSinceLastSync": false,
    "status": "in_sync",
    "note": "Same upstream pin as GitHub."
+  },
+  {
+   "name": "pr-review-toolkit",
+   "updatedAt": "2026-12-30T14:08:04.080888Z",
+   "hash": "d7ebbb678180",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
   },
   {
    "name": "rea-video",
@@ -1535,6 +1717,18 @@
    "note": "Same upstream pin as GitHub."
   },
   {
+   "name": "superpowers",
+   "updatedAt": "2026-12-29T07:48:26.041483Z",
+   "hash": "f64affdaa215",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
    "name": "task-observer",
    "updatedAt": "2026-11-21T21:50:04.374388Z",
    "hash": "8d43f707ffb0",
@@ -1595,6 +1789,18 @@
    "note": "Same job as bvt-save-token on GitHub. Keep one of them in Claude."
   },
   {
+   "name": "tour-connect-builder",
+   "updatedAt": "2026-12-24T21:01:40.683808Z",
+   "hash": "89ae6ef1656f",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
+  },
+  {
    "name": "trading-api-design",
    "updatedAt": "2026-08-20T20:15:31.193496Z",
    "hash": "59c84333aea9",
@@ -1641,6 +1847,18 @@
    "changedSinceLastSync": false,
    "status": "in_sync",
    "note": "Same upstream pin as GitHub."
+  },
+  {
+   "name": "unslop",
+   "updatedAt": "2026-12-30T12:16:32.677464Z",
+   "hash": "ad4d65080f77",
+   "files": 1,
+   "public": null,
+   "plugin": null,
+   "repoUpdated": null,
+   "changedSinceLastSync": false,
+   "status": "new",
+   "note": "In Claude but not on GitHub yet: publish a public copy."
   },
   {
    "name": "vercel-react",
@@ -1848,7 +2066,7 @@
    },
    {
     "name": "bvt-eye-and-hands",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "skills": 1,
     "description": "BVT EYE & HANDS: Claude sees and operates a real browser to test, audit and automate your own websites, web apps, Electron and Tauri desktop apps, wallet extensions, dApps and APIs with Playwright, also in your own Chrome with an orange working badge, Chrome's debugging bar and Stop. Steps can be plain English. Screenshots, errors, accessibility, speed, SEO, security, secret and seed-phrase leaks, consent, visual and cross-browser checks, login, 2FA, email-code, passkey and multi-user flows, wallet batch and exchange-maths checks, nightly suites, reports, and auto-repair of broken tests."
    },
@@ -1860,7 +2078,7 @@
    },
    {
     "name": "bvt-link-lens",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "skills": 1,
     "description": "BVT Link Lens: paste a link to any post, video, image or web page, or attach any file (PDF, Office, zip, voice note, short film), and get a full PDF study: AI shot finding (8-bit, for clips up to 25 minutes), optional rich frame descriptions (SmolVLM2), smart frame picking, shot types, neutral captions, style facts and Content Credentials; what is said in any language (best engine per language, including Chinese, Cantonese and Arabic dialects, speech under loud music; optional cloud engines with your own keys), who speaks, the text on screen (PP-OCRv6), on-device translation (Hy-MT3, 102 languages), and charts. Also runs as an MCP server, with a one-click MCPB bundle for the MCP Registry."
    },
@@ -1884,7 +2102,7 @@
    },
    {
     "name": "bvt-security",
-    "version": "1.3.1",
+    "version": "1.4.0",
     "skills": 9,
     "description": "Security kit for your own code and crypto apps: an install guard that vets third-party skills, plugins and MCP servers before you add them (2026 attack indicators, writes to AI assistant settings) and shows what an install changed, Firebase security-rules lint and emulator tests, risky-setting checks for Tauri, Electron, Chrome extensions, Expo and Android apps, ownership-gated checks of your own servers (headers, TLS, ZAP baseline, Nuclei, Trivy, Syft, Grype), secret scanning of code and git history (Betterleaks), dependency and GitHub Actions supply-chain checks, BitVault MIT static-analysis rules, Foundry invariant testing for BVM20 tokens, and a six-phase audit (Cloudflare's MIT method). Defensive and local: no live probing, no secrets printed."
    },

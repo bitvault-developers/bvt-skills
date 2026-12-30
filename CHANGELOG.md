@@ -2,6 +2,22 @@
 
 All notable changes to BVT Skills are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.18.1 — 2026-12-31
+
+Fixes for Claude's plugin directory, which refused the BVT Security Guide after 1.18.0.
+
+### Guide editions (`directory/`)
+
+- **BVT Security Guide is small again.** With the larger Cloudflare skill it had grown to 676 KiB of text; the directory accepts over 500 KiB only from Verified organizations. The guide now leaves out the pages about unit review, diff review, delegation and prompt parts, and the skill's GitHub page (466 KiB). They stay in the full `bvt-security` plugin, and the guide says so.
+- **One sentence reworded.** The directory read the offline setting for npm in `bvt-security-audit` as a command that changes npm's settings. The guide now describes it in words; the full edition keeps the exact names.
+- The guide's upstream page stops after "What differs from upstream"; the review notes of the bundled tools are in the full edition. Cloudflare's licence text now travels with the guide as `LICENSE-cloudflare.md`.
+- **BVT Multi Language Guide:** a one-line `node -e` example is left out, because the directory counts it as a command to run.
+- `tools/directory-editions/build.py`: stops when a guide holds more than 490,000 bytes of text, treats one-line programs given to an interpreter as commands, keeps the hand-made wording of two `bvt-sast` lines, and no longer rebuilds an edition that is waiting for review (`FROZEN`: the BVT Eye and Hands Guide stays as submitted).
+
+### Other
+
+- `sync/claude-account.json` updated (30 Dec 2026): 157 own skills in the Claude account, 131 the same as on GitHub, 18 not on GitHub yet.
+
 ## 1.18.0 — 2026-12-30
 
 ### bvt-security 1.4.0

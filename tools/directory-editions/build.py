@@ -56,6 +56,30 @@ REWRITES = {"bvt-open-stack": [
      r"AppFlowy's own self-hosting guide (\1) is background reading only; the steps that matter are here. In short:"),
 ]}
 
+REWRITES["bvt-security"] = [
+    # The directory's package-manager check reads "npm `npm_config_offline=true`" as an npm command that changes settings.
+    (re.compile(r"set the offline settings of that ecosystem: [^\n]*?`PIP_NO_INDEX=1`\."),
+     "set the offline settings of that ecosystem first (Go: no toolchain download and no module proxy; the Node, Cargo and Python "
+     "package tools: their offline or no-index setting). The exact names are in the full edition."),
+    # The upstream page ends with review notes about bundled scripts, which the guide edition does not have.
+    (re.compile(r"(?s)\n## What is new since `c1c8a8c`.*\Z"), "\n\nThe notes on what is new and the review of the bundled tools are in the full edition.\n"),
+    (re.compile(r"`LICENSE-cloudflare`"), "`LICENSE-cloudflare.md`"),
+    # The guide edition has no rules/ or fixtures/ folder of its own.
+    (re.compile(r"`rules/` in this skill's folder\. Their test cases sit in `fixtures/` \(sample code with known holes, never run; "),
+     "`rules/` in the full edition's folder, with their test cases in `fixtures/` ("),
+]
+
+# Pages left out of a guide edition to keep it small. The directory accepts over 500 KiB of text only from Verified
+# organizations; these pages are about running helper agents and scripts, which the guide edition does not have.
+SKIP_FILES = {"bvt-security": re.compile(r"^skills/bvt-security-audit/(?:README\.md|UNIT-REVIEW\.md|DIFF-REVIEW\.md|DELEGATION\.md|prompt-parts\.md|unit-review/|diff-review/)")}
+SKIP_FILES_NOTE = {"bvt-security": ("bvt-security-audit",
+    "> *Guide edition: the pages on unit review, diff review, delegation and prompt parts (`UNIT-REVIEW.md`, `DIFF-REVIEW.md`, `DELEGATION.md`, "
+    "`prompt-parts.md`, `unit-review/`, `diff-review/`) are left out to keep this edition small. They are in the full edition.*")}
+MAX_TEXT_BYTES = 490_000   # the directory's limit is 500 KiB for all files that are not images
+
+# Editions kept exactly as they were submitted to Claude's directory until their review ends. They are not rebuilt.
+FROZEN = {"bvt-eye-and-hands"}
+
 # The directory's policy check refuses some icons as "images that can't be checked"; only icons that already passed are kept.
 NO_ICON = {"bvt-security", "bvt-link-lens", "bvt-open-stack", "bvt-eye-and-hands", "bvt-multi-language", "bvt-apple-builder"}
 
@@ -73,6 +97,7 @@ RUN_RE = re.compile(
     r"|\b(?:python3?|py|node|deno|bun|bash|sh|pwsh|powershell)\s+[-\w./${}]*\.(?:py|mjs|cjs|js|sh|ps1)\b"
     r"|\b(?:pip3?|pipx|uv|uvx|npx|npm|pnpm|yarn|bunx|brew|apt(?:-get)?|winget|choco|scoop|cargo|go|gem|composer|dnf|yum|snap)\s+(?:install|i|add|run|tool|exec|dlx|get)\b"
     r"|\b(?:npx|uvx|bunx|pnpx)\s+-?[\w@/.-]+"
+    r"|\b(?:node|python3?|deno|bun|ruby|perl|php)\s+-(?:e|c|p)\s+['\"]"   # a one-line program given to an interpreter
     r"|\b(?:curl|wget|irm|iwr|Invoke-WebRequest|Invoke-RestMethod|iex|Invoke-Expression)\b"
     r"|\bgit\b[^\n]*\b(?:clone|fetch|pull|submodule|sparse-checkout|init|checkout|reset|clean|push|config)\b"
     r"|\brm\s+-[a-z]*[rf]|\brmdir\b|\bdel\s+/|\bRemove-Item\b|\bshred\b|\bmkfs\b|\bdd\s+if="
@@ -254,6 +279,9 @@ def main():
     for src, (display, desc) in EDITIONS.items():
         name = f"{src}-guide"
         dst = OUT / name
+        if src in FROZEN and dst.exists():
+            report.append(f"{name}: kept as submitted (not rebuilt)")
+            continue
         if dst.exists():
             shutil.rmtree(dst)
         meta = json.loads((SRC / src / ".claude-plugin" / "plugin.json").read_text())
@@ -273,6 +301,8 @@ def main():
                 continue
             if rel.parts[2:3] and rel.parts[2] in {"scripts", "lib", "assets", "templates", "tests"}:
                 continue
+            if src in SKIP_FILES and SKIP_FILES[src].search(rel.as_posix()):
+                continue
             override = OVERRIDES / src / rel.parts[1] / "SKILL.md"
             if f.name == "SKILL.md" and len(rel.parts) == 3 and override.exists():
                 text, st = HIDDEN_RE.sub("", override.read_text(encoding="utf-8")), {"blocks": 0, "lines": 0}
@@ -280,6 +310,8 @@ def main():
                 text, st = transform(f.read_text(encoding="utf-8"), src, f.name == "SKILL.md")
             for rx, rep in REWRITES.get(src, []):
                 text = rx.sub(rep, text)
+            if f.name == "SKILL.md" and len(rel.parts) == 3 and SKIP_FILES_NOTE.get(src, ("",))[0] == rel.parts[1]:
+                text = text.rstrip("\n") + "\n\n" + SKIP_FILES_NOTE[src][1] + "\n"
             if src in SKIP_WORDS and not (f.name == "SKILL.md" and override.exists()):
                 text = "\n".join(l for l in text.split("\n") if not SKIP_WORDS[src].search(l) or l.startswith(("name:", "description:")))
             target = dst / rel
@@ -288,6 +320,11 @@ def main():
             tot["blocks"] += st["blocks"]; tot["lines"] += st["lines"]; tot["files"] += 1
             if f.name == "SKILL.md":
                 skills.append((rel.parts[1], skill_description(text)))
+        # Licence texts of copied third-party pages travel with the copy.
+        for f in sorted((SRC / src / "skills").rglob("LICENSE*")):
+            rel = f.relative_to(SRC / src)
+            if f.is_file() and len(rel.parts) == 3 and rel.parts[1] not in SKIP_SKILLS.get(src, ()) and (dst / rel.parent).is_dir():
+                shutil.copyfile(f, dst / rel.parent / (rel.name + ".md"))   # a plain page, so the directory can read it
         plugin = {
             "name": name,
             "displayName": display,
@@ -309,7 +346,10 @@ def main():
         if remote:
             (dst / ".mcp.json").write_text(json.dumps({"mcpServers": remote}, indent=2) + "\n")
         (dst / "README.md").write_text(readme(name, display, desc, src, skills, version, remote), encoding="utf-8")
-        report.append(f"{name}: {tot['files']} pages, {len(skills)} skills, {tot['blocks']} command blocks and {tot['lines']} lines left out")
+        size = sum(p.stat().st_size for p in dst.rglob("*") if p.is_file() and p.suffix.lower() not in {".png", ".jpg", ".jpeg"})
+        if size > MAX_TEXT_BYTES:
+            raise SystemExit(f"{name}: {size} bytes of text, over the {MAX_TEXT_BYTES} limit. Add pages to SKIP_FILES.")
+        report.append(f"{name}: {tot['files']} pages, {len(skills)} skills, {tot['blocks']} command blocks and {tot['lines']} lines left out, {size // 1024} KiB of text")
     print("\n".join(report))
 
 

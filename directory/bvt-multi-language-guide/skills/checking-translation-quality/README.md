@@ -39,7 +39,7 @@ A translated app can ship with missing text, a broken placeholder that shows cod
 - Hard-coded string hunt → nothing user-facing left in code.
 - Pseudo-locale build looks right: every string bracketed and accented, nothing clipped.
 - RTL check (Arabic or Hebrew) and one complex-script check (Hindi, Thai or Chinese) on key screens.
-- Plural forms complete for each language (Arabic needs 6 categories, Polish/Russian 3–4). List what each language needs with: `node -e 'for (const l of process.argv.slice(1)) console.log(l, new Intl.PluralRules(l).resolvedOptions().pluralCategories.join(","))' ar ru ja`
+- Plural forms complete for each language (Arabic needs 6 categories, Polish/Russian 3–4). List what each language needs with: *(a full-edition tool: do this step by hand)*
 - Claude review done for every Tier B language; native-speaker sign-off for Tier A.
 - Public sites: hreflang reciprocal, `x-default` present, codes valid, sitemap lists all languages.
 - …and 3 more points in this part of `SKILL.md`.
